@@ -164,6 +164,16 @@ class PersonaEngine @Inject constructor(
         return SleepNight.at(state.asleepSince, nowMillis, day)
     }
 
+    /** Her own time and where she is in her night, read together for a reply's prompt. */
+    class ForReply(val state: PersonaOwnTime.State, val night: SleepNight.Now?)
+
+    // Read in one call, so the reply's prompt (a very long method) gains no extra suspension point: one more there made
+    // ART's verifier reject PersonaEngine on the phone (VerifyError at launch in 1.0.12/1.0.13).
+    private suspend fun ownTimeForReply(nowMillis: Long): ForReply {
+        val state = memory.ownTime()
+        return ForReply(state, nightNow(state, nowMillis))
+    }
+
     /** How long she takes to come up enough to answer when he reaches her asleep now: none awake, up to half a minute from deep sleep. */
     suspend fun surfacingMillis(nowMillis: Long = clock()): Long =
         nightNow(memory.ownTime(), nowMillis)?.let { SleepNight.surfacingMillis(it) } ?: 0L
@@ -289,7 +299,8 @@ class PersonaEngine @Inject constructor(
         val route = RouteClassifier.personaRoute(config)
         val heldBack = config.holdsBackDetails(route)
         // Read once: her next moment and her sleep are told from the same state.
-        val ownTime = memory.ownTime()
+        val forReply = ownTimeForReply(nowMillis)
+        val ownTime = forReply.state
         val bounds = PersonaOwnTime.Bounds.of(config)
         val timeIsOn = PersonaOwnTime.isOn(config)
         // A moment of her own has room for more of what she thought: it is where she looks back.
@@ -380,7 +391,7 @@ class PersonaEngine @Inject constructor(
                 inMoment = inOwnTime,
                 ownLife = ownLifeIsOn(config),
                 // Her sleep is part of her own time: there is none while that is off.
-                sleep = if (timeIsOn && ownTime.on) PersonaSleep.ReplyFacts(ownTime, nowMillis, TimeZone.getDefault(), bounds, nightNow(ownTime, nowMillis)) else null
+                sleep = if (timeIsOn && ownTime.on) PersonaSleep.ReplyFacts(ownTime, nowMillis, TimeZone.getDefault(), bounds, forReply.night) else null
             ) + if (inOwnTime || !ownLifeIsOn(config)) {
                 emptyList()
             } else {
