@@ -177,7 +177,7 @@ class StreamRoutingTest {
         byDay.tellOfCommand("set an alarm for 7", spoken = false, nowMillis = testScheduler.currentTime) { false }
         runCurrent()
         assertEquals(null, awake.cut)
-        // A message to her reaches her as it comes, asleep or not: whether she wakes is hers, and nothing of hers is cut for it.
+        // A message to her reaches her as it comes, asleep or not: asleep, it wakes her, and nothing of hers is cut for it.
         val talk = pass(com.opendroid.ai.core.persona.HerTurn.Holder.SLEEP_PASS)
         val talkBegan = testScheduler.currentTime
         StreamDoor(mind = Door(), shapeOf = { _, _ -> MessageShape.Talk }, asksTurnBack = talk.turn::startle)
@@ -672,9 +672,10 @@ class StreamRoutingTest {
         // No notebook pass is started beside her stream by a reply outside it.
         assertTrue(reply.contains("if (!mind.live) persona.onReply()"))
         assertFalse(Regex("""(?m)^\s*persona\.onReply\(\)""").containsMatchIn(reply))
-        // Her call shows nothing of what the phone was at before it.
+        // Her call shows nothing of what the phone was at before it. A message of his is still asked of her while she sleeps.
+        assertFalse(reply.contains("persona.sleepsThroughNow()"))
         val call = reply.indexOf("if (personaOn) _agentState.value = AgentState.Thinking(PhoneWork.REPLY_OLD_WAY)")
-        assertTrue(call > reply.indexOf("persona.sleepsThroughNow()"))
+        assertTrue(call >= 0)
         assertTrue(call < reply.indexOf("persona.chatProvider(chatConfig)"))
         assertEquals("", PhoneSignals.statusLine(AgentState.Thinking(PhoneWork.REPLY_OLD_WAY), runningElsewhere = false))
         assertFalse(PhoneSignals.running(AgentState.Thinking(PhoneWork.REPLY_OLD_WAY), hers = true))

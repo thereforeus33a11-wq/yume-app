@@ -271,14 +271,17 @@ interface MindSelf {
     suspend fun sleepRing(nowMillis: Long): Long? = null
 
     /**
-     * She woke to his voice or a message of his that reached her while she slept (what she wrote
-     * in the beat it brought woke her). Returns the line her stream is told of it, or null when
+     * She woke to his voice or a message of his that reached her while she slept (it woke her).
+     * Returns the line her stream is told of it, or null when
      * she was not asleep after all.
      */
     suspend fun wokenByHim(nowMillis: Long): String? = null
 
-    /** Whether she lay down asking not to be woken, and sleeps now: what he says waits on her timeline for her waking. */
+    /** Whether what he says waits for her waking: never, his message always wakes her. Kept for selves written before. */
     suspend fun sleepsThrough(nowMillis: Long): Boolean = false
+
+    /** How long she takes to come up enough to answer once he wakes her now: none awake or in light sleep, longer from deep. */
+    suspend fun surfacingMillis(nowMillis: Long): Long = 0L
 
     /** The line her stream is told when his voice ([byVoice]) or a message of his reaches her asleep, or null where it cannot be read. */
     suspend fun stirred(nowMillis: Long, byVoice: Boolean): String? = null

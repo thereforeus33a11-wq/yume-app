@@ -1331,43 +1331,28 @@ class HerMindTest {
     }
 
     @Test
-    fun `asleep his message reaches her sleep as one beat - hush sleeps on, a word of hers wakes her, and dont wake me holds it for her waking`() = runTest {
+    fun `asleep his message reaches her sleep and wakes her, even if she hushes or had asked not to be woken`() = runTest {
         val rig = Rig(this, base, body = BodyFacts())
         rig.self.sleepsUntil = base + 8 * 3_600_000L
         rig.start()
-        var wakes = false
-        rig.link.answer = { request -> if (wakes && request.messages.last().text.contains("he typed")) "say: mm. I'm up" else "hush" }
+        rig.link.answer = { request -> if (request.messages.last().text.contains("he typed")) "say: mm. I'm up" else "hush" }
         advanceTimeBy(45 * 60_000L)
         // Nothing comes from her while she sleeps: no beat of her own time, whatever its gap.
         assertEquals(0, rig.link.requests.size)
         rig.mind.sink.offer(Typed(rig.now(), "are you up?"))
-        advanceTimeBy(3_000)
-        // His message reached her sleep: one beat at once, in which she is told where she is and what reached her, then given it.
-        assertEquals(1, rig.link.requests.size)
-        val world = rig.link.newestWorlds().single()
-        val buzz = com.opendroid.ai.core.persona.PersonaSleep.stirredPlain(byVoice = false)
-        assertTrue(world, world.indexOf(buzz) in 0 until world.indexOf("he typed: \"are you up?\""))
-        // A beat his message brought is his, not her own time.
-        assertFalse(rig.link.requests[0].own)
-        // She wrote hush: she sleeps on, nothing went out, and nothing more comes from her while she sleeps.
-        assertEquals(0, rig.mind.counts.wokenByHim.get())
-        assertNotNull(rig.self.sleepsUntil)
-        assertTrue(rig.self.herLines.isEmpty())
-        advanceTimeBy(30 * 60_000L)
-        assertEquals(1, rig.link.requests.size)
-        // His next message reaches her sleep the same way; this time what she writes wakes her, before a word of it goes out.
-        wakes = true
-        rig.mind.sink.offer(Typed(rig.now(), "are you up now?"))
         advanceTimeBy(8_000)
-        assertTrue(rig.link.requests.size >= 2)
-        assertTrue(rig.link.newestWorlds()[1].contains("he typed: \"are you up now?\""))
+        // His message reached her sleep and woke her at once, matching what the app tells him.
+        assertTrue(rig.link.requests.size >= 1)
+        val world = rig.link.newestWorlds()[0]
+        val buzz = com.opendroid.ai.core.persona.PersonaSleep.stirredPlain(byVoice = false)
+        assertTrue(world, "he typed: \"are you up?\"" in world)
         assertEquals(1, rig.mind.counts.wokenByHim.get())
         assertNull(rig.self.sleepsUntil)
         assertEquals("mm. I'm up", rig.self.herLines.single().text)
         assertTrue(rig.self.herLines.single().aloud)
         // She is told that she woke to it, as a fact, in her next beat.
         advanceTimeBy(20_000)
-        assertTrue(rig.link.newestWorlds().drop(1).any { it.contains("you woke to his message.") })
+        assertTrue(rig.link.newestWorlds().any { it.contains("you woke to his message.") })
 
         // His voice reaches her sleep the same way, said as his voice; a phone event does not reach it.
         rig.mind.stop()
@@ -1379,29 +1364,25 @@ class HerMindTest {
         advanceTimeBy(60_000)
         assertEquals(0, other.link.requests.size)
         other.mind.sink.offer(HeardChunk(other.now(), other.now(), "wake up", settled = true, overHerVoice = false, sinceMillis = other.now()))
-        advanceTimeBy(3_000)
-        assertEquals(1, other.link.requests.size)
-        val heard = other.link.newestWorlds().single()
+        advanceTimeBy(8_000)
+        assertTrue(other.link.requests.size >= 1)
+        val heard = other.link.newestWorlds()[0]
         assertTrue(heard, heard.contains(com.opendroid.ai.core.persona.PersonaSleep.stirredPlain(byVoice = true)))
-        assertEquals(0, other.mind.counts.wokenByHim.get())
+        assertEquals(1, other.mind.counts.wokenByHim.get())
 
-        // Lying down with "dont wake me", she sleeps through him: no beat comes, and his message waits for her waking.
+        // Lying down with "dont wake me" no longer holds his message: it wakes her, as the app tells him.
         other.mind.stop()
         val deep = Rig(this, base, body = BodyFacts())
         deep.self.sleepsUntil = base + 8 * 3_600_000L
         deep.self.sleepsThrough = true
         deep.start()
-        deep.link.answer = { "hush" }
+        deep.link.answer = { "say: I'm up" }
         deep.mind.sink.offer(Typed(deep.now(), "you there?"))
-        advanceTimeBy(30 * 60_000L)
-        assertEquals(0, deep.link.requests.size)
-        assertEquals(0, deep.mind.counts.wokenByHim.get())
-        // She wakes at her time: her first beat awake has his message in it, as it came.
-        deep.self.sleepsUntil = null
-        advanceTimeBy(HerMind.BODY_EVERY_MILLIS + 5_000)
-        assertEquals(1, deep.link.requests.size)
-        assertTrue(deep.link.newestWorlds().single().contains("he typed: \"you there?\""))
-        assertFalse(deep.link.newestWorlds().single().contains(buzz))
+        advanceTimeBy(8_000)
+        assertTrue(deep.link.requests.size >= 1)
+        assertEquals(1, deep.mind.counts.wokenByHim.get())
+        assertNull(deep.self.sleepsUntil)
+        assertTrue(deep.link.newestWorlds()[0].contains("he typed: \"you there?\""))
     }
 
     @Test

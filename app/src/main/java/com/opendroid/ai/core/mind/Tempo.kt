@@ -305,7 +305,7 @@ object PhoneKinds {
     /**
      * He pressed and held his side button: the phone's seat for her (OS2). A touch of his, an event like his unlock: it
      * cuts no beat of hers and nothing waits on her for it; what his screen handed her comes in her next beat, at once.
-     * While she sleeps it reaches her sleep as a message of his does, and whether she wakes is hers ([HerMind]).
+     * While she sleeps it reaches her sleep as a message of his does, and wakes her ([HerMind]).
      */
     const val CALLED_UP = "he called you up with his side button"
 

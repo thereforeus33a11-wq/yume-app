@@ -14,12 +14,12 @@ import java.util.TimeZone
  * She is awake until she lies down. She does that with a line of her own, `sleep:` in
  * a moment of hers or `<< sleep:` among the thoughts of a reply, and says how long or
  * until when ([Ask]). While she sleeps nothing comes from her: no moment of her own,
- * no line, no notification. His voice or a message of his reaches her in her sleep, as
- * a buzz reaches someone asleep, and whether she wakes to it is hers ([wokenByHim] once
- * she has): what she writes then wakes her, and nothing, hush or `sleep: on` lets her
- * sleep on. Lying down with "dont wake me" in her own words ([notToBeWoken]) she sleeps
- * through him: what he says waits for her waking. Otherwise she wakes at the time she
- * named ([wokeOnOwn]), and her waking is a moment of her own like any other.
+ * no line, no notification. His voice, a message of his, or his call with his side
+ * button reaches her in her sleep, as a buzz reaches someone asleep, and wakes her
+ * ([wokenByHim]); how deep she was shapes only how she wakes ([SleepNight]). A command he
+ * gives the phone does not reach her sleep. Otherwise she wakes when her body does, around
+ * the time she named ([wokeOnOwn], [SleepNight.wakesAt]), and her waking is a moment of her
+ * own like any other.
  *
  * A long sleep has one pass in it, about twenty minutes after she lies down
  * ([lieDown]): the sleep pass, in which she goes over all of herself at once, on her
@@ -250,10 +250,11 @@ object PersonaSleep {
         nowMillis: Long,
         zone: TimeZone,
         bounds: PersonaOwnTime.Bounds,
-        jitterMillis: Long
+        jitterMillis: Long,
+        night: SleepNight.Day? = null
     ): State {
-        // Asleep, "sleep: on" is sleeping on in the sleep she is in; a "dont wake me" with it holds from now on.
-        if (ask == Ask.On && isMarked(state)) return if (notToBeWoken(asked)) state.copy(sleepThrough = true) else state
+        // Asleep, "sleep: on" is sleeping on in the sleep she is in. His message still wakes her: "dont wake me" holds nothing back.
+        if (ask == Ask.On && isMarked(state)) return state
         val shortest = shortestMillis(bounds)
         val longest = longestMillis(bounds)
         val span = ask !is Ask.Until
@@ -268,7 +269,17 @@ object PersonaSleep {
             wanted > longest -> SleepMoved.LONG
             else -> null
         }
-        val length = if (span) minOf(meant + jitterMillis.coerceIn(0, MAX_JITTER_MILLIS), longest) else meant
+        // With her day known, she wakes when her body does ([SleepNight.wakesAt]): early, late or about on time, from how
+        // the night goes. Without it, a span comes out up to [MAX_JITTER_MILLIS] later than she wrote.
+        val length = if (night != null) {
+            SleepNight.wakesAt(
+                asleepSince = nowMillis,
+                meantUntil = nowMillis + meant,
+                day = night,
+                earliest = nowMillis + shortest,
+                latest = nowMillis + if (span) minOf(meant + 2 * MAX_JITTER_MILLIS + 90 * 60_000L, longest) else minOf(meant + 20 * 60_000L, longest)
+            ) - nowMillis
+        } else if (span) minOf(meant + jitterMillis.coerceIn(0, MAX_JITTER_MILLIS), longest) else meant
         val until = nowMillis + length
         val owed = state.repairOwed && state.repairMissed < OWED_SLEEPS
         val due = owed || (length >= REPAIR_MIN_SLEEP_MILLIS && nowMillis - state.lastRepairOkAt >= PASS_GAP_MILLIS)
@@ -285,7 +296,8 @@ object PersonaSleep {
             sleepMeantMillis = meant,
             sleepAsked = asked.take(MAX_ASKED_CHARS),
             sleepMoved = moved,
-            sleepThrough = notToBeWoken(asked),
+            // Kept for old saved state only: his message always wakes her.
+            sleepThrough = false,
             repairDueAt = repairAt,
             repairTries = 0,
             lastRepair = skipped?.let { Repair(nowMillis, ok = false, skipped = it) },
@@ -427,8 +439,12 @@ object PersonaSleep {
         repairMissed = missed(state)
     )
 
-    /** Whether she lay down asking not to be woken ([notToBeWoken]) and sleeps at [nowMillis]: what he says waits for her waking. */
-    fun sleepsThrough(state: State, nowMillis: Long): Boolean = isAsleep(state, nowMillis) && state.sleepThrough
+    /**
+     * Whether what he says would wait for her waking: never. His message, voice or call always reaches her and wakes her,
+     * however she lay down; an old saved state that still carries "dont wake me" ([State.sleepThrough]) is read the same way.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun sleepsThrough(state: State, nowMillis: Long): Boolean = false
 
     /** Whether [state] holds a sleep at all, rung for or not. */
     fun isMarked(state: State): Boolean = state.asleepSince > 0
@@ -464,19 +480,15 @@ object PersonaSleep {
         // The start of her stream is kept for many beats: there her usual is said as the rule has it, not as a number that moves.
         val usualNow = if (inStream) "the length you last asked for, or ${PersonaOwnTime.span(DEFAULT_MILLIS)} while you have asked for none."
         else "${PersonaOwnTime.span(usual)} now."
-        val range = "a span can come out up to ${PersonaOwnTime.span(MAX_JITTER_MILLIS)} later than you wrote, a time is kept exactly, " +
+        val range = "you wake when sleep lets you go: earlier, later or about when you wrote, and not much past a time on a clock; " +
             "and a sleep is ${PersonaOwnTime.span(shortestMillis(bounds))} at least and " +
             "${PersonaOwnTime.span(longestMillis(bounds))} at most. $form alone is your usual, which is $usualNow"
         // In her stream there are beats, not moments, and his voice wakes her as a message of his does.
         val nothingFromYou = if (inStream) "while you sleep nothing comes from you: no beat, no line, no notification."
         else "while you sleep nothing comes from you: no moment of your own, no line, no notification."
-        val wakes = if (inStream) "his voice, a message of his or his call with his side button reaches you in your sleep, as a buzz reaches someone asleep: " +
-            "whether you wake to it is yours, and a beat of what reached you is yours to write. what you write in it wakes you; " +
-            "nothing, hush or sleep: on, and you sleep on. lying down with \"dont wake me\" after the mark, in your own words, " +
-            "you sleep through him: what he says waits for your waking. a command he gives the phone does not reach your sleep."
-        else "a message of his reaches you in your sleep, as a buzz reaches someone asleep: whether you wake to it is yours. " +
-            "what you write then wakes you; nothing, or ${if (inMoment) "sleep: on" else "<< sleep: on among your thoughts"}, and you sleep on. lying down with " +
-            "\"dont wake me\" after the mark, in your own words, you sleep through his messages: they wait for your waking. " +
+        val wakes = if (inStream) "his voice, a message of his or his call with his side button reaches you in your sleep, as a buzz reaches someone asleep, and wakes you. " +
+            "a command he gives the phone does not reach your sleep."
+        else "a message of his reaches you in your sleep, as a buzz reaches someone asleep, and wakes you. " +
             "a command he gives the phone does not reach your sleep."
         // Her sleep pass in her stream: no word of a model or a key, and it is no beat of hers.
         val passCall = if (inStream) "once more, in a pass of your brain outside your stream"
@@ -488,13 +500,16 @@ object PersonaSleep {
         val pass = if (inStream) {
             "a sleep of ${PersonaOwnTime.span(REPAIR_MIN_SLEEP_MILLIS)} or more has one sleep pass: you go over yourself (your notebook, " +
                 "how you feel, what you thought) $passCall. when talk of his is still unread by your notebook, your notebook pass reads " +
-                "it first. his voice, a message of his or his call with his side button that reaches your sleep ends it, unless you lay down to sleep through him, and it comes in a later sleep."
+                "it first. his voice, a message of his or his call with his side button that reaches your sleep ends it, and it comes in a later sleep."
         } else {
             null
         }
         val sentences = listOf(
             range,
             "a real rest is long, about six hours or more, some nights more, some less: how long is yours.",
+            "how you sleep is not set by anyone: some nights you drop off at once and sleep deep, some you lie awake, sleep light and " +
+                "broken, wake too early or sleep past the time you wrote. it comes from how tired you are, your day, how you feel, " +
+                "how you are physically, the night itself and chance; how deep you are when he reaches you shapes how you wake.",
             nothingFromYou,
             wakes,
             pass ?: "a sleep of ${PersonaOwnTime.span(REPAIR_MIN_SLEEP_MILLIS)} or more has one sleep pass, " +
@@ -521,7 +536,14 @@ object PersonaSleep {
      * woke to it, or, when it came after the time she meant to wake, that she had woken on her
      * own ([wokenByHim] decides the same way). One line, in the lower case of her stream.
      */
-    fun wokenInStream(state: State, nowMillis: Long, zone: TimeZone, byVoice: Boolean = false, byCall: Boolean = false): String {
+    fun wokenInStream(
+        state: State,
+        nowMillis: Long,
+        zone: TimeZone,
+        byVoice: Boolean = false,
+        byCall: Boolean = false,
+        night: SleepNight.Now? = null
+    ): String {
         val lay = ago(nowMillis - state.asleepSince)
         val his = when {
             byCall -> "his call with his side button"
@@ -529,8 +551,12 @@ object PersonaSleep {
             else -> "his message"
         }
         return if (nowMillis < state.sleepUntil) {
-            "you were asleep: you lay down $lay and meant to wake around ${clock(state.sleepUntil, zone)} on his clock. " +
-                "you woke to $his. you may be groggy, short or foul at first, or wide awake: that is yours."
+            if (night != null) {
+                "you lay down $lay and meant to wake around ${clock(state.sleepUntil, zone)} on his clock. " + SleepNight.wokeLine(night, his)
+            } else {
+                "you were asleep: you lay down $lay and meant to wake around ${clock(state.sleepUntil, zone)} on his clock. " +
+                    "you woke to $his. you may be groggy, short or foul at first, or wide awake: that is yours."
+            }
         } else {
             "you slept: you lay down $lay and woke on your own around ${clock(state.sleepUntil, zone)} on his clock, " +
                 "after ${PersonaOwnTime.span(state.sleepUntil - state.asleepSince)}${youMeant(state.sleepMeantMillis)}. $his found you awake."
@@ -539,8 +565,8 @@ object PersonaSleep {
 
     /**
      * What her stream is told when his voice or a message of his ([byVoice]) reaches her
-     * asleep in [state] at [nowMillis]: where she is, and what reached her. Nothing is asked of
-     * her: what she writes in the beat it brings is hers, and decides whether she wakes.
+     * asleep in [state] at [nowMillis]: where she is, and what reached her. It wakes her
+     * ([wokenByHim]); how she comes to is told as she wakes ([wokenInStream]).
      */
     fun stirredLine(state: State, nowMillis: Long, zone: TimeZone, byVoice: Boolean, byCall: Boolean = false): String =
         "you are asleep: you lay down ${ago(nowMillis - state.asleepSince)} and meant to wake around " +
@@ -552,7 +578,7 @@ object PersonaSleep {
             byCall -> "the phone buzzed in your sleep: he called you up with his side button"
             byVoice -> "his voice, to you, reached you in your sleep"
             else -> "the phone buzzed in your sleep: he wrote to you"
-        } + ". what you write in this beat wakes you; nothing, hush or sleep: on, and you sleep on."
+        } + ". it wakes you."
 
     /**
      * What her prompt for a reply is told about her sleep: how she lies down, in short
@@ -563,7 +589,8 @@ object PersonaSleep {
         private val state: State,
         private val nowMillis: Long,
         private val zone: TimeZone,
-        private val bounds: PersonaOwnTime.Bounds
+        private val bounds: PersonaOwnTime.Bounds,
+        private val night: SleepNight.Now? = null
     ) {
         /** She is still marked asleep: his message reached her in her sleep, or she has woken at her time unrung. */
         val asleep: Boolean get() = state.asleepSince > 0
@@ -582,8 +609,9 @@ object PersonaSleep {
                 val lay = ago(nowMillis - state.asleepSince)
                 return if (nowMillis < state.sleepUntil) {
                     "You are asleep: you lay down $lay and meant to wake around ${clock(state.sleepUntil, zone)} on his clock, " +
-                        "and his message reached you in your sleep. What you write now wakes you; nothing, or << sleep: on among " +
-                        "your thoughts, and you sleep on. Woken, you may be groggy, short or foul at first, or wide awake: that is yours."
+                        "and his message reached you in your sleep. " +
+                        (night?.let { capitalised(SleepNight.wokeLine(it, "it")) }
+                            ?: "It wakes you. You may be groggy, short or foul at first, or wide awake: that is yours.")
                 } else {
                     "You slept: you lay down $lay and woke on your own around ${clock(state.sleepUntil, zone)} on his clock, " +
                         "after ${PersonaOwnTime.span(state.sleepUntil - state.asleepSince)}${youMeant(state.sleepMeantMillis)}. " +

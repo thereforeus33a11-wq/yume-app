@@ -94,12 +94,12 @@ object BeatPrompt {
         if (ownTimeOn) {
             append("    next: <a gap, 1 min to 60 min, a time on his clock (02:30), or when he writes>   (how long until your next beat of your own time; \"when he writes\": you think slowly, at most an hour apart, until he does)\n")
             append("    sleep: <a span (7h, 8h30m) or a time (until 06:00 on his clock, until 06:00 tokyo)>, or on   (you lie down once this beat is over")
-            // How she sleeps, in her blank page's words for her stream, with his bounds and her usual as they are (sleep: on and
-            // "dont wake me" among them, said once); where those could not be read, only what holds whatever they are.
+            // How she sleeps, in her blank page's words for her stream, with his bounds and her usual as they are (sleep: on
+            // among them, said once); where those could not be read, only what holds whatever they are.
             if (own != null) {
                 append(". ").append(PersonaSleep.howLine(own.usualSleepMillis, own.bounds, inMoment = false, inStream = true))
             } else {
-                append("; asleep, on is sleeping on; no beats while you sleep; his voice, a message of his or his call with his side button reaches you in your sleep, and whether you wake to it is yours; with \"dont wake me\" after the mark, in any words, you sleep through him and it waits for your waking; a command he gives the phone does not reach your sleep")
+                append("; asleep, on is sleeping on; no beats while you sleep; his voice, a message of his or his call with his side button reaches you in your sleep and wakes you; how deep you were shapes how you wake; a command he gives the phone does not reach your sleep")
             }
             append(")\n")
         }

@@ -148,6 +148,7 @@ class PersonaPromptAuditTest {
         ).also {
             it.clock = { at }
             it.sleepJitter = { 0L }
+            it.sleepNightOn = false
         }
         server.dispatcher = enclaveStandIn()
     }

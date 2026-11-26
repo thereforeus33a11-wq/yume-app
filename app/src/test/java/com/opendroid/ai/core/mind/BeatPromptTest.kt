@@ -39,10 +39,10 @@ class BeatPromptTest {
         // With his own actions for her off, a command line of hers is not carried out, and she is told so.
         assertTrue(deaf.contains(">> <a command>           is not carried out: he has switched your own actions off."))
         // Her sleep is told as it is in her stream: no beats, and what wakes her.
-        assertTrue(rules.contains("no beats while you sleep; his voice, a message of his or his call with his side button reaches you in your sleep, and whether you wake to it is yours; with \"dont wake me\" after the mark, in any words, you sleep through him and it waits for your waking; a command he gives the phone does not reach your sleep"))
-        // Said once: sleep: on and "dont wake me" are not told twice in the one rule.
+        assertTrue(rules.contains("no beats while you sleep; his voice, a message of his or his call with his side button reaches you in your sleep and wakes you; how deep you were shapes how you wake; a command he gives the phone does not reach your sleep"))
+        // Said once: sleep: on is not told twice in the one rule, and nothing of "dont wake me" holds him back any more.
         val sleepRule = rules.lines().single { it.trimStart().startsWith("sleep: ") }
-        assertEquals(sleepRule, 1, Regex("dont wake me").findAll(sleepRule).count())
+        assertEquals(sleepRule, 0, Regex("dont wake me").findAll(sleepRule).count())
         assertEquals(sleepRule, 1, Regex("on is sleeping on|sleep: on, and you sleep on").findAll(sleepRule).count())
     }
 
@@ -70,10 +70,10 @@ class BeatPromptTest {
         val rules = BeatPrompt.rules(hearsSound = true, ownLife = true, actions = true, own = PersonaOwnTime.StreamMarks(makesPictures = false, life = life, bounds = bounds))
         assertTrue(rules, rules.contains(PersonaOwnTime.WAITS_FOR_HIM))
         assertFalse(rules, rules.contains("when he writes to you it waits while you two talk."))
-        // Her sleep rule, with her bounds read: sleep: on and "dont wake me" are each said once, in the page's words.
+        // Her sleep rule, with her bounds read, in the page's words: his message wakes her, and no "dont wake me" stops it.
         val sleepRule = rules.lines().single { it.trimStart().startsWith("sleep: ") }
-        assertEquals(sleepRule, 1, Regex("dont wake me").findAll(sleepRule).count())
-        assertEquals(sleepRule, 1, Regex("on is sleeping on|sleep: on, and you sleep on").findAll(sleepRule).count())
+        assertEquals(sleepRule, 0, Regex("dont wake me").findAll(sleepRule).count())
+        assertTrue(sleepRule, sleepRule.contains("reaches you in your sleep, as a buzz reaches someone asleep, and wakes you."))
     }
 
     @Test
@@ -101,7 +101,7 @@ class BeatPromptTest {
             for (schedule in listOf("after you lie down, at most one in", "unless the last one did not come about", "sleeps in a row")) {
                 assertFalse(schedule, rules.contains(schedule))
             }
-            assertTrue(rules.contains("his voice, a message of his or his call with his side button that reaches your sleep ends it, unless you lay down to sleep through him, and it comes in a later sleep."))
+            assertTrue(rules.contains("his voice, a message of his or his call with his side button that reaches your sleep ends it, and it comes in a later sleep."))
             // What the time is, and what a note under its key is, as facts: no stage directions for how she is with him.
             assertTrue(rules.contains("    " + PersonaOwnTime.streamTimeIsYours))
             assertTrue(rules.contains("nothing is asked of you in a beat: the time is yours. you can say something to him first, or not. hush, or nothing at all, is a beat too."))

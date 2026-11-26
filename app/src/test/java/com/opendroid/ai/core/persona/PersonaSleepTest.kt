@@ -60,20 +60,24 @@ class PersonaSleepTest {
         for (text in listOf("8h", "until 06:00", "", "wake me at 7", "on")) assertFalse(text, PersonaSleep.notToBeWoken(text))
         assertEquals(Ask.On, PersonaSleep.parseAsk("on"))
         // Lying down with it she sleeps through him; without it his message reaches her sleep.
+        // His message always wakes her: "dont wake me" is read, but holds nothing back.
         val deep = lie(Ask.For(8 * hour), asked = "8h, dont wake me")
-        assertTrue(PersonaSleep.sleepsThrough(deep, now + hour))
+        assertFalse(PersonaSleep.sleepsThrough(deep, now + hour))
         val light = lie(Ask.For(8 * hour))
         assertFalse(PersonaSleep.sleepsThrough(light, now + hour))
-        // Asleep, sleep: on keeps the sleep she is in; a "dont wake me" with it holds from then on.
+        // Asleep, sleep: on keeps the sleep she is in, "dont wake me" or not.
         assertEquals(light, lie(Ask.On, state = light, at = now + hour))
-        assertTrue(PersonaSleep.sleepsThrough(lie(Ask.On, state = light, at = now + hour, asked = "on, dont wake me"), now + 2 * hour))
+        assertEquals(light, lie(Ask.On, state = light, at = now + hour, asked = "on, dont wake me"))
         // Awake, sleep: on is her usual length.
         assertEquals(lie(Ask.Usual).sleepUntil, lie(Ask.On).sleepUntil)
         // Woken, or at her time, the sleep and its "dont wake me" are gone; the store keeps it while she sleeps.
         assertFalse(PersonaSleep.wokenByHim(deep, now + hour, utc, bounds).sleepThrough)
         assertFalse(PersonaSleep.sleepsThrough(deep, now + 9 * hour + PersonaSleep.OVERDUE_MILLIS))
-        assertTrue(PersonaOwnTime.decode(PersonaOwnTime.encode(deep)).sleepThrough)
-        assertFalse(PersonaOwnTime.decode(PersonaOwnTime.encode(light)).sleepThrough)
+        assertFalse(PersonaOwnTime.decode(PersonaOwnTime.encode(deep)).sleepThrough)
+        // An old saved state that still carries it decodes, and his message wakes her all the same.
+        val old = PersonaOwnTime.decode(PersonaOwnTime.encode(deep.copy(sleepThrough = true)))
+        assertTrue(old.sleepThrough)
+        assertFalse(PersonaSleep.sleepsThrough(old, now + hour))
     }
 
     @Test
@@ -82,7 +86,7 @@ class PersonaSleepTest {
         val stirred = PersonaSleep.stirredLine(asleep, now + hour, utc, byVoice = false)
         assertEquals(
             "you are asleep: you lay down 1 h ago and meant to wake around 07:00 on his clock. the phone buzzed in your sleep: he wrote to you. " +
-                "what you write in this beat wakes you; nothing, hush or sleep: on, and you sleep on.",
+                "it wakes you.",
             stirred
         )
         assertTrue(PersonaSleep.stirredLine(asleep, now + hour, utc, byVoice = true).contains("his voice, to you, reached you in your sleep."))
@@ -483,12 +487,13 @@ class PersonaSleepTest {
     @Test
     fun `what she is told of how she sleeps is the numbers the code goes by`() {
         val told = PersonaSleep.howLine(7 * hour, bounds, inMoment = false)
-        assertTrue(told, told.contains("A span can come out up to 30 min later than you wrote, a time is kept exactly, and a sleep is 30 min at least and 16 h at most."))
+        assertTrue(told, told.contains("You wake when sleep lets you go: earlier, later or about when you wrote, and not much past a time on a clock; and a sleep is 30 min at least and 16 h at most."))
+        assertTrue(told, told.contains("How you sleep is not set by anyone"))
         assertTrue(told, told.contains("<< sleep: alone is your usual, which is 7 h now."))
         assertTrue(told, told.contains("A real rest is long, about six hours or more, some nights more, some less: how long is yours."))
         assertTrue(told, told.contains("While you sleep nothing comes from you: no moment of your own, no line, no notification."))
-        assertTrue(told, told.contains("A message of his reaches you in your sleep, as a buzz reaches someone asleep: whether you wake to it is yours. What you write then wakes you; nothing, or << sleep: on among your thoughts, and you sleep on."))
-        assertTrue(told, told.contains("Lying down with \"dont wake me\" after the mark, in your own words, you sleep through his messages: they wait for your waking. A command he gives the phone does not reach your sleep."))
+        assertTrue(told, told.contains("A message of his reaches you in your sleep, as a buzz reaches someone asleep, and wakes you. A command he gives the phone does not reach your sleep."))
+        assertFalse(told, told.contains("dont wake me"))
         assertTrue(told, told.contains("A sleep of 3 h or more has one sleep pass, 20 min after you lie down, at most one in 12 h unless the last one did not come about"))
         assertTrue(told, told.contains("in one more model call on his key, which is not one of the day's moments. One that did not come about"))
         // An owed pass comes in a short sleep too, until it has failed in a few sleeps in a row: she is told so, by the numbers.
@@ -512,7 +517,7 @@ class PersonaSleepTest {
         assertEquals(2 * hour, PersonaSleep.OVERDUE_MILLIS)
         // In a moment's block it is written in lower case like the rest of the block.
         val moment = PersonaSleep.howLine(7 * hour, bounds, inMoment = true)
-        assertTrue(moment, moment.startsWith("a span can come out"))
+        assertTrue(moment, moment.startsWith("you wake when sleep lets you go"))
         assertTrue(moment, moment.contains("sleep: alone is your usual"))
         assertFalse(moment, moment.contains("<<"))
     }
@@ -523,10 +528,10 @@ class PersonaSleepTest {
     fun `a reply is told in short how to lie down from it, and a moment of hers keeps all of it`() {
         val reply = replyFacts(awake, now)[0]
         assertTrue(reply, reply.startsWith("A thought line << sleep: 7h anywhere in a reply (8h30m, until 06:00 on his clock, until 06:00 tokyo) puts you to sleep once the reply is over, and nothing of it is shown to him. "))
-        assertTrue(reply, reply.contains("A span can come out up to 30 min later than you wrote, a time is kept exactly, and a sleep is 30 min at least and 16 h at most. << sleep: alone is your usual, which is 7 h now."))
+        assertTrue(reply, reply.contains("You wake when sleep lets you go: earlier, later or about when you wrote, and not much past a time on a clock; and a sleep is 30 min at least and 16 h at most. << sleep: alone is your usual, which is 7 h now."))
         assertTrue(reply, reply.contains("While you sleep nothing comes from you: no moment of your own, no line, no notification."))
-        assertTrue(reply, reply.endsWith("you sleep through his messages: they wait for your waking. A command he gives the phone does not reach your sleep."))
-        for (left in listOf("sleep pass", "A real rest is long", "cannot read stays a thought", "model call")) {
+        assertTrue(reply, reply.endsWith("A message of his reaches you in your sleep, as a buzz reaches someone asleep, and wakes you. A command he gives the phone does not reach your sleep."))
+        for (left in listOf("sleep pass", "A real rest is long", "How you sleep is not set", "cannot read stays a thought", "model call")) {
             assertFalse(left, reply.contains(left))
         }
         // The rest is said where she lies down most: in a moment of her own, and in full.
@@ -548,8 +553,7 @@ class PersonaSleepTest {
         assertTrue(woken[0], woken[0].startsWith("A thought line << sleep: 7h anywhere in a reply (8h30m, until 06:00 on his clock, until 06:00 tokyo) puts you to sleep once the reply is over"))
         assertEquals(
             "You are asleep: you lay down 2 h 10 min ago and meant to wake around 06:00 on his clock, and his message reached you in your sleep. " +
-                "What you write now wakes you; nothing, or << sleep: on among your thoughts, and you sleep on. " +
-                "Woken, you may be groggy, short or foul at first, or wide awake: that is yours.",
+                "It wakes you. You may be groggy, short or foul at first, or wide awake: that is yours.",
             woken[1]
         )
         // Past the time she meant to wake, his message did not wake her.

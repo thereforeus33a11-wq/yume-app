@@ -121,6 +121,8 @@ class EngineMindSelf @Inject constructor(
 
     override suspend fun sleepsThrough(nowMillis: Long): Boolean = engine.sleepsThroughNow(nowMillis)
 
+    override suspend fun surfacingMillis(nowMillis: Long): Long = engine.surfacingMillis(nowMillis)
+
     override suspend fun stirred(nowMillis: Long, byVoice: Boolean): String? = engine.stirredInStream(nowMillis, byVoice = byVoice)
 
     override suspend fun stirredByCall(nowMillis: Long): String? = engine.stirredInStream(nowMillis, byCall = true)

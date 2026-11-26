@@ -79,10 +79,9 @@ class PersonaSleepWallTest {
         ))
         assertFalse(sleepRing.contains("ownTimeAlarm"))
         assertFalse(sleepPass.contains("ownTimeAlarm"))
-        // Asleep, what she wrote in reply to his message wakes her, and nothing or << sleep: on lets her sleep on; the branch stands
-        // before the one that leaves a named time alone.
+        // Asleep, his message wakes her, whatever she wrote back; the branch stands before the one that leaves a named time alone.
         val afterReply = engine.substringAfter("suspend fun ownTimeAfterReply(").substringBefore("suspend fun putOffOwnTime(")
-        val asleep = afterReply.indexOf("if (wrote && sleep != PersonaSleep.Ask.On) PersonaSleep.wokenByHim(state, nowMillis, zone, bounds) else state")
+        val asleep = afterReply.indexOf("PersonaSleep.isMarked(state) -> PersonaSleep.wokenByHim(state, nowMillis, zone, bounds)")
         assertTrue(asleep in 0 until afterReply.indexOf("else -> return"))
         // Switched off, or seen switched on again, she is awake.
         val arm = engine.substringAfter("suspend fun armOwnTime(").substringBefore("suspend fun ownTimeAfterReply(")

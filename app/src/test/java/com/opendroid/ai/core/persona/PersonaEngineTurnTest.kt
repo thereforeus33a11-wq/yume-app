@@ -118,6 +118,7 @@ class PersonaEngineTurnTest {
         )
         engine.clock = { now }
         engine.sleepJitter = { 0L }
+        engine.sleepNightOn = false
         runBlocking {
             settings.updateConfig { config ->
                 config.copy(
@@ -422,7 +423,7 @@ class PersonaEngineTurnTest {
     }
 
     @Test
-    fun `while her mind runs his message that reaches her sleep gives her sleep pass's turn back at once - it stays owed, and dont wake me keeps it going`() {
+    fun `while her mind runs his message that reaches her sleep gives her sleep pass's turn back at once - it stays owed, dont wake me or not`() {
         // Her mind runs: it takes the steps of her outings into her stream.
         val steps: (HerTurn.Step) -> Boolean = { true }
         turn.streamTakesSteps(steps)
@@ -445,7 +446,7 @@ class PersonaEngineTurnTest {
         assertTrue(cut.toString(), cut.any { it.startsWith("your sleep pass was cut short: his voice or a message of his came") })
         assertNull(turn.held)
 
-        // Lying down with "dont wake me", she sleeps through him: his words cut nothing of her pass. (Her turn's clock
+        // Lying down with "dont wake me" changes nothing: his words still reach her and give her pass's turn back. (Her turn's clock
         // moves on past his quiet first: what waits for his quiet waits on that clock.)
         turnNow += hour
         val again = now + 2 * hour
@@ -453,8 +454,8 @@ class PersonaEngineTurnTest {
             memory.saveOwnTime(PersonaSleep.lieDown(memory.ownTime(), Ask.For(7 * hour), "7h, dont wake me", again, utc, PersonaOwnTime.Bounds.of(config()), 0))
         }
         assertNotNull(runBlocking { engine.sleepRingForStream(again + 20 * minute, utc) })
-        assertEquals("back to red", runBlocking { memory.notes() }.single { it.key == "hair" }.text)
-        assertTrue(told().none { it.contains("cut short") })
+        assertEquals("i dyed my hair black", runBlocking { memory.notes() }.single { it.key == "hair" }.text)
+        assertTrue(runBlocking { memory.ownTime() }.repairOwed)
         turn.streamLetsGoOfSteps(steps)
     }
 

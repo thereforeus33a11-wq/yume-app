@@ -36,9 +36,9 @@ class ToldTableTest {
         Row("the app stops her voice (his stop, his command, the wake phrase, his microphone)", "he stopped what was going on",
             "core/mind/HerMindToldTest.kt", "when the app stops her voice she is told where it stopped and why", "VoiceStop."),
         // Her beats.
-        // Her sleep: what reaches it, and waking to it, are hers.
-        Row("his voice or a message of his reaches her asleep as one beat, and whether she wakes is hers", "the phone buzzed in your sleep: he wrote to you",
-            "core/mind/HerMindTest.kt", "asleep his message reaches her sleep as one beat - hush sleeps on, a word of hers wakes her, and dont wake me holds it for her waking", "stirredPlain"),
+        // Her sleep: what reaches it wakes her, and she is told so.
+        Row("his voice or a message of his reaches her asleep and wakes her", "the phone buzzed in your sleep: he wrote to you",
+            "core/mind/HerMindTest.kt", "asleep his message reaches her sleep and wakes her, even if she hushes or had asked not to be woken", "stirredPlain"),
         Row("she woke to what reached her sleep", "you woke to his message",
             "core/persona/PersonaSleepTest.kt", "what reaches her sleep is said as what reached her, and waking to it as hers", "wokenInStream"),
         Row("a fold of her window gives way to his voice or a message of his", "gave way before it was done (",
@@ -226,7 +226,7 @@ class ToldTableTest {
         Row("a command from her stream waits for the phone's hands, his card or his answer", "waits: ",
             "core/agent/StreamRoutingTest.kt", "a command from her stream is never refused - an open microphone holds nothing, and what it waits for is told plainly", "StreamDoor.waitsLine("),
         Row("his words that reach her sleep give her sleep pass's turn back while her mind runs", "your sleep pass",
-            "core/persona/PersonaEngineTurnTest.kt", "while her mind runs his message that reaches her sleep gives her sleep pass's turn back at once - it stays owed, and dont wake me keeps it going",
+            "core/persona/PersonaEngineTurnTest.kt", "while her mind runs his message that reaches her sleep gives her sleep pass's turn back at once - it stays owed, dont wake me or not",
             "your sleep pass was cut short"),
         Row("a ready line from a beat on its way at his pause, after the one before it went out there, is held for his next pause",
             "is held for his next pause. say: says it now; ready: none lets it go.", "core/mind/HerMindTest.kt",

@@ -77,14 +77,11 @@ class LettingItPassTest {
     }
 
     @Test
-    fun `asleep, his message reaches her reply as her sleep - nothing sleeps on, and with dont wake me nothing is asked of her`() {
-        // She lay down asking not to be woken: his message waits in the chat, and no call of hers is made for it.
-        val through = reply.indexOf("if (personaOn && seen == null && persona.sleepsThroughNow()) {")
-        assertTrue(through in 0 until reply.indexOf("persona.chatProvider(chatConfig)"))
-        val waits = reply.substring(through).substringBefore("\n            }\n")
-        assertTrue(waits.contains("_agentState.value = AgentState.Idle"))
-        assertFalse(waits.contains("insertMessage(") || waits.contains("speakLine(") || waits.contains("publishChatError("))
-        // A reply of nothing, or only hush, lets her sleep on; thoughts of hers are her awake.
+    fun `asleep, his message reaches her reply and wakes her, even if she had asked not to be woken`() {
+        // A message of his is still asked of her while she sleeps, including after "dont wake me".
+        assertFalse(reply.contains("if (personaOn && seen == null && persona.sleepsThroughNow()) {"))
+        assertTrue(reply.indexOf("persona.chatProvider(chatConfig)") > 0)
+        // ownTimeAfterReply still runs after the reply: the message itself wakes her.
         assertTrue(reply.contains("persona.ownTimeAfterReply(sleep = heard?.sleep?.takeUnless { replyOutcome.cutOff }, wrote = heard?.keptThoughts == true)"))
     }
 

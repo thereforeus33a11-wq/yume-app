@@ -119,8 +119,9 @@ class HerTurnWallTest {
         // Her sleep pass.
         val ring = code(between(engine, "private suspend fun sleepRing(", "private suspend fun sleepPass("))
         assertTrue(ring.indexOf("turn.take(HerTurn.Holder.SLEEP_PASS, givesWayInSleep = givesWay) {") in 0 until ring.indexOf("sleepPass(config, night, nowMillis, zone)"))
-        // His words reach her sleep as a buzz: while her mind runs they give the pass's turn back, unless she sleeps through him.
-        assertTrue(ring.contains("val givesWay = turn.stepsInStream && !PersonaSleep.sleepsThrough(memory.ownTime(), nowMillis)"))
+        // His words reach her sleep as a buzz: while her mind runs they give the pass's turn back, and the message wakes her.
+        assertTrue(ring.contains("val givesWay = turn.stepsInStream"))
+        assertFalse(ring.contains("!PersonaSleep.sleepsThrough(memory.ownTime(), nowMillis)"))
         assertFalse(ring.contains("your sleep pass ran while you slept"))
         val pass = code(between(engine, "private suspend fun sleepPass(", "suspend fun commandRoute("))
         assertTrue(pass.contains("val answer = turn.thinking { answeredWhole(chatProvider(config), withChatModel(PersonaSleepPass.request(store.card(), owner, page), config)) }"))

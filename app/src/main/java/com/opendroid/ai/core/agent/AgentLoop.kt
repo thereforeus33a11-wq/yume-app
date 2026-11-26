@@ -2249,12 +2249,6 @@ class AgentLoop @Inject constructor(
                     return null
                 }
             }
-            // She lay down asking not to be woken: his message waits in the chat for her waking, and nothing is asked of her now.
-            if (personaOn && seen == null && persona.sleepsThroughNow()) {
-                heardAloud.remove(userMsg.id)
-                _agentState.value = AgentState.Idle
-                return null
-            }
             // Her call: what the phone was at before it (planning his command, taking the picture) is over, and nothing of
             // hers is shown while she writes or lets it pass.
             if (personaOn) _agentState.value = AgentState.Thinking(PhoneWork.REPLY_OLD_WAY)
@@ -2609,8 +2603,8 @@ class AgentLoop @Inject constructor(
                     System.currentTimeMillis(),
                     if (heard?.keptThoughts == true) com.opendroid.ai.core.persona.HerTurn.KEPT_REPLY else com.opendroid.ai.core.persona.HerTurn.LET_PASS_REPLY
                 )
-                // A << sleep: line among her thoughts puts her to sleep, unless the reply was cut off. Asleep, nothing or only
-                // "hush" lets her sleep on; thoughts of hers are her awake.
+                // A << sleep: line among her thoughts puts her to sleep, unless the reply was cut off. Asleep, his message has
+                // woken her either way.
                 persona.ownTimeAfterReply(sleep = heard?.sleep?.takeUnless { replyOutcome.cutOff }, wrote = heard?.keptThoughts == true)
                 return null
             }

@@ -265,7 +265,7 @@ class HerMind(
         /** What a fold gave way to, as her next beat is told it ("his voice came", "he wrote"); null while nothing did. */
         var cutBy: String? = null
 
-        /** His voice ([stirredByVoice]) or a message of his reached her asleep, and brought this beat: what she writes in it decides whether she wakes. */
+        /** His voice ([stirredByVoice]) or a message of his reached her asleep, and brought this beat: it has woken her ([stirFor]). */
         var stirred = false
         var stirredByVoice = false
 
@@ -473,6 +473,8 @@ class HerMind(
 
     /** He has been shown that her brain is not answering ([MindSelf.beatFailed]), and not yet that it answers again. */
     private var shownFailed = false
+    /** The longest a beat waits for her to surface from deep sleep once he woke her ([MindSelf.surfacingMillis]). */
+    private val MAX_SURFACING_MILLIS = 45_000L
     private var notBefore: Long = Long.MIN_VALUE / 2
     /** When he last spoke or wrote to her: what makes a line of hers an answer. His speech not to her never does. */
     private var toHerLastAt: Long? = null
@@ -961,17 +963,14 @@ class HerMind(
     }
 
     /**
-     * His voice or a message of his ([byVoice]) reaches her asleep (HER_PRINCIPLES: "his message
-     * reaches her the way a buzz reaches someone asleep. Whether she wakes is hers"). It is put on
-     * her timeline as it comes, with a line that says where she is and what reached her, and it
-     * brings one beat in her sleep at once ([Tempo.Why.STIRRED]): what she writes in it wakes her
-     * ([wakeTo]), and nothing, hush or `sleep: on` lets her sleep on. Where she lay down asking not
-     * to be woken ([MindSelf.sleepsThrough]), nothing is brought: what he says waits on her
-     * timeline for her waking.
+     * His voice or a message of his ([byVoice]) reaches her asleep (the app tells him: "your
+     * message wakes her"). It is put on her timeline as it comes, with a line that says where
+     * she is and what reached her, and it wakes her at once ([wakeTo]), however she lay down.
+     * How deep she was shapes only how she wakes: from deep sleep the beat it brings comes after
+     * the moment it takes her to surface ([MindSelf.surfacingMillis]).
      */
     private suspend fun stirFor(t: Long, at: Long, byVoice: Boolean, byCall: Boolean = false) {
         if (!asleepAt(t) || stirredSinceBeat) return
-        if (guarded("read whether she sleeps through him") { self.sleepsThrough(t) } == true) return
         stirredSinceBeat = true
         stirredByVoice = byVoice
         stirredByCall = byCall
@@ -981,9 +980,13 @@ class HerMind(
         turn.startle(t)
         val reachedHer = guarded("tell her what reached her sleep") { if (byCall) self.stirredByCall(t) else self.stirred(t, byVoice) }
         timeline.tell(minOf(t, at), reachedHer ?: com.opendroid.ai.core.persona.PersonaSleep.stirredPlain(byVoice, byCall))
+        val surfacing = guarded("read how deep she is") { self.surfacingMillis(t) } ?: 0L
+        // The message itself wakes her, matching what the app shows him. A later sleep: line can put her down again.
+        wakeTo(t, byVoice, byCall)
+        if (surfacing > 0) notBefore = maxOf(notBefore, t + surfacing.coerceAtMost(MAX_SURFACING_MILLIS))
     }
 
-    /** She woke to what reached her sleep: what she wrote in the beat it brought woke her, and she is told so ([MindSelf.wokenByHim]). */
+    /** She woke to what reached her sleep, and she is told so, with how she comes to ([MindSelf.wokenByHim]). */
     private suspend fun wakeTo(t: Long, byVoice: Boolean, byCall: Boolean = false) {
         if (!asleepAt(t)) return
         val line = guarded("wake her to him") { if (byCall) self.wokenByHisCall(t) else self.wokenByHim(t, byVoice) }
@@ -1045,7 +1048,7 @@ class HerMind(
     private suspend fun onPercept(p: Percept) {
         val t = now()
         // Asleep, what he says or writes to her, her name in his voice, and his call with his side button on his unlocked
-        // phone reach her sleep, as a buzz reaches someone asleep: whether she wakes is hers ("dont wake me" included). Nothing
+        // phone reach her sleep, as a buzz reaches someone asleep, and wake her ("dont wake me" included). Nothing
         // else does, and the side button held behind his lock screen is nobody's call.
         if ((p is HeardChunk && p.toHer) || p is Typed || (p is PhoneEvent && (p.kind == PhoneKinds.SAID_HER_NAME || p.kind == PhoneKinds.CALLED_UP))) {
             val byCall = p is PhoneEvent && p.kind == PhoneKinds.CALLED_UP
@@ -2110,9 +2113,9 @@ class HerMind(
         running.step?.let { step ->
             if (failure != null && written.isBlank()) step.noAnswer() else step.answer(written, cutOff = half != null || failure != null, aside = running.why in STEP_ASIDE)
         }
-        // A beat his message brought in her sleep: what she wrote wakes her before anything of it is carried out;
-        // nothing, hush or a sleep: line (sleep: on, or another sleep) and she sleeps on.
-        if (running.stirred && !cut && failure == null && asleepAt(t) && !parsed.passed && parsed.moment.sleep == null) {
+        // A beat his message brought in her sleep: it has woken her already ([stirFor]); should she still be marked asleep,
+        // she wakes now, unless a sleep: line in it puts her down again.
+        if (running.stirred && !cut && failure == null && asleepAt(t) && parsed.moment.sleep == null) {
             wakeTo(t, running.stirredByVoice, running.stirredByCall)
         }
         applyKept(parsed, t, own = running.state != Tempo.State.WITH_HIM && !running.stirred, beatAt = running.startedAt, outThere = running.step)

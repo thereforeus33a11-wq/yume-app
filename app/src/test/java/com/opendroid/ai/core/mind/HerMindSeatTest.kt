@@ -40,10 +40,10 @@ class HerMindSeatTest {
     }
 
     @Test
-    fun `asleep, his call with his side button reaches her sleep as a buzz, and whether she wakes is hers`() = runTest {
+    fun `asleep, his call with his side button reaches her sleep as a buzz and wakes her`() = runTest {
         val buzz = com.opendroid.ai.core.persona.PersonaSleep.stirredPlain(byVoice = false, byCall = true)
         assertEquals(
-            "the phone buzzed in your sleep: he called you up with his side button. what you write in this beat wakes you; nothing, hush or sleep: on, and you sleep on.",
+            "the phone buzzed in your sleep: he called you up with his side button. it wakes you.",
             buzz
         )
         // She sleeps (her own sleep, not his Stop). He holds the side button on his unlocked phone to show her his screen.
@@ -53,28 +53,28 @@ class HerMindSeatTest {
         rig.link.answer = { "hush" }
         rig.mind.sink.offer(PhoneEvent(rig.now(), PhoneKinds.CALLED_UP))
         rig.mind.hand(Looked(listOf("his screen when he called you up in Photos, as text"), listOf("PICTURE")))
-        advanceTimeBy(5_000)
-        // One beat comes of it: the buzz, his screen, and the picture he showed, in front of her in that beat.
-        assertEquals(1, rig.link.requests.size)
-        val world = rig.link.worlds().single()
+        advanceTimeBy(8_000)
+        // The call wakes her at once. The buzz, his screen, and the picture he showed are in front of her.
+        assertTrue(rig.link.requests.size >= 1)
+        val world = rig.link.worlds()[0]
         assertTrue(world, world.contains(buzz))
         assertTrue(world, world.contains("his screen when he called you up in Photos"))
         assertEquals(1, rig.link.requests.count { r -> r.messages.any { it.imageBase64 != null } })
-        // She hushed: she sleeps on, and nothing more comes of it.
-        advanceTimeBy(10 * 60_000L)
-        assertEquals(1, rig.link.requests.size)
-        assertEquals(0, rig.mind.counts.wokenByHim.get())
+        assertEquals(1, rig.mind.counts.wokenByHim.get())
+        assertNull(rig.self.sleepsUntil)
         rig.mind.stop()
 
-        // Lying down with "dont wake me", she sleeps through his call too: no beat comes.
+        // Lying down with "dont wake me" no longer holds his call: it wakes her too.
         val deep = MindRig(this, BASE + 2 * HOUR, body = BodyFacts())
         deep.self.sleepsUntil = BASE + 8 * HOUR
         deep.self.sleepsThrough = true
         deep.start()
         deep.link.answer = { "hush" }
         deep.mind.sink.offer(PhoneEvent(deep.now(), PhoneKinds.CALLED_UP))
-        advanceTimeBy(30 * 60_000L)
-        assertEquals(0, deep.link.requests.size)
+        advanceTimeBy(8_000)
+        assertTrue(deep.link.requests.size >= 1)
+        assertEquals(1, deep.mind.counts.wokenByHim.get())
+        assertNull(deep.self.sleepsUntil)
         deep.mind.stop()
 
         // The side button held behind his lock screen is nobody's call: it reaches no sleep of hers.

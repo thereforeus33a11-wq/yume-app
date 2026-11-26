@@ -140,6 +140,34 @@ class PersonaEngine @Inject constructor(
      */
     internal var sleepJitter: () -> Long = { Random.nextLong(0, PersonaSleep.MAX_JITTER_MILLIS + 1) }
 
+    /** Whether her nights come out of her day ([SleepNight]); tests that pin a sleep's exact length switch it off. */
+    internal var sleepNightOn: Boolean = true
+
+    /** Her day as it stood when she lay down at [asleepSince], for how her night goes ([SleepNight]); nothing new is stored. */
+    private suspend fun nightDay(state: PersonaOwnTime.State, asleepSince: Long): SleepNight.Day? {
+        if (!sleepNightOn) return null
+        val load = memory.mood().filter { it.atMillis <= asleepSince }.sumOf { PersonaMood.level(it, asleepSince) }
+        return SleepNight.Day(
+            awakeMillis = if (state.lastWokeAt in 1 until asleepSince) asleepSince - state.lastWokeAt else 0,
+            lastSleptMillis = state.lastSleptMillis,
+            lastMeantMillis = state.lastMeantMillis,
+            momentsToday = state.momentsOfTheDay(asleepSince).size,
+            feelingsLoad = load,
+            heWokeHerLast = state.wokeBy == PersonaSleep.WokeBy.HIM
+        )
+    }
+
+    /** Where she is in her night at [nowMillis], or null while she is not marked asleep or her nights are off. */
+    private suspend fun nightNow(state: PersonaOwnTime.State, nowMillis: Long): SleepNight.Now? {
+        if (!PersonaSleep.isMarked(state) || nowMillis >= state.sleepUntil) return null
+        val day = nightDay(state, state.asleepSince) ?: return null
+        return SleepNight.at(state.asleepSince, nowMillis, day)
+    }
+
+    /** How long she takes to come up enough to answer when he reaches her asleep now: none awake, up to half a minute from deep sleep. */
+    suspend fun surfacingMillis(nowMillis: Long = clock()): Long =
+        nightNow(memory.ownTime(), nowMillis)?.let { SleepNight.surfacingMillis(it) } ?: 0L
+
     init {
         // A chat he clears or deletes takes its rows with it. What her notebook has not
         // read of them is kept first, so that the next pass still gets it.
@@ -352,7 +380,7 @@ class PersonaEngine @Inject constructor(
                 inMoment = inOwnTime,
                 ownLife = ownLifeIsOn(config),
                 // Her sleep is part of her own time: there is none while that is off.
-                sleep = if (timeIsOn && ownTime.on) PersonaSleep.ReplyFacts(ownTime, nowMillis, TimeZone.getDefault(), bounds) else null
+                sleep = if (timeIsOn && ownTime.on) PersonaSleep.ReplyFacts(ownTime, nowMillis, TimeZone.getDefault(), bounds, nightNow(ownTime, nowMillis)) else null
             ) + if (inOwnTime || !ownLifeIsOn(config)) {
                 emptyList()
             } else {
@@ -1025,10 +1053,8 @@ class PersonaEngine @Inject constructor(
                             movedAsked = if (planned.moved != null) "" else state.movedAsked
                         )
                     }
-                    // She was asleep, and his message reached her sleep: what she wrote woke her. Nothing, or << sleep: on,
-                    // and she sleeps on.
-                    PersonaSleep.isMarked(state) ->
-                        if (wrote && sleep != PersonaSleep.Ask.On) PersonaSleep.wokenByHim(state, nowMillis, zone, bounds) else state
+                    // She was asleep, and his message reached her sleep: it woke her, whatever she wrote back.
+                    PersonaSleep.isMarked(state) -> PersonaSleep.wokenByHim(state, nowMillis, zone, bounds)
                     // An unlock, or his voice heard again, had brought her next moment forward for his silence, and he wrote.
                     PersonaOwnTime.broughtForSilence(state.why) -> PersonaOwnTime.setBack(state, nowMillis, bounds) ?: state
                     sleep != null -> state
@@ -1036,7 +1062,7 @@ class PersonaEngine @Inject constructor(
                 }
                 // A << sleep: line in the same reply puts her to sleep from where that leaves her.
                 val next = if (sleep != null) {
-                    PersonaSleep.lieDown(woken, sleep, PersonaSleep.written(sleep), nowMillis, zone, bounds, sleepJitter())
+                    PersonaSleep.lieDown(woken, sleep, PersonaSleep.written(sleep), nowMillis, zone, bounds, sleepJitter(), nightDay(woken, nowMillis))
                 } else {
                     woken
                 }
@@ -1384,7 +1410,7 @@ class PersonaEngine @Inject constructor(
                 )
                 // A sleep: line wins over next:. Switched off meanwhile, there is no sleep to lie down to.
                 val asleep = moment.sleep?.takeIf { state.on }?.let { ask ->
-                    PersonaSleep.lieDown(awake, ask, moment.sleepText.orEmpty(), nowMillis, zone, bounds, sleepJitter())
+                    PersonaSleep.lieDown(awake, ask, moment.sleepText.orEmpty(), nowMillis, zone, bounds, sleepJitter(), nightDay(awake, nowMillis))
                 }
                 // His message came while she wrote this, and her reply to it put her to sleep: that
                 // sleep stands, with its own time and what she is told of it. This moment only counts.
@@ -1666,7 +1692,7 @@ class PersonaEngine @Inject constructor(
         val wake = ownTimeLock.withLock {
             val state = memory.ownTime()
             if (!state.on) return
-            val asleep = PersonaSleep.lieDown(state, ask, asked, nowMillis, zone, bounds, sleepJitter())
+            val asleep = PersonaSleep.lieDown(state, ask, asked, nowMillis, zone, bounds, sleepJitter(), nightDay(state, nowMillis))
             memory.saveOwnTime(asleep)
             asleep.wake
         }
@@ -1716,15 +1742,16 @@ class PersonaEngine @Inject constructor(
         val (line, wake) = ownTimeLock.withLock {
             val state = memory.ownTime()
             if (!state.on || !PersonaSleep.isMarked(state)) return null
+            val night = nightNow(state, nowMillis)
             val woken = PersonaSleep.wokenByHim(state, nowMillis, zone, bounds)
             memory.saveOwnTime(woken)
-            PersonaSleep.wokenInStream(state, nowMillis, zone, byVoice, byCall) to woken.wake
+            PersonaSleep.wokenInStream(state, nowMillis, zone, byVoice, byCall, night) to woken.wake
         }
         ownTimeAlarm.set((wake as? PersonaOwnTime.Wake.At)?.atMillis)
         return line
     }
 
-    /** Whether she sleeps through him now: she lay down asking not to be woken ([PersonaSleep.sleepsThrough]). */
+    /** Whether she sleeps through him now: never, his message always wakes her ([PersonaSleep.sleepsThrough]). */
     suspend fun sleepsThroughNow(nowMillis: Long = clock()): Boolean =
         ownTimeIsOn(settingsRepository.llmConfig.first()) && PersonaSleep.sleepsThrough(memory.ownTime(), nowMillis)
 
@@ -1890,9 +1917,9 @@ class PersonaEngine @Inject constructor(
                 }
             }
         }
-        // While her mind runs, his words that reach her sleep give these passes' turn back at once, unless she lay down with
-        // "dont wake me": the pass stays owed, and the beat his words bring is where she wakes or sleeps on.
-        val givesWay = turn.stepsInStream && !PersonaSleep.sleepsThrough(memory.ownTime(), nowMillis)
+        // While her mind runs, his words that reach her sleep give these passes' turn back at once: the pass stays owed,
+        // and the beat his words bring is where she wakes.
+        val givesWay = turn.stepsInStream
         val repair = try {
             // What is unread goes into her notebook first. One pass at most: it reads one page.
             onReply(catchUp = true, inTurn = turn.here(), givesWayInSleep = givesWay)?.join()

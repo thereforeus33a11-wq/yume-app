@@ -120,6 +120,7 @@ class PersonaEngineSleepTest {
             ownTimeAlarm = OwnTimeAlarm { alarms += it }
         ).also {
             it.sleepJitter = { 0L }
+            it.sleepNightOn = false
             it.clock = { now }
         }
     }
@@ -351,21 +352,15 @@ class PersonaEngineSleepTest {
 
         val prompt = chatPrompt(at)
         assertTrue(prompt, prompt.contains("- You are asleep: you lay down 2 h 10 min ago and meant to wake around "))
-        assertTrue(prompt, prompt.contains("and his message reached you in your sleep. What you write now wakes you; nothing, or << sleep: on among your thoughts, and you sleep on."))
+        assertTrue(prompt, prompt.contains("and his message reached you in your sleep. It wakes you. You may be groggy, short or foul at first, or wide awake: that is yours."))
         assertTrue(prompt, prompt.contains(PersonaSleep.NEXT_WHILE_ASLEEP))
         assertTrue(prompt, prompt.contains("- A thought line << sleep: 7h anywhere in a reply"))
         // No moment while she sleeps.
         assertNull(moment(at = at))
         assertEquals(0, server.requestCount)
 
-        // She let it pass (nothing, or only hush), or wrote << sleep: on: she sleeps on, in the sleep she is in.
+        // His message wakes her even if she wrote nothing (hush, or let it pass).
         runBlocking { engine.ownTimeAfterReply(nowMillis = at, zone = utc, wrote = false) }
-        assertTrue(state().asleepSince > 0)
-        runBlocking { engine.ownTimeAfterReply(nowMillis = at, sleep = Ask.On, zone = utc) }
-        assertTrue(state().asleepSince > 0)
-        assertEquals(Wake.At(now + 7 * hour), state().wake)
-        // She wrote something: she woke to it.
-        runBlocking { engine.ownTimeAfterReply(nowMillis = at, zone = utc) }
 
         val woken = state()
         assertEquals(0L, woken.asleepSince)
