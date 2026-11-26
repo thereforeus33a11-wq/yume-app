@@ -110,7 +110,7 @@ fun RoutinesScreen(
                         routine = routine,
                         onApprove = {
                             viewModel.approveRoutine(routine.id)
-                            Toast.makeText(context, "Routine '${routine.name}' automated!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Routine '${routine.name}' saved. Run it from here, or ask for it by name.", Toast.LENGTH_SHORT).show()
                         },
                         onDismiss = {
                             viewModel.dismissRoutine(routine.id)
@@ -120,10 +120,11 @@ fun RoutinesScreen(
                 }
             }
 
-            // ── 2. AUTOMATED ACTIVE ROUTINES ───────────────────────────
+            // ── 2. SAVED ROUTINES ──────────────────────────────────────
+            // Nothing runs a routine by itself in this build: a saved one runs when he taps Run or asks for it.
             item {
                 Text(
-                    text = "AUTOMATED ROUTINES (${activeRoutines.size})",
+                    text = "SAVED ROUTINES (${activeRoutines.size})",
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     color = AppTheme.colors.accentCyan,
@@ -153,14 +154,14 @@ fun RoutinesScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "No Active Routines Yet",
+                                text = "No Saved Routines Yet",
                                 color = AppTheme.colors.textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "As you use apps like Gmail, Calendar, and Slack, OpenDroid detects repeated patterns and suggests automations here.",
+                                text = "As you use apps like Gmail, Calendar, and Slack, the app notices repeated patterns and suggests routines here. A saved routine runs when you tap Run or ask for it.",
                                 color = AppTheme.colors.textSecondary,
                                 fontSize = 12.sp,
                                 lineHeight = 18.sp
@@ -194,56 +195,7 @@ fun RoutinesScreen(
                 }
             }
 
-            // ── 3. PRE-BUILT TEMPLATES ──────────────────────────────────
-            item {
-                Text(
-                    text = "SAMPLE ROUTINE TEMPLATES",
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    color = AppTheme.colors.textSecondary,
-                    fontSize = 13.sp,
-                    letterSpacing = 1.sp,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
-
-            item {
-                RoutineTemplateCard(
-                    title = "🌅 Morning Routine",
-                    description = "Read calendar → Summarize today's meetings → Check notifications → Task list → Morning briefing",
-                    trigger = "Every weekday at 9:00 AM",
-                    onActivate = {
-                        viewModel.triggerDetection()
-                        Toast.makeText(context, "Morning Routine template activated!", Toast.LENGTH_SHORT).show()
-                    }
-                )
-            }
-
-            item {
-                RoutineTemplateCard(
-                    title = "💼 Work Focus Routine",
-                    description = "Open Slack → Check Calendar → Read important notifications",
-                    trigger = "Every weekday at 9:30 AM",
-                    onActivate = {
-                        viewModel.triggerDetection()
-                        Toast.makeText(context, "Work Focus template activated!", Toast.LENGTH_SHORT).show()
-                    }
-                )
-            }
-
-            item {
-                RoutineTemplateCard(
-                    title = "🌙 Evening Wrap-up",
-                    description = "Check tomorrow's calendar → Check unread notifications → Daily summary",
-                    trigger = "Daily at 9:00 PM",
-                    onActivate = {
-                        viewModel.triggerDetection()
-                        Toast.makeText(context, "Evening Wrap-up template activated!", Toast.LENGTH_SHORT).show()
-                    }
-                )
-            }
-
-            // ── 4. HABIT LEARNING ANALYTICS ────────────────────────────
+            // ── 3. HABIT LEARNING ANALYTICS ────────────────────────────
             item {
                 Card(
                     modifier = Modifier
@@ -332,7 +284,7 @@ fun SuggestedRoutineCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = routine.suggestionMessage.ifBlank { "I noticed you usually do these tasks. Would you like me to automate them?" },
+                text = routine.suggestionMessage.ifBlank { "I noticed you usually do these tasks. Would you like to save them as a routine?" },
                 color = AppTheme.colors.textPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
@@ -342,7 +294,7 @@ fun SuggestedRoutineCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "⚡ ${routine.triggerLabel}",
+                text = "Usually ${routine.triggerLabel.replaceFirstChar { it.lowercase() }}",
                 color = AppTheme.colors.accentCyan,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -382,7 +334,7 @@ fun SuggestedRoutineCard(
                     .padding(vertical = 4.dp)
             ) {
                 Text(
-                    text = "Proposed Automation (${routine.suggestedSteps.size} steps)",
+                    text = "Proposed Routine (${routine.suggestedSteps.size} steps)",
                     color = AppTheme.colors.accentPurple,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
@@ -445,7 +397,7 @@ fun SuggestedRoutineCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Approve & Automate",
+                        text = "Save Routine",
                         color = AppTheme.colors.background,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
@@ -498,7 +450,7 @@ fun ActiveRoutineCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "⚡ ${routine.triggerLabel}",
+                        text = "Usually ${routine.triggerLabel.replaceFirstChar { it.lowercase() }}",
                         color = AppTheme.colors.accentCyan,
                         fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace
@@ -572,59 +524,6 @@ fun ActiveRoutineCard(
                         tint = AppTheme.colors.accentRed
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-fun RoutineTemplateCard(
-    title: String,
-    description: String,
-    trigger: String,
-    onActivate: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, AppTheme.colors.borderColor, RoundedCornerShape(10.dp)),
-        colors = CardDefaults.cardColors(containerColor = AppTheme.colors.cardBackground)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(14.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    color = AppTheme.colors.textPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = description,
-                    color = AppTheme.colors.textSecondary,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "⏰ $trigger",
-                    color = AppTheme.colors.accentCyan,
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            IconButton(onClick = onActivate) {
-                Icon(
-                    imageVector = Icons.Default.AddCircleOutline,
-                    contentDescription = "Activate",
-                    tint = AppTheme.colors.accentCyan
-                )
             }
         }
     }

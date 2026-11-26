@@ -216,4 +216,43 @@ class LLMErrorMapperTest {
     }
 
     private data class Case(val status: Int, val body: String, val error: LLMError)
+
+    @Test
+    fun `an address that led away from his own machine is not a network fault and is not tried again`() {
+        val failure = LLMErrorMapper.fromThrowable(
+            "Ollama", "llama3", com.opendroid.ai.core.util.AddressLedElsewhereException()
+        )
+        assertEquals(LLMError.AddressLedElsewhere, failure.error)
+        assertFalse(failure.retryable)
+        // The guard's other refusal stays what it was.
+        val plain = LLMErrorMapper.fromThrowable("Ollama", "llama3", java.net.UnknownServiceException("plain http"))
+        assertEquals(LLMError.Network, plain.error)
+    }
+
+    @Test
+    fun `a failure of a model on this phone is never told as a lost connection`() {
+        val failures = listOf(
+            java.io.IOException("Not enough memory to run the model. Try a smaller model."),
+            java.io.IOException("Model integrity verification failed."),
+            java.io.FileNotFoundException("Model file not downloaded"),
+            IllegalStateException("On-device model is downloading or not installed. Please try again later."),
+            SocketTimeoutException("Connection timed out while generating response."),
+            UnsatisfiedLinkError("native library failed to load")
+        )
+        for (provider in listOf("On-Device AI", "Gemma 4 (On-device)", "LiteRT-LM (On-device)")) {
+            for (throwable in failures) {
+                val failure = LLMErrorMapper.fromThrowable(provider, "gemma-4-on-device", throwable)
+                assertEquals("$provider: $throwable", LLMError.OnDeviceModelFailed, failure.error)
+                assertFalse(failure.retryable)
+            }
+            // What was an answer that could not be read stays that.
+            assertEquals(
+                LLMError.MalformedResponse,
+                LLMErrorMapper.fromThrowable(provider, "m", java.io.IOException("Empty response body")).error
+            )
+        }
+        // A provider that is reached over the network is told as before.
+        assertEquals(LLMError.Network, LLMErrorMapper.fromThrowable("Ollama", "llama3", java.io.IOException("reset")).error)
+        assertEquals(LLMError.Unknown, LLMErrorMapper.fromThrowable("OpenAI", "gpt-4o", IllegalStateException("odd")).error)
+    }
 }

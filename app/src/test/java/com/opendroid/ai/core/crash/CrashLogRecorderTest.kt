@@ -48,14 +48,15 @@ class CrashLogRecorderTest {
     )
 
     @Test
-    fun `records the exception class and message`() {
+    fun `records the exception class and never its message`() {
         val sink = FakeSink()
 
         recorder(sink).record(Thread.currentThread(), IllegalStateException("boom"))
 
         assertEquals(1, sink.recorded.size)
         assertEquals("java.lang.IllegalStateException", sink.recorded[0].exceptionClass)
-        assertEquals("boom", sink.recorded[0].message)
+        assertNull(sink.recorded[0].message)
+        assertEquals("java.lang.IllegalStateException", sink.recorded[0].summary)
     }
 
     @Test
@@ -73,7 +74,8 @@ class CrashLogRecorderTest {
 
         recorder(sink).record(Thread.currentThread(), IllegalStateException("boom"))
 
-        assertTrue(sink.recorded[0].stackTrace.contains("java.lang.IllegalStateException: boom"))
+        assertTrue(sink.recorded[0].stackTrace.startsWith("java.lang.IllegalStateException\n\tat "))
+        assertTrue(!sink.recorded[0].stackTrace.contains("boom"))
     }
 
     @Test

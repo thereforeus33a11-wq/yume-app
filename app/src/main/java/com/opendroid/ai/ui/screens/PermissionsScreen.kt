@@ -1,5 +1,6 @@
 package com.opendroid.ai.ui.screens
 
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -12,6 +13,8 @@ import android.os.Environment
 import android.provider.Settings
 import android.text.TextUtils
 import androidx.activity.ComponentActivity
+import androidx.core.app.NotificationManagerCompat
+import com.opendroid.ai.core.service.OpenDroidNotificationListener
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -593,6 +596,12 @@ private fun readPermissionsSnapshot(
         if (isAccessibilityServiceEnabled(context)) {
             add(PermissionCardId.ACCESSIBILITY)
         }
+        if (notificationAccessGranted(context)) {
+            add(PermissionCardId.NOTIFICATION_ACCESS)
+        }
+        if (isIgnoringBatteryOptimizations(context)) {
+            add(PermissionCardId.BATTERY)
+        }
     }
     val stillOffered = appInfoOffered.filterTo(mutableSetOf()) { card ->
         cardStatus(
@@ -661,9 +670,37 @@ private fun openManualSettings(
             },
         )
 
+        PermissionCardId.NOTIFICATION_ACCESS -> openNotificationAccessSettings(context)
+
+        // Android's own question, for this app only; where a phone does not have it, the list of all apps.
+        PermissionCardId.BATTERY -> try {
+            context.startActivity(askToIgnoreBatteryOptimizations(context))
+        } catch (_: ActivityNotFoundException) {
+            try {
+                context.startActivity(
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    },
+                )
+            } catch (_: ActivityNotFoundException) {
+            }
+        }
+
         else -> Unit
     }
 }
+
+/**
+ * Android's own "let it run in the background" question for this app. Play's policy limits it to
+ * certain kinds of app; this build is sideloaded onto the owner's own phone, and he wants the
+ * service that holds her space kept alive, so the direct question is the right one here.
+ */
+@SuppressLint("BatteryLife")
+private fun askToIgnoreBatteryOptimizations(context: Context): Intent =
+    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+        data = Uri.fromParts("package", context.packageName, null)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
 
 private fun openAppInfo(
     context: Context,
@@ -707,6 +744,39 @@ fun Context.findActivity(): ComponentActivity? {
     return null
 }
 
+/** Whether Android lets the app's notification listener read what comes in (Notification access). */
+internal fun notificationAccessGranted(context: Context): Boolean =
+    NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+/**
+ * Android's page for the app's own Notification access switch; where a phone does not have
+ * it, the list of every app's.
+ */
+internal fun openNotificationAccessSettings(context: Context) {
+    val listener = ComponentName(context, OpenDroidNotificationListener::class.java).flattenToString()
+    val pages = buildList {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            add(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener)
+            )
+        }
+        add(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    }
+    for (page in pages) {
+        try {
+            context.startActivity(page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        } catch (_: ActivityNotFoundException) {
+            // The next, wider page.
+        }
+    }
+}
+
+private fun isIgnoringBatteryOptimizations(context: Context): Boolean =
+    (context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)
+        ?.isIgnoringBatteryOptimizations(context.packageName) == true
+
 private fun isAccessibilityServiceEnabled(context: Context): Boolean {
     if (OpenDroidAccessibilityService.getInstance() != null) {
         return true
@@ -737,10 +807,12 @@ private fun cardTitle(card: PermissionCardId): String = when (card) {
     PermissionCardId.STORAGE -> "Storage / Workspace"
     PermissionCardId.WRITE_SETTINGS -> "System Settings Control"
     PermissionCardId.ACCESSIBILITY -> "Accessibility Service"
+    PermissionCardId.NOTIFICATION_ACCESS -> "Notification Access"
+    PermissionCardId.BATTERY -> "Battery (optional)"
 }
 
 private fun cardDescription(card: PermissionCardId): String = when (card) {
-    PermissionCardId.MICROPHONE -> "Needed for wake word and speech recognition."
+    PermissionCardId.MICROPHONE -> "Needed for the wake word, speech recognition and her ears. The rest of the app runs without it."
     PermissionCardId.LOCATION -> "Needed to fetch weather, directions, and maps."
     PermissionCardId.SMS_TELEPHONY -> "Needed to read and send messages, and place calls."
     PermissionCardId.CONTACTS_CALENDAR ->
@@ -757,4 +829,18 @@ private fun cardDescription(card: PermissionCardId): String = when (card) {
 
     PermissionCardId.ACCESSIBILITY ->
         "Enables full agent screen automation (clicks & inputs)."
+
+    PermissionCardId.NOTIFICATION_ACCESS -> NOTIFICATION_ACCESS_CARD_TEXT
+
+    PermissionCardId.BATTERY -> BATTERY_CARD_TEXT
 }
+
+/** What the notification access card says: what reading what comes in is for. */
+internal const val NOTIFICATION_ACCESS_CARD_TEXT =
+    "Lets the app read the notifications that come in: they are kept in the notification history, read out when " +
+        "you ask for your notifications, and known to her. Nothing answers them."
+
+/** What the battery card says: what the exemption is for, and that nothing else needs it. */
+internal const val BATTERY_CARD_TEXT =
+    "Leaves the app out of battery optimisation, so that an outing of hers finishes with the screen off and the " +
+        "phone lying still. Android asks you once. Nothing else needs it, and it can use more battery."

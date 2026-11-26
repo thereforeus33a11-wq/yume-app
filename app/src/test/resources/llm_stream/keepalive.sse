@@ -1,0 +1,17 @@
+: OPENROUTER PROCESSING
+
+event: message
+data: {"id":"chatcmpl-7f3a","object":"chat.completion.chunk","created":1763700000,"model":"xiaomi-mimo-v2-6-flash","choices":[{"index":0,"delta":{"role":"assistant","content":"mm"},"logprobs":null,"finish_reason":null}]}
+
+data: {"choices":[{"index":0,
+data: "delta":{"content":", yes"}}]}
+
+data: {"id":"chatcmpl-7f3a","object":"chat.completion.chunk","created":1763700000,"model":"xiaomi-mimo-v2-6-flash","choices":[{"index":0,"delta":{"content":" i"},"logprobs":null,"finish_reason":null}]}
+data: {"id":"chatcmpl-7f3a","object":"chat.completion.chunk","created":1763700000,"model":"xiaomi-mimo-v2-6-flash","choices":[{"index":0,"delta":{"content":" heard"},"logprobs":null,"finish_reason":null}]}
+
+: ping
+
+data: {"id":"chatcmpl-7f3a","object":"chat.completion.chunk","created":1763700000,"model":"xiaomi-mimo-v2-6-flash","choices":[{"index":0,"delta":{},"logprobs":null,"finish_reason":"length"}]}
+
+data: [DONE]
+

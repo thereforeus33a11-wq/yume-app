@@ -193,11 +193,11 @@ fun AboutScreen(
                         FeatureItem(Icons.Default.Chat, "Natural Language Control", "Speak or type commands in plain English")
                         FeatureItem(Icons.Default.List, "Multi-Step Planning", "Automatically breaks complex tasks into executable steps")
                         FeatureItem(Icons.Default.Star, "Persistent Memory", "Remembers your preferences across sessions")
-                        FeatureItem(Icons.Default.Build, "Custom Macros", "Record and replay complex workflows")
+                        FeatureItem(Icons.Default.Build, "Custom Macros", "Save and replay sequences of actions")
                         FeatureItem(Icons.Default.Accessibility, "App Automation", "Controls other apps via Accessibility Service")
                         FeatureItem(Icons.Default.Settings, "System Control", "WiFi, Bluetooth, flashlight, volume, and more")
                         FeatureItem(Icons.Default.Call, "Communication", "WhatsApp, calls, SMS, email — hands-free")
-                        FeatureItem(Icons.Default.Lock, "Privacy-First", "All data stays on your device")
+                        FeatureItem(Icons.Default.Lock, "Privacy-First", "Stored on your device; a privacy setting decides which models may be sent anything")
                     }
                 }
             }

@@ -1,7 +1,5 @@
 package com.opendroid.ai
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,8 +8,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.core.content.ContextCompat
-import com.opendroid.ai.core.service.OpenDroidService
+import com.opendroid.ai.core.alive.HisOpening
 import com.opendroid.ai.data.repository.SettingsRepository
 import com.opendroid.ai.ui.OpenDroidNavigation
 import com.opendroid.ai.ui.theme.AppTheme
@@ -29,10 +26,14 @@ class MainActivity : ComponentActivity() {
         enableOpenDroidEdgeToEdge(isDarkTheme = true)
         super.onCreate(savedInstanceState)
 
-        // Start foreground assistant service only if RECORD_AUDIO permission is granted
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            OpenDroidService.start(this)
-        }
+        // The service that holds her space (her outings, camera looks, ears and lend mode) runs
+        // whatever is granted, as it does after a boot: without the microphone it takes the
+        // special-use type alone (ForegroundStart.typesFor), and the wake phrase waits for the grant.
+        // It is started at each start of this screen; only his opening the app ends a sleep of his
+        // Stop, never a fold, a turn or a screen of the app coming back into view (I17).
+        HisOpening.watch(this, savedInstanceState)
+
+        val openedFromTile = intent?.action == android.service.quicksettings.TileService.ACTION_QS_TILE_PREFERENCES
 
         setContent {
             val config by settingsRepository.llmConfig.collectAsState(
@@ -44,10 +45,16 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = AppTheme.colors.background
                 ) {
-                    OpenDroidNavigation()
+                    // A long-press on her quick-settings tile opens the app on Settings.
+                    OpenDroidNavigation(startOnSettings = openedFromTile)
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        HisOpening.newIntent(this)
     }
 
     override fun onDestroy() {

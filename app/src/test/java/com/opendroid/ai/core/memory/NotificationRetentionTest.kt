@@ -58,7 +58,7 @@ class NotificationRetentionTest {
 
     @Test
     fun `scheduled analysis keeps every retained row of a conversation`() = runBlocking {
-        // Auto-reply history reads one row per message, so pruning must not collapse a contact.
+        // The history shows one row per message, so pruning must not collapse a contact.
         insert(title = "first", ageDays = 5, contactName = "Sam")
         insert(title = "second", ageDays = 4, contactName = "Sam")
 
@@ -66,7 +66,7 @@ class NotificationRetentionTest {
 
         assertEquals(
             listOf("second", "first"),
-            dao.getNotificationsForContactInApp("com.example.app", "Sam").map { it.title }
+            dao.getNotificationsByApp("com.example.app").filter { it.contactName == "Sam" }.map { it.title }
         )
     }
 
@@ -76,7 +76,7 @@ class NotificationRetentionTest {
         insert(title = "middle", ageDays = 2)
         insert(title = "newest", ageDays = 1)
 
-        val history = dao.getNotificationHistoryFlow(null, false, 2).first()
+        val history = dao.getNotificationHistoryFlow(null, 2).first()
 
         assertEquals(listOf("newest", "middle"), history.map { it.title })
     }
@@ -85,28 +85,29 @@ class NotificationRetentionTest {
     fun `history filters apply before the limit`() = runBlocking {
         // A filter applied to the capped list in composition would show neither older row.
         insert(title = "old message", ageDays = 3, category = "MESSAGE")
-        insert(title = "old reply", ageDays = 3, category = "EMAIL", isAutoReplied = true)
+        insert(title = "old email", ageDays = 3, category = "EMAIL")
         insert(title = "new other", ageDays = 2)
         insert(title = "newer other", ageDays = 1)
 
         assertEquals(
             listOf("old message"),
-            dao.getNotificationHistoryFlow("MESSAGE", false, 1).first().map { it.title }
+            dao.getNotificationHistoryFlow("MESSAGE", 1).first().map { it.title }
         )
         assertEquals(
-            listOf("old reply"),
-            dao.getNotificationHistoryFlow(null, true, 1).first().map { it.title }
+            listOf("old email"),
+            dao.getNotificationHistoryFlow("EMAIL", 1).first().map { it.title }
         )
     }
 
     @Test
     fun `history stats count the whole table rather than the capped list`() = runBlocking {
         insert(title = "message", ageDays = 3, category = "MESSAGE")
+        // A row an earlier build answered is counted as the message it is, and nothing more.
         insert(title = "reply", ageDays = 2, category = "MESSAGE", isAutoReplied = true)
         insert(title = "other", ageDays = 1)
 
         assertEquals(
-            NotificationHistoryStats(total = 3, messages = 2, replied = 1),
+            NotificationHistoryStats(total = 3, messages = 2),
             dao.getNotificationHistoryStatsFlow().first()
         )
     }
@@ -114,7 +115,7 @@ class NotificationRetentionTest {
     @Test
     fun `history stats are zero for an empty table`() = runBlocking {
         assertEquals(
-            NotificationHistoryStats(total = 0, messages = 0, replied = 0),
+            NotificationHistoryStats(total = 0, messages = 0),
             dao.getNotificationHistoryStatsFlow().first()
         )
     }

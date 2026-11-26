@@ -81,7 +81,7 @@ class VisionEngine @Inject constructor(
             return analyzeWithText(screenText, userQuestion)
         }
 
-        return "Could not capture or read the screen. The Accessibility Service may need to be re-enabled in Settings > Accessibility > OpenDroid."
+        return "Could not capture or read the screen. The Accessibility Service may need to be re-enabled in Settings > Accessibility > ${com.opendroid.ai.BuildConfig.SETTINGS_LABEL}."
     }
 
     private suspend fun analyzeWithImage(
@@ -121,7 +121,7 @@ class VisionEngine @Inject constructor(
             response.content.trim()
         } catch (e: Exception) {
             Log.e(TAG, "Vision analysis failed: ${e.message}")
-            "I captured the screenshot but couldn't analyze it: ${e.message}"
+            "The screenshot was taken but could not be analyzed: ${e.message}"
         }
     }
 
@@ -161,7 +161,7 @@ class VisionEngine @Inject constructor(
             response.content.trim()
         } catch (e: Exception) {
             Log.e(TAG, "Text analysis failed: ${e.message}")
-            "I read the screen text but couldn't analyze it: ${e.message}"
+            "The screen text was read but could not be analyzed: ${e.message}"
         }
     }
 
@@ -182,7 +182,7 @@ class VisionEngine @Inject constructor(
             return extractWithText(screenText, topic)
         }
 
-        return "Could not capture or read the screen. Please ensure the Accessibility Service is enabled in Settings > Accessibility > OpenDroid."
+        return "Could not capture or read the screen. Please ensure the Accessibility Service is enabled in Settings > Accessibility > ${com.opendroid.ai.BuildConfig.SETTINGS_LABEL}."
     }
 
     private suspend fun extractWithImage(
@@ -231,7 +231,7 @@ class VisionEngine @Inject constructor(
             if (screenText != null) {
                 extractWithText(screenText, topic)
             } else {
-                "I captured the screenshot but couldn't extract the details: ${e.localizedMessage ?: e.message}"
+                "The screenshot was taken but the details could not be extracted: ${e.localizedMessage ?: e.message}"
             }
         }
     }
@@ -282,7 +282,7 @@ class VisionEngine @Inject constructor(
             response.content.trim()
         } catch (e: Exception) {
             Log.e(TAG, "Text extraction failed: ${e.message}")
-            "I read the screen text but couldn't extract the details: ${e.localizedMessage ?: e.message}"
+            "The screen text was read but the details could not be extracted: ${e.localizedMessage ?: e.message}"
         }
     }
 }

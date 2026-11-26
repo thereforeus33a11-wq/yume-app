@@ -7,14 +7,15 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.opendroid.ai.core.security.CredentialStoreResult
 import com.opendroid.ai.core.security.ProviderCredentialId
 import com.opendroid.ai.core.security.ProviderCredentialRecoveryState
 import com.opendroid.ai.core.security.ProviderCredentialStore
-import com.opendroid.ai.data.models.AutoReplyConfig
+import com.opendroid.ai.data.models.BuildDefaults
+import com.opendroid.ai.data.models.BuildSwitchOffs
 import com.opendroid.ai.data.models.LLMConfig
+import com.opendroid.ai.data.models.withReplyModelProviderRecorded
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +79,26 @@ class SettingsRepository internal constructor(
                 } catch (_: Exception) {
                     // The credential store has no plaintext fallback; a later update retries.
                 }
+            }
+        }
+    }
+
+    /**
+     * Turns off, once, the switches this build has no use for ([BuildSwitchOffs]): every
+     * auto-reply switch, the one for everything and each app's, and the local MCP server's.
+     * A phone that has had this version is left as it is, so it runs on the update that
+     * brings it and never again. One write does all of it and marks it done, so a failed
+     * write leaves it to the next start. Nothing else that was saved is touched: not the
+     * rest of the auto-reply settings (his fixed reply text among them) and, in the main
+     * setting, only the MCP server's key.
+     */
+    internal suspend fun applySwitchOffsOnce() {
+        withContext(Dispatchers.IO) {
+            dataStore.edit { preferences ->
+                if ((preferences[switchOffsKey] ?: 0) >= BuildSwitchOffs.VERSION) return@edit
+                for (key in autoReplySwitchKeys) preferences[key] = false
+                preferences[llmConfigKey]?.let(BuildSwitchOffs::withMcpServerOff)?.let { preferences[llmConfigKey] = it }
+                preferences[switchOffsKey] = BuildSwitchOffs.VERSION
             }
         }
     }
@@ -268,42 +289,29 @@ class SettingsRepository internal constructor(
         val state: ProviderCredentialPersistenceState
     ) : RuntimeException(null, null, false, false)
 
-    // Auto-reply preference keys
+    // Auto-reply's switches, the global one and each app's. Nothing reads them: auto-reply is
+    // off in this build. The rest of what an earlier build saved for it (his fixed reply text
+    // among it) stays in the store as it was, unread, so nothing he wrote is lost.
     private val autoReplyGlobalKey = booleanPreferencesKey("auto_reply_global")
     private val autoReplyWhatsAppKey = booleanPreferencesKey("auto_reply_whatsapp")
     private val autoReplyTelegramKey = booleanPreferencesKey("auto_reply_telegram")
     private val autoReplyDiscordKey = booleanPreferencesKey("auto_reply_discord")
     private val autoReplySmsKey = booleanPreferencesKey("auto_reply_sms")
     private val autoReplyEmailKey = booleanPreferencesKey("auto_reply_email")
-    private val autoReplyDelayKey = intPreferencesKey("auto_reply_delay_minutes")
-    private val autoReplyBlacklistKey = stringSetPreferencesKey("auto_reply_blacklist")
-    private val autoReplyWhitelistKey = stringSetPreferencesKey("auto_reply_whitelist")
-    private val autoReplyCustomPromptKey = stringPreferencesKey("auto_reply_custom_prompt")
-    private val autoReplyCustomReplyKey = stringPreferencesKey("auto_reply_custom_reply")
-    private val autoReplyMaxPerHourKey = intPreferencesKey("auto_reply_max_per_hour")
+
+    /** The global auto-reply switch and each app's: what [applySwitchOffsOnce] turns off. */
+    private val autoReplySwitchKeys
+        get() = listOf(
+            autoReplyGlobalKey, autoReplyWhatsAppKey, autoReplyTelegramKey,
+            autoReplyDiscordKey, autoReplySmsKey, autoReplyEmailKey
+        )
+
+    /** The newest [BuildSwitchOffs.VERSION] this phone has had applied. */
+    private val switchOffsKey = intPreferencesKey("build_switch_offs_version")
 
     val llmConfig: Flow<LLMConfig> = dataStore.data
         .map { preferences -> mergeSecretsForRead(decodeConfig(preferences[llmConfigKey])) }
         .flowOn(Dispatchers.IO)
-
-    val autoReplyConfig: Flow<AutoReplyConfig> = dataStore.data.map { preferences ->
-        AutoReplyConfig(
-            // Auto-reply is opt-in (see AutoReplyConfig): default OFF until the
-            // user explicitly enables each channel.
-            globalEnabled = preferences[autoReplyGlobalKey] ?: false,
-            whatsappEnabled = preferences[autoReplyWhatsAppKey] ?: false,
-            telegramEnabled = preferences[autoReplyTelegramKey] ?: false,
-            discordEnabled = preferences[autoReplyDiscordKey] ?: false,
-            smsEnabled = preferences[autoReplySmsKey] ?: false,
-            emailEnabled = preferences[autoReplyEmailKey] ?: false,
-            replyDelayMinutes = preferences[autoReplyDelayKey] ?: 15,
-            blacklistedContacts = preferences[autoReplyBlacklistKey] ?: emptySet(),
-            whitelistedContacts = preferences[autoReplyWhitelistKey] ?: emptySet(),
-            customPrompt = preferences[autoReplyCustomPromptKey],
-            customReplyText = preferences[autoReplyCustomReplyKey],
-            maxRepliesPerContactPerHour = preferences[autoReplyMaxPerHourKey] ?: 3
-        )
-    }
 
     suspend fun updateConfig(
         update: (LLMConfig) -> LLMConfig
@@ -340,14 +348,23 @@ class SettingsRepository internal constructor(
         }
     }
 
+    /**
+     * A setting that was saved is read as it was saved. Only where there is none, or none
+     * that can be read, does this build's own start apply ([BuildDefaults.fresh]): a
+     * saved setting never moves to another provider because a default changed under it.
+     *
+     * One thing is filled in: a model for her replies that was saved before the provider
+     * it was typed for was recorded gets the provider her replies go to in that same
+     * setting. Every write starts from what is read here, so the first one keeps it.
+     */
     private fun decodeConfig(configStr: String?): LLMConfig = if (configStr != null) {
         try {
-            json.decodeFromString<LLMConfig>(configStr)
+            json.decodeFromString<LLMConfig>(configStr).withReplyModelProviderRecorded()
         } catch (_: Exception) {
-            LLMConfig()
+            BuildDefaults.fresh()
         }
     } else {
-        LLMConfig()
+        BuildDefaults.fresh()
     }
 
     suspend fun saveModelCache(provider: String, models: List<com.opendroid.ai.core.llm.AIModel>) {
@@ -360,28 +377,16 @@ class SettingsRepository internal constructor(
         }
     }
 
-    suspend fun updateAutoReplyConfig(config: AutoReplyConfig) {
-        dataStore.edit { preferences ->
-            preferences[autoReplyGlobalKey] = config.globalEnabled
-            preferences[autoReplyWhatsAppKey] = config.whatsappEnabled
-            preferences[autoReplyTelegramKey] = config.telegramEnabled
-            preferences[autoReplyDiscordKey] = config.discordEnabled
-            preferences[autoReplySmsKey] = config.smsEnabled
-            preferences[autoReplyEmailKey] = config.emailEnabled
-            preferences[autoReplyDelayKey] = config.replyDelayMinutes
-            preferences[autoReplyBlacklistKey] = config.blacklistedContacts
-            preferences[autoReplyWhitelistKey] = config.whitelistedContacts
-            if (config.customPrompt != null) {
-                preferences[autoReplyCustomPromptKey] = config.customPrompt
-            } else {
-                preferences.remove(autoReplyCustomPromptKey)
+    // Last in the class, once every key above is set: the work starts on another thread at once.
+    init {
+        if (runStartupMigration) {
+            CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                try {
+                    applySwitchOffsOnce()
+                } catch (_: Exception) {
+                    // Nothing was written; the next start tries again. Nothing reads these switches meanwhile.
+                }
             }
-            if (config.customReplyText != null) {
-                preferences[autoReplyCustomReplyKey] = config.customReplyText
-            } else {
-                preferences.remove(autoReplyCustomReplyKey)
-            }
-            preferences[autoReplyMaxPerHourKey] = config.maxRepliesPerContactPerHour
         }
     }
 }

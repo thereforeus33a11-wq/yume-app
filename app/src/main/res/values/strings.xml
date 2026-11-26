@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenDroid</string>
-    <string name="accessibility_service_desc">Provides autonomous UI interaction, screen reading, and navigation assistance for OpenDroid Agent control.</string>
+    <string name="app_name">Yume</string>
+    <string name="yume_tile_label">Yume</string>
+    <string name="accessibility_service_desc">Lets Yume read your screen when you ask, tap and type in other apps to carry out your commands, and use your screen while you lend it to her.</string>
 </resources>

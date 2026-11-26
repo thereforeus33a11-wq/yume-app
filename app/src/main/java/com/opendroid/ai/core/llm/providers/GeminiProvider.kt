@@ -3,6 +3,7 @@ package com.opendroid.ai.core.llm.providers
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.opendroid.ai.core.llm.*
+import com.opendroid.ai.core.llm.error.LLMErrorMapper
 import com.opendroid.ai.core.llm.error.ProviderErrorDetail
 import com.opendroid.ai.core.llm.error.toSafeProviderException
 import com.opendroid.ai.data.repository.SettingsRepository
@@ -26,7 +27,7 @@ class GeminiProvider @Inject constructor(
 ) : LLMProvider {
 
     override val name: String = "Google Gemini"
-    override val availableModels: List<String> = listOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-pro", "gemini-nano")
+    override val availableModels: List<String> = listOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-pro")
 
     private val gson = Gson()
     private val mediaType = "application/json; charset=utf-8".toMediaType()
@@ -35,10 +36,11 @@ class GeminiProvider @Inject constructor(
         val config = settingsRepository.llmConfig.first()
         val selectedModel = request.model?.takeIf { it.isNotBlank() } ?: ProviderCatalog.defaultModel(name)
 
-        // On-device Nano Mock fallback (to prevent crashes and support offline testing)
-        if (selectedModel == "gemini-nano") {
-            return executeNanoMock(request)
-        }
+        // Stock answered this id with a fixed sentence and a fixed plan, made up on the
+        // spot, as a stand-in for a model on the phone that this provider does not run.
+        // Nothing may be shown, spoken or carried out that no model wrote: the id is one
+        // this provider does not have, and that is said before anything is built or sent.
+        if (selectedModel.trim() == NANO_MODEL) throw LLMErrorMapper.modelUnavailable(name, selectedModel)
 
         val apiKey = request.providerConfig?.apiKey?.takeIf { it.isNotBlank() }
             ?: config.apiKeys[name]
@@ -84,6 +86,15 @@ class GeminiProvider @Inject constructor(
             generationConfig["responseMimeType"] = "application/json"
         }
         requestBodyMap["generationConfig"] = generationConfig
+        // The persona's own requests ask Google to leave its adjustable filters off: what
+        // she says is hers to decide, and a filtered reply would not be hers. This is the
+        // API's own switch and nothing more: what Google blocks regardless still comes
+        // back as a block, and is reported as one below.
+        if (request.persona) {
+            requestBodyMap["safetySettings"] = HARM_CATEGORIES.map { category ->
+                mapOf("category" to category, "threshold" to "BLOCK_NONE")
+            }
+        }
 
         val bodyJson = gson.toJson(requestBodyMap)
         val url = "https://generativelanguage.googleapis.com/v1beta/models/$selectedModel:generateContent"
@@ -106,54 +117,68 @@ class GeminiProvider @Inject constructor(
             if (responseBody.isBlank()) {
                 throw IOException("Empty response body from Gemini")
             }
-            val jsonResponse = gson.fromJson(responseBody, JsonObject::class.java)
-            val candidates = jsonResponse.getAsJsonArray("candidates")
-            val firstCandidate = candidates[0].asJsonObject
-            val contentObj = firstCandidate.getAsJsonObject("content")
-            val parts = contentObj.getAsJsonArray("parts")
-            val text = parts[0].asJsonObject.get("text").asString
-
-            val usageMetadata = jsonResponse.getAsJsonObject("usageMetadata")
-            val totalTokens = usageMetadata?.get("totalTokenCount")?.asInt ?: 0
+            val reply = parseReply(responseBody)
+            // A block by Google's filter has no text to read. It is said to be what it
+            // is, not left to fall over as a reply that could not be parsed.
+            if (reply.blocked) {
+                throw if (request.persona) {
+                    LLMErrorMapper.providerRefused(name, selectedModel)
+                } else {
+                    LLMErrorMapper.malformed(name, selectedModel)
+                }
+            }
+            val reachedLimit = reply.finishReason == "MAX_TOKENS"
+            // A model that thinks before it answers can spend the whole limit thinking:
+            // the answer then has no text part. That is not an answer nobody can read. It
+            // is handed on empty with its reason, and reported as the limit having been
+            // reached by the one place that reports it for every provider.
+            val text = reply.text ?: if (reachedLimit) "" else throw LLMErrorMapper.malformed(name, selectedModel)
 
             LLMResponse(
                 content = text,
-                tokensUsed = totalTokens,
+                tokensUsed = reply.totalTokens,
                 model = selectedModel,
                 provider = name,
-                latencyMs = System.currentTimeMillis() - startTime
+                latencyMs = System.currentTimeMillis() - startTime,
+                finishReason = if (reachedLimit) FinishReason.LENGTH else null
             )
         }
         } // withContext
     }
 
-    private fun executeNanoMock(request: LLMRequest): LLMResponse {
-        val startTime = System.currentTimeMillis()
-        // If it's a planning query, return a mocked but structured simple plan response
-        val mockContent = if (request.systemPrompt.contains("JSON") || request.responseFormat == ResponseFormat.JSON) {
-            """
-            {
-              "speech": "I have set up a quick on-device task flow.",
-              "type": "SIMPLE",
-              "action": "WEB_SEARCH",
-              "params": {"query": "OpenDroid on-device response"},
-              "plan": null,
-              "memoryUpdate": null,
-              "confidence": 0.95,
-              "needsClarification": false,
-              "clarificationQuestion": null
-            }
-            """.trimIndent()
-        } else {
-            "OpenDroid on-device Gemini Nano mock completed successfully."
-        }
+    internal class ParsedReply(val text: String?, val finishReason: String?, val blocked: Boolean, val totalTokens: Int)
 
-        return LLMResponse(
-            content = mockContent,
-            tokensUsed = 120,
-            model = "gemini-nano",
-            provider = name,
-            latencyMs = System.currentTimeMillis() - startTime
+    /**
+     * Reads a `generateContent` answer without trusting its shape. [ParsedReply.blocked]
+     * is true when the prompt was blocked (`promptFeedback.blockReason`) or the answer was
+     * stopped by a filter (`finishReason` one of [BLOCKED_FINISH_REASONS]); such an answer
+     * has no candidates, or a candidate without text.
+     */
+    internal fun parseReply(body: String): ParsedReply {
+        val root = try {
+            gson.fromJson(body, JsonObject::class.java)
+        } catch (e: Exception) {
+            null
+        } ?: throw LLMErrorMapper.malformed(name, "")
+        fun JsonObject.string(key: String): String? =
+            get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+        fun JsonObject.obj(key: String): JsonObject? = get(key)?.takeIf { it.isJsonObject }?.asJsonObject
+        fun JsonObject.array(key: String) = get(key)?.takeIf { it.isJsonArray }?.asJsonArray
+
+        val promptBlocked = root.obj("promptFeedback")?.string("blockReason")?.isNotBlank() == true
+        val candidate = root.array("candidates")?.firstOrNull()?.takeIf { it.isJsonObject }?.asJsonObject
+        val finishReason = candidate?.string("finishReason")
+        val text = candidate?.obj("content")?.array("parts")
+            ?.mapNotNull { part -> part.takeIf { it.isJsonObject }?.asJsonObject?.string("text") }
+            ?.takeIf { it.isNotEmpty() }
+            ?.joinToString("")
+        val totalTokens = root.obj("usageMetadata")?.get("totalTokenCount")
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt ?: 0
+        return ParsedReply(
+            text = text,
+            finishReason = finishReason,
+            blocked = promptBlocked || finishReason in BLOCKED_FINISH_REASONS,
+            totalTokens = totalTokens
         )
     }
 
@@ -168,7 +193,23 @@ class GeminiProvider @Inject constructor(
 
     override suspend fun isAvailable(): Boolean {
         val config = settingsRepository.llmConfig.first()
-        if (config.activeModel == "gemini-nano") return true // always available locally
         return !config.apiKeys[name].isNullOrBlank()
+    }
+
+    internal companion object {
+        /** The id stock kept for a model on the phone. This provider only talks to Google's API. */
+        const val NANO_MODEL = "gemini-nano"
+
+        /** Every category the API lets a caller set a threshold for. */
+        val HARM_CATEGORIES = listOf(
+            "HARM_CATEGORY_HARASSMENT",
+            "HARM_CATEGORY_HATE_SPEECH",
+            "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+            "HARM_CATEGORY_DANGEROUS_CONTENT",
+            "HARM_CATEGORY_CIVIC_INTEGRITY"
+        )
+
+        /** The reasons a candidate ends with when a filter stopped it, not the model. */
+        val BLOCKED_FINISH_REASONS = setOf("SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY")
     }
 }

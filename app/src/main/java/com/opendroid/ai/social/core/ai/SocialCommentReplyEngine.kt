@@ -1,5 +1,7 @@
 package com.opendroid.ai.social.core.ai
 
+import com.opendroid.ai.core.agent.HerPresence
+import com.opendroid.ai.core.llm.LLMProvider
 import com.opendroid.ai.core.llm.LLMProviderFactory
 import com.opendroid.ai.core.llm.LLMRequest
 import com.opendroid.ai.data.models.ChatMessage
@@ -18,26 +20,46 @@ data class SuggestedReply(
     val reason: String
 )
 
+/**
+ * Drafts a reply to a comment with a stock prompt on the main model, or from fixed
+ * templates when the model cannot be reached. The draft only waits for his tap.
+ *
+ * While she is on ([HerPresence]) it drafts nothing: [generateReply] throws
+ * [SocialWriterRefused] before any model is called or any template is used, because
+ * replies are then written by him or by her ([SocialWriters]).
+ */
 @Singleton
 open class SocialCommentReplyEngine {
-    private val llmProviderFactory: LLMProviderFactory?
+    private val activeProvider: (suspend () -> LLMProvider)?
     private val memoryRepository: MemoryRepository?
+    private val herPresence: HerPresence
 
     @Inject
     constructor(
         llmProviderFactory: LLMProviderFactory,
-        memoryRepository: MemoryRepository
+        memoryRepository: MemoryRepository,
+        herPresence: HerPresence
+    ) : this({ llmProviderFactory.getActiveProvider() }, memoryRepository, herPresence)
+
+    internal constructor(
+        activeProvider: suspend () -> LLMProvider,
+        memoryRepository: MemoryRepository?,
+        herPresence: HerPresence
     ) {
-        this.llmProviderFactory = llmProviderFactory
+        this.activeProvider = activeProvider
         this.memoryRepository = memoryRepository
+        this.herPresence = herPresence
     }
 
+    /** No model and no memory, with her off: for a test that replaces [generateReply]. */
     constructor() {
-        this.llmProviderFactory = null
+        this.activeProvider = null
         this.memoryRepository = null
+        this.herPresence = HerPresence.OFF
     }
 
     open suspend fun generateReply(comment: SocialComment, postContext: String? = null): SuggestedReply = withContext(Dispatchers.Default) {
+        SocialWriters.refuseWhileSheIsOn(herPresence)
         val memories = memoryRepository?.getMemoriesByType(MemoryType.SEMANTIC) ?: emptyList()
         val styleMemory = memories.find { it.key == "social_approved_communication_style" }?.value
         val knowledgeMemory = memories.filter { it.key.startsWith("social_brand_") || it.key.startsWith("knowledge_") }
@@ -64,7 +86,7 @@ open class SocialCommentReplyEngine {
         """.trimIndent()
 
         try {
-            val provider = llmProviderFactory?.getActiveProvider()
+            val provider = activeProvider?.invoke()
                 ?: return@withContext fallbackReply(comment)
             val response = provider.complete(
                 LLMRequest(

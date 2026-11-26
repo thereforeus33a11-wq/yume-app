@@ -43,7 +43,9 @@ fun SocialContentTab(
     onExpand: (String, SocialPlatform, (String) -> Unit) -> Unit,
     onChangeTone: (String, Tone, SocialPlatform, (String) -> Unit) -> Unit,
     onAddCta: (String, String, SocialPlatform, (String) -> Unit) -> Unit,
-    onRemoveHashtags: (String) -> String
+    onRemoveHashtags: (String) -> String,
+    // While she is on the composer writes nothing: he writes the post himself.
+    writersOff: Boolean = false
 ) {
     val theme = AppTheme.colors
 
@@ -125,61 +127,65 @@ fun SocialContentTab(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Topic Prompt Input
-                    OutlinedTextField(
-                        value = topicInput,
-                        onValueChange = { topicInput = it },
-                        label = { Text("What would you like to post about?", fontSize = 12.sp) },
-                        placeholder = { Text("e.g. OpenDroid v2 release with local AI agent capabilities", fontSize = 12.sp) },
-                        modifier = Modifier.fillMaxWidth(),
-                        maxLines = 3,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = theme.textPrimary,
-                            unfocusedTextColor = theme.textPrimary,
-                            focusedBorderColor = theme.accentCyan,
-                            unfocusedBorderColor = theme.borderColor
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Tone Selector
-                    Text("Tone", color = theme.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(Tone.values()) { tone ->
-                            FilterChip(
-                                selected = selectedTone == tone,
-                                onClick = { selectedTone = tone },
-                                label = { Text(tone.name.lowercase().capitalize(Locale.ROOT), fontSize = 10.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = theme.surface,
-                                    selectedLabelColor = theme.textPrimary
-                                )
+                    if (writersOff) {
+                        WritersOffNotice()
+                    } else {
+                        // Topic Prompt Input
+                        OutlinedTextField(
+                            value = topicInput,
+                            onValueChange = { topicInput = it },
+                            label = { Text("What would you like to post about?", fontSize = 12.sp) },
+                            placeholder = { Text("e.g. OpenDroid v2 release with local AI agent capabilities", fontSize = 12.sp) },
+                            modifier = Modifier.fillMaxWidth(),
+                            maxLines = 3,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = theme.textPrimary,
+                                unfocusedTextColor = theme.textPrimary,
+                                focusedBorderColor = theme.accentCyan,
+                                unfocusedBorderColor = theme.borderColor
                             )
-                        }
-                    }
+                        )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                    // Generate Button
-                    Button(
-                        onClick = {
-                            if (topicInput.isNotBlank()) {
-                                onGeneratePost(topicInput, selectedPlatform, selectedTone, selectedContentType)
+                        // Tone Selector
+                        Text("Tone", color = theme.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(Tone.values()) { tone ->
+                                FilterChip(
+                                    selected = selectedTone == tone,
+                                    onClick = { selectedTone = tone },
+                                    label = { Text(tone.name.lowercase().capitalize(Locale.ROOT), fontSize = 10.sp) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = theme.surface,
+                                        selectedLabelColor = theme.textPrimary
+                                    )
+                                )
                             }
-                        },
-                        enabled = topicInput.isNotBlank() && !isGenerating,
-                        colors = ButtonDefaults.buttonColors(containerColor = theme.accentCyan),
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Generate Platform Post", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Generate Button
+                        Button(
+                            onClick = {
+                                if (topicInput.isNotBlank()) {
+                                    onGeneratePost(topicInput, selectedPlatform, selectedTone, selectedContentType)
+                                }
+                            },
+                            enabled = topicInput.isNotBlank() && !isGenerating,
+                            colors = ButtonDefaults.buttonColors(containerColor = theme.accentCyan),
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Generate Platform Post", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -219,14 +225,14 @@ fun SocialContentTab(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Quick AI Modifiers Row
-                    Text("AI Modifiers", color = theme.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    // Quick AI Modifiers Row: only taking hashtags out while she is on, which writes nothing
+                    Text(if (writersOff) "Modifiers" else "AI Modifiers", color = theme.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     Spacer(modifier = Modifier.height(4.dp))
                     LazyRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        item {
+                        if (!writersOff) item {
                             ModifierChip(
                                 title = "Shorten",
                                 icon = Icons.Default.Compress,
@@ -237,7 +243,7 @@ fun SocialContentTab(
                                 }
                             )
                         }
-                        item {
+                        if (!writersOff) item {
                             ModifierChip(
                                 title = "Expand",
                                 icon = Icons.Default.Expand,
@@ -248,7 +254,7 @@ fun SocialContentTab(
                                 }
                             )
                         }
-                        item {
+                        if (!writersOff) item {
                             ModifierChip(
                                 title = "Add CTA",
                                 icon = Icons.Default.TouchApp,
@@ -270,7 +276,7 @@ fun SocialContentTab(
                                 }
                             )
                         }
-                        item {
+                        if (!writersOff) item {
                             ModifierChip(
                                 title = "Make Excited",
                                 icon = Icons.Default.Celebration,
@@ -642,7 +648,7 @@ internal fun ScheduleTimeDialog(
         title = { Text("Schedule Post Time", color = theme.textPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Select when this post should be automatically published:", color = theme.textSecondary, fontSize = 12.sp)
+                Text("Pick when to be reminded to publish it. Nothing is posted until you tap Publish.", color = theme.textSecondary, fontSize = 12.sp)
 
                 listOf(
                     1 to "In 1 hour",

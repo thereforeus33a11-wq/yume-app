@@ -49,12 +49,6 @@ enum class PostStatus {
     CANCELLED
 }
 
-enum class AutomationLevel(val displayName: String) {
-    SAFE("Safe Mode"),
-    APPROVAL("Approval Required"),
-    AUTONOMOUS("Autonomous Agent")
-}
-
 enum class InteractionType {
     MENTION,
     COMMENT,

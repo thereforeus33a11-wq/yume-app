@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import com.opendroid.ai.core.download.ResumableDownload
 import com.opendroid.ai.core.security.CredentialStoreResult
 import com.opendroid.ai.core.security.ProviderCredentialId
 import com.opendroid.ai.core.security.ProviderCredentialStore
@@ -19,10 +20,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CancellationException
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.Response
 import java.io.File
-import java.io.FileOutputStream
 import java.util.Locale
 
 /**
@@ -55,6 +53,9 @@ class ModelDownloadWorker(
     private val modelDao = entryPoint.modelDao()
     private val okHttpClient = entryPoint.okHttpClient()
     private val providerCredentialStore = entryPoint.providerCredentialStore()
+
+    // The app's one resumable download (her ears' models come down through it too).
+    private val download = ResumableDownload(okHttpClient)
 
     override suspend fun getForegroundInfo(): ForegroundInfo =
         ModelDownloadForegroundInfoFactory.create(applicationContext, id)
@@ -105,132 +106,87 @@ class ModelDownloadWorker(
         val downloadUrl = artifact.downloadUrl!!
         val temporaryFile = File(applicationContext.cacheDir, "$modelId.download")
         return withPartialDownloadFile(temporaryFile) { keepForResume ->
-            try {
-                if (temporaryFile.exists() && temporaryFile.length() > expectedSize) {
-                    temporaryFile.delete()
-                }
+            if (temporaryFile.exists() && temporaryFile.length() > expectedSize) {
+                temporaryFile.delete()
+            }
 
-                if (temporaryFile.length() < expectedSize) {
-                    val startBytes = temporaryFile.takeIf(File::exists)?.length() ?: 0L
-                    val response = when (val outcome = executeRequest(downloadUrl, startBytes)) {
-                        is RequestOutcome.Received -> outcome.response
-                        is RequestOutcome.Retryable -> {
-                            Log.w(
-                                tag,
-                                "[RETRY] Transport failed for model=$modelId; retaining partial " +
-                                    "download (${outcome.error.javaClass.simpleName})."
-                            )
-                            keepForResume()
-                            return Result.retry()
-                        }
-                        RequestOutcome.Failed ->
+            if (temporaryFile.length() < expectedSize) {
+                modelDao.updateModelStatus(modelId, ModelStatus.DOWNLOADING)
+                val outcome = download.fetch(
+                    url = downloadUrl,
+                    size = expectedSize,
+                    partial = temporaryFile,
+                    headers = huggingFaceToken()?.takeIf { it.isNotBlank() }?.let { mapOf("Authorization" to "Bearer $it") }.orEmpty(),
+                    keepGoing = { !isStopped },
+                    progress = progressReporter(modelId, expectedSize, temporaryFile.length())
+                )
+                when (outcome) {
+                    ResumableDownload.Outcome.Done -> Unit
+                    is ResumableDownload.Outcome.Interrupted -> {
+                        val cause = outcome.cause
+                        if (cause != null && !ModelDownloadRetryPolicy.isRetryableTransport(cause)) {
                             return fail(modelId, "Internet connection unavailable.")
+                        }
+                        Log.w(
+                            tag,
+                            "[RETRY] Download of model=$modelId stopped or was cut off; retaining partial " +
+                                "download (${cause?.javaClass?.simpleName ?: "stopped"})."
+                        )
+                        keepForResume()
+                        if (isStopped) logStopReason(modelId)
+                        return Result.retry()
                     }
-
-                    response.use { httpResponse ->
-                        if (!httpResponse.isSuccessful && httpResponse.code != 206) {
-                            if (ModelDownloadRetryPolicy.isRetryableHttpStatus(httpResponse.code)) {
-                                Log.w(
-                                    tag,
-                                    "[RETRY] HTTP ${httpResponse.code} for model=$modelId; " +
-                                        "retaining partial download."
-                                )
+                    is ResumableDownload.Outcome.Refused -> when (val code = outcome.code) {
+                        ResumableDownload.BAD_RANGE -> return fail(modelId, "Server returned an invalid download range.")
+                        ResumableDownload.TOO_LONG, ResumableDownload.NOT_HTTPS ->
+                            return fail(modelId, "Could not download and verify this model.")
+                        else -> {
+                            if (ModelDownloadRetryPolicy.isRetryableHttpStatus(code)) {
+                                Log.w(tag, "[RETRY] HTTP $code for model=$modelId; retaining partial download.")
                                 keepForResume()
                                 return Result.retry()
                             }
-                            return fail(modelId, httpFailureMessage(httpResponse.code))
-                        }
-
-                        val append = startBytes > 0L && httpResponse.code == 206
-                        if (append && httpResponse.header("Content-Range")
-                                ?.startsWith("bytes $startBytes-") != true
-                        ) {
-                            return fail(modelId, "Server returned an invalid download range.")
-                        }
-
-                        httpResponse.body.byteStream().use { input ->
-                            FileOutputStream(temporaryFile, append).use { output ->
-                                copyResponse(
-                                    input = input,
-                                    output = output,
-                                    initialBytes = if (append) startBytes else 0L,
-                                    expectedSize = expectedSize,
-                                    modelId = modelId
-                                )
-                                output.fd.sync()
-                            }
+                            return fail(modelId, httpFailureMessage(code))
                         }
                     }
                 }
+            }
 
-                if (isStopped) {
-                    keepForResume()
-                    logStopReason(modelId)
-                    return Result.retry()
-                }
-
-                val downloadedPayload = verifier.verifyManagedPayload(temporaryFile, spec)
-                if (downloadedPayload is ArtifactVerificationResult.Invalid) {
-                    return fail(modelId, verificationFailureMessage(downloadedPayload.failure))
-                }
-
-                val targetDir = modelDirectory(spec)
-                if (!targetDir.exists() && !targetDir.mkdirs()) {
-                    return fail(modelId, "Could not prepare model storage.")
-                }
-                val install = installer.installManagedDownload(
-                    source = temporaryFile,
-                    target = ModelStoragePaths.targetFile(targetDir, spec),
-                    manifestFile = ModelStoragePaths.manifestFile(targetDir),
-                    spec = spec,
-                    verifyFormat = { LiteRtCompatibility.verify(it, applicationContext.cacheDir, spec.contextWindow) }
-                )
-                if (install is ArtifactVerificationResult.Invalid) {
-                    return fail(modelId, verificationFailureMessage(install.failure))
-                }
-
-                val refFile = File(applicationContext.filesDir, "litert_models/$modelId.litertlm")
-                val refDirectory = requireNotNull(refFile.parentFile)
-                if (!refDirectory.exists() && !refDirectory.mkdirs()) {
-                    return fail(modelId, "Could not finalize model installation.")
-                }
-                refFile.writeText(targetDir.absolutePath)
-
-                modelDao.markDownloadReady(modelId, expectedSize)
-                return Result.success()
-            } catch (interrupted: RetryableTransportInterruption) {
-                Log.w(
-                    tag,
-                    "[RETRY] Transport interrupted for model=$modelId; retaining partial download " +
-                        "(${interrupted.cause?.javaClass?.simpleName})."
-                )
+            if (isStopped) {
                 keepForResume()
+                logStopReason(modelId)
                 return Result.retry()
             }
-        }
-    }
 
-    private fun executeRequest(downloadUrl: String, startBytes: Long): RequestOutcome = try {
-        val request = Request.Builder()
-            .url(downloadUrl)
-            .apply {
-                val token = huggingFaceToken()
-                if (!token.isNullOrBlank()) {
-                    header("Authorization", "Bearer $token")
-                }
-                if (startBytes > 0L) {
-                    header("Range", "bytes=$startBytes-")
-                }
+            val downloadedPayload = verifier.verifyManagedPayload(temporaryFile, spec)
+            if (downloadedPayload is ArtifactVerificationResult.Invalid) {
+                return fail(modelId, verificationFailureMessage(downloadedPayload.failure))
             }
-            .build()
-        RequestOutcome.Received(okHttpClient.newCall(request).execute())
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Exception) {
-        if (ModelDownloadRetryPolicy.isRetryableTransport(error)) {
-            RequestOutcome.Retryable(error)
-        } else {
-            RequestOutcome.Failed
+
+            val targetDir = modelDirectory(spec)
+            if (!targetDir.exists() && !targetDir.mkdirs()) {
+                return fail(modelId, "Could not prepare model storage.")
+            }
+            val install = installer.installManagedDownload(
+                source = temporaryFile,
+                target = ModelStoragePaths.targetFile(targetDir, spec),
+                manifestFile = ModelStoragePaths.manifestFile(targetDir),
+                spec = spec,
+                verifyFormat = { LiteRtCompatibility.verify(it, applicationContext.cacheDir, spec.contextWindow) }
+            )
+            if (install is ArtifactVerificationResult.Invalid) {
+                return fail(modelId, verificationFailureMessage(install.failure))
+            }
+
+            val refFile = File(applicationContext.filesDir, "litert_models/$modelId.litertlm")
+            val refDirectory = requireNotNull(refFile.parentFile)
+            if (!refDirectory.exists() && !refDirectory.mkdirs()) {
+                return fail(modelId, "Could not finalize model installation.")
+            }
+            refFile.writeText(targetDir.absolutePath)
+
+            modelDao.markDownloadReady(modelId, expectedSize)
+            return Result.success()
         }
     }
 
@@ -244,51 +200,19 @@ class ModelDownloadWorker(
         }
     }
 
-    private suspend fun copyResponse(
-        input: java.io.InputStream,
-        output: FileOutputStream,
-        initialBytes: Long,
-        expectedSize: Long,
-        modelId: String
-    ) {
-        modelDao.updateModelStatus(modelId, ModelStatus.DOWNLOADING)
-        val buffer = ByteArray(64 * 1024)
-        var totalRead = initialBytes
-        var bytesSinceLastUpdate = 0L
+    /**
+     * What the download is told as it goes: the progress, the speed and the time left, written
+     * to the model's row about once a second.
+     */
+    private fun progressReporter(modelId: String, expectedSize: Long, startBytes: Long): suspend (Long) -> Unit {
+        var lastBytes = startBytes
         var lastUpdateAt = System.currentTimeMillis()
-
-        while (true) {
-            if (isStopped) return
-            val bytesRead = try {
-                input.read(buffer)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                // A mid-stream drop keeps every byte already written; the retry resumes from it.
-                if (ModelDownloadRetryPolicy.isRetryableTransport(error)) {
-                    output.fd.sync()
-                    throw RetryableTransportInterruption(error)
-                }
-                throw error
-            }
-            if (bytesRead < 0) break
-            if (totalRead + bytesRead > expectedSize) {
-                throw IllegalStateException("Downloaded payload exceeded its published size")
-            }
-
-            output.write(buffer, 0, bytesRead)
-            totalRead += bytesRead
-            bytesSinceLastUpdate += bytesRead
-
+        return { totalRead ->
             val now = System.currentTimeMillis()
             if (now - lastUpdateAt >= 1_000L) {
-                val speedBytesPerSecond = bytesSinceLastUpdate * 1_000L / (now - lastUpdateAt)
+                val speedBytesPerSecond = (totalRead - lastBytes) * 1_000L / (now - lastUpdateAt)
                 val progress = ((totalRead * 100L) / expectedSize).toInt()
-                val etaSeconds = if (speedBytesPerSecond > 0L) {
-                    (expectedSize - totalRead) / speedBytesPerSecond
-                } else {
-                    0L
-                }
+                val etaSeconds = if (speedBytesPerSecond > 0L) (expectedSize - totalRead) / speedBytesPerSecond else 0L
                 modelDao.updateDownloadProgressDetails(
                     modelId,
                     progress,
@@ -298,7 +222,7 @@ class ModelDownloadWorker(
                     ModelStatus.DOWNLOADING
                 )
                 lastUpdateAt = now
-                bytesSinceLastUpdate = 0L
+                lastBytes = totalRead
             }
         }
     }
@@ -368,17 +292,6 @@ class ModelDownloadWorker(
         else -> "${seconds}s"
     }
 
-    /** Distinguishes a resumable transport failure from an outright unreachable host. */
-    private sealed interface RequestOutcome {
-        data class Received(val response: Response) : RequestOutcome
-        data class Retryable(val error: Throwable) : RequestOutcome
-        data object Failed : RequestOutcome
-    }
-
-    /** Signals that a partially written download should be resumed rather than failed. */
-    private class RetryableTransportInterruption(
-        cause: Throwable
-    ) : Exception(cause)
 }
 
 /**

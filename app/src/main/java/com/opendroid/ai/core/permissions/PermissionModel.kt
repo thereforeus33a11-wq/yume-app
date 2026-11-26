@@ -10,7 +10,23 @@ enum class PermissionCardId {
     STORAGE,
     WRITE_SETTINGS,
     ACCESSIBILITY,
+
+    /**
+     * The app's notification listener switched on in Android's Notification access: what
+     * comes in is then kept in the notification history, read when he asks, and known to her.
+     */
+    NOTIFICATION_ACCESS,
+
+    /**
+     * The app left out of battery optimisation, so that an outing of hers finishes with the
+     * screen off and the phone still. Optional: nothing else needs it, so it is not among
+     * the requirements ([allVisibleRequirementsHeld]).
+     */
+    BATTERY,
 }
+
+/** Cards that are offered but not required: everything works without them except what they say. */
+val OPTIONAL_CARDS: Set<PermissionCardId> = setOf(PermissionCardId.BATTERY)
 
 enum class CardStatus {
     GRANTED,
@@ -73,6 +89,8 @@ fun runtimePermissions(
 
     PermissionCardId.WRITE_SETTINGS,
     PermissionCardId.ACCESSIBILITY,
+    PermissionCardId.NOTIFICATION_ACCESS,
+    PermissionCardId.BATTERY,
     -> emptyList()
 }
 
@@ -299,7 +317,7 @@ fun cardStatusHasError(
     card in snapshot.appInfoOffered && statusFor(card, snapshot).isMissingRuntime()
 
 fun allVisibleRequirementsHeld(snapshot: PermissionsSnapshot): Boolean =
-    visibleCards(snapshot.sdkInt).all { card ->
+    visibleCards(snapshot.sdkInt).filterNot { it in OPTIONAL_CARDS }.all { card ->
         statusFor(card, snapshot) in setOf(CardStatus.GRANTED, CardStatus.MANUAL_GRANTED)
     }
 
@@ -375,4 +393,6 @@ private fun settingsPathName(card: PermissionCardId): String = when (card) {
     PermissionCardId.STORAGE -> "Files and media"
     PermissionCardId.WRITE_SETTINGS -> "Modify system settings"
     PermissionCardId.ACCESSIBILITY -> "Accessibility"
+    PermissionCardId.NOTIFICATION_ACCESS -> "Notification access"
+    PermissionCardId.BATTERY -> "Battery"
 }

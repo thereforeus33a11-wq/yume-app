@@ -5,9 +5,12 @@ import com.google.mlkit.genai.prompt.*
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.DownloadStatus
 import com.opendroid.ai.core.llm.*
+import com.opendroid.ai.core.llm.error.LLMErrorMapper
+import com.opendroid.ai.core.llm.error.LLMException
 import com.opendroid.ai.data.models.ChatMessage
 import com.opendroid.ai.data.models.selectedModelFor
 import com.opendroid.ai.data.repository.SettingsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.withContext
@@ -25,6 +28,9 @@ class GemmaProvider @Inject constructor(
 
     override val name: String = "Gemma 4 (On-device)"
     override val availableModels: List<String> = listOf("gemma-4-on-device", "gemma-3n-multimodal")
+
+    /** AI Core hands text on as it is generated. */
+    override val streamsLive: Boolean = true
 
     private fun getActiveModelName(): String {
         return "gemma-on-device"
@@ -58,7 +64,8 @@ class GemmaProvider @Inject constructor(
             request.messages,
             request.tools?.map { ToolDefinition(it.name, it.description, it.parameters) } ?: emptyList(),
             spec,
-            request.maxTokens
+            request.maxTokens,
+            persona = request.persona
         )
 
         return withContext(Dispatchers.IO) {
@@ -80,14 +87,16 @@ class GemmaProvider @Inject constructor(
                 }
 
                 val response = generativeModel.generateContent(contentRequest)
-                val outputText = response.candidates.firstOrNull()?.text ?: ""
+                val candidate = response.candidates.firstOrNull()
+                val outputText = candidate?.text ?: ""
 
                 LLMResponse(
                     content = outputText,
                     tokensUsed = outputText.length / 4,
                     model = selectedModel,
                     provider = name,
-                    latencyMs = System.currentTimeMillis() - startTime
+                    latencyMs = System.currentTimeMillis() - startTime,
+                    finishReason = lengthStop(candidate?.finishReason)
                 )
             } catch (e: Exception) {
                 throw handleException(e)
@@ -95,7 +104,16 @@ class GemmaProvider @Inject constructor(
         }
     }
 
+    /**
+     * The SDK's reason for the end of a reply, in the common words. Only a stop at the
+     * length limit is told apart: that reply is kept and marked as cut off.
+     */
+    private fun lengthStop(reason: Int?): String? =
+        if (reason == Candidate.FinishReason.MAX_TOKENS) FinishReason.LENGTH else null
+
     override fun streamComplete(request: LLMRequest): Flow<String> = flow {
+        // A failure of whoever reads this stream is theirs and is passed back untouched.
+        var readerFailure: Throwable? = null
         try {
             val selectedModel = request.model?.takeIf { it.isNotBlank() } ?: ProviderCatalog.defaultModel(name)
             val spec = OnDeviceModelRegistry.findById(selectedModel)
@@ -105,15 +123,12 @@ class GemmaProvider @Inject constructor(
             val generativeModel = getClientForModel(selectedModel)
             val status = generativeModel.checkStatus()
             
+            // Failures are thrown, never handed on as text: text in this stream is the
+            // reply, and an error sentence in it would be stored, shown and spoken as
+            // what was said.
             when (status) {
-                0 -> {
-                    emit("Error: This device does not support Google AI Core. Try selecting a different model.")
-                    return@flow
-                }
-                1, 2 -> {
-                    emit("Error: On-device model is downloading or not installed. Please try again later.")
-                    return@flow
-                }
+                0 -> throw IllegalStateException("This device does not support Google AI Core. Try selecting a different model.")
+                1, 2 -> throw IllegalStateException("On-device model is downloading or not installed. Please try again later.")
                 3 -> { /* Ready */ }
             }
 
@@ -122,7 +137,8 @@ class GemmaProvider @Inject constructor(
                 request.messages,
                 request.tools?.map { ToolDefinition(it.name, it.description, it.parameters) } ?: emptyList(),
                 spec,
-                request.maxTokens
+                request.maxTokens,
+                persona = request.persona
             )
 
             val contentRequest = generateContentRequest(TextPart(prompt)) {
@@ -130,10 +146,21 @@ class GemmaProvider @Inject constructor(
             }
 
             generativeModel.generateContentStream(contentRequest).collect { chunk ->
-                emit(chunk.candidates.firstOrNull()?.text ?: "")
+                val candidate = chunk.candidates.firstOrNull()
+                // A reply that stopped at the length limit is kept and marked as cut off.
+                lengthStop(candidate?.finishReason)?.let { request.outcome?.finishReason = it }
+                try {
+                    emit(candidate?.text ?: "")
+                } catch (e: Throwable) {
+                    readerFailure = e
+                    throw e
+                }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            emit("Error streaming on-device model: ${handleException(e).localizedMessage}")
+            if (e === readerFailure) throw e
+            throw handleException(e)
         }
     }
 
@@ -266,10 +293,17 @@ class GemmaProvider @Inject constructor(
         messages: List<ChatMessage>,
         tools: List<ToolDefinition>,
         spec: OnDeviceModelSpec? = null,
-        requestedMaxTokens: Int = 512
+        requestedMaxTokens: Int = 512,
+        persona: Boolean = false
     ): String {
         val window = spec?.contextWindow ?: 2048
         val minOutput = minOf(requestedMaxTokens, 512).coerceAtLeast(PromptBudget.MIN_OUTPUT_TOKENS)
+
+        // Her card and notes are never cut to fit a small model: half a card is another
+        // character, and the rules about what is true come after it. It fails instead.
+        if (persona && !PromptBudget.systemPromptFits(systemPrompt, window)) {
+            throw LLMErrorMapper.promptTooLarge(name, spec?.id.orEmpty())
+        }
 
         val sbHeader = StringBuilder()
         val trimmedSystemPrompt = PromptBudget.trimSystemPrompt(systemPrompt, window)
@@ -317,6 +351,8 @@ class GemmaProvider @Inject constructor(
 
     private fun handleException(e: Exception): Exception {
         return when (e) {
+            // Already says what went wrong in the app's own terms.
+            is LLMException -> e
             is TimeoutException -> IOException("Connection timed out while generating response.", e)
             is IllegalStateException -> e
             else -> {

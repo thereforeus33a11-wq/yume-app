@@ -28,6 +28,22 @@ import com.opendroid.ai.ui.theme.AppTheme
 
 private const val HISTORY_LIMIT = 500
 
+/** The filters of the history, by category. Auto-reply is off in this build, so there is no filter of replies. */
+internal val HISTORY_FILTERS = listOf("ALL", "MESSAGE", "EMAIL", "SOCIAL")
+
+/** Under an empty history while the app may not read notifications. */
+internal const val HISTORY_EMPTY_WITHOUT_ACCESS =
+    "Notification access is off for the app, so nothing that comes in is kept here."
+
+/** Under an empty history once it may. */
+internal const val HISTORY_EMPTY_WITH_ACCESS = "What comes in from now on is kept here for 30 days."
+
+/** The button that opens Android's Notification access page for the app. */
+internal const val OPEN_NOTIFICATION_ACCESS = "Open notification access"
+
+/** Over the reply on a row from before this build, when auto-reply still answered messages. */
+internal const val OLD_AUTO_REPLY_LABEL = "Answered by auto-reply, in an earlier build of the app:"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationHistoryScreen(
@@ -36,19 +52,28 @@ fun NotificationHistoryScreen(
     onBack: () -> Unit
 ) {
     var selectedFilter by remember { mutableStateOf("ALL") }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Read again each time he comes back, from Android's Notification access page say.
+    var accessGranted by remember { mutableStateOf(notificationAccessGranted(context)) }
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) accessGranted = notificationAccessGranted(context)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val filteredNotifications by remember(selectedFilter) {
         notificationDao.getNotificationHistoryFlow(
-            category = selectedFilter.takeIf { it in listOf("MESSAGE", "EMAIL", "SOCIAL") },
-            autoRepliedOnly = selectedFilter == "REPLIED",
+            category = selectedFilter.takeIf { it != "ALL" },
             limit = HISTORY_LIMIT
         )
     }.collectAsState(initial = emptyList())
     val stats by remember { notificationDao.getNotificationHistoryStatsFlow() }
-        .collectAsState(initial = NotificationHistoryStats(total = 0, messages = 0, replied = 0))
+        .collectAsState(initial = NotificationHistoryStats(total = 0, messages = 0))
 
     val totalCount = stats.total
-    val repliedCount = stats.replied
     val messageCount = stats.messages
 
     val themeColors = AppTheme.colors
@@ -91,7 +116,6 @@ fun NotificationHistoryScreen(
             ) {
                 StatChip("📋 $totalCount", "Total", themeColors, Modifier.weight(1f))
                 StatChip("💬 $messageCount", "Messages", themeColors, Modifier.weight(1f))
-                StatChip("🤖 $repliedCount", "Replied", themeColors, Modifier.weight(1f))
             }
 
             Row(
@@ -101,7 +125,7 @@ fun NotificationHistoryScreen(
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("ALL", "MESSAGE", "EMAIL", "SOCIAL", "REPLIED").forEach { filter ->
+                HISTORY_FILTERS.forEach { filter ->
                     FilterChip(
                         selected = selectedFilter == filter,
                         onClick = { selectedFilter = filter },
@@ -147,10 +171,16 @@ fun NotificationHistoryScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            "Grant notification access in Settings",
+                            if (accessGranted) HISTORY_EMPTY_WITH_ACCESS else HISTORY_EMPTY_WITHOUT_ACCESS,
                             fontSize = 13.sp,
                             color = themeColors.textSecondary.copy(alpha = 0.6f)
                         )
+                        if (!accessGranted) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(onClick = { openNotificationAccessSettings(context) }) {
+                                Text(OPEN_NOTIFICATION_ACCESS)
+                            }
+                        }
                     }
                 }
             } else {
@@ -209,13 +239,7 @@ private fun NotificationCard(
     Card(
         modifier = Modifier.fillMaxWidth().border(1.dp, themeColors.borderColor, RoundedCornerShape(14.dp)),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (notification.isAutoReplied) {
-                themeColors.accentPurple.copy(alpha = 0.08f)
-            } else {
-                themeColors.cardBackground
-            }
-        )
+        colors = CardDefaults.cardColors(containerColor = themeColors.cardBackground)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -257,20 +281,21 @@ private fun NotificationCard(
                 overflow = TextOverflow.Ellipsis
             )
 
+            // Nothing answers a message in this build: a reply here is one an earlier build sent.
             if (notification.isAutoReplied && !notification.autoReplyText.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(themeColors.accentPurple.copy(alpha = 0.15f))
+                        .background(themeColors.surface)
                         .padding(8.dp)
                 ) {
-                    Text("🤖 ", fontSize = 13.sp)
+                    Text(OLD_AUTO_REPLY_LABEL, fontSize = 11.sp, color = themeColors.textSecondary)
                     Text(
                         notification.autoReplyText,
                         fontSize = 13.sp,
-                        color = themeColors.accentPurple,
+                        color = themeColors.textSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )

@@ -139,7 +139,7 @@ internal class ToggleBluetoothAction(
                 ActionResult(
                     false,
                     null,
-                    "Bluetooth state was not changed. I opened $fallbackDescription; please turn it $stateWord and try again."
+                    "Bluetooth state was not changed. The phone opened $fallbackDescription: turn it $stateWord there and try again."
                 )
             }
         } catch (_: Exception) {
@@ -251,7 +251,6 @@ class SystemActions @Inject constructor(
         toggleMobileDataAction(),
         toggleHotspotAction(),
         SetWallpaperAction(),
-        RecordScreenAction(),
         InstallAppAction(),
         CheckHardwareAction(),
         CheckPermissionAction(),
@@ -363,7 +362,7 @@ class SystemActions @Inject constructor(
                 ActionResult(true, "$streamLabel volume set to $level%.", null)
             } catch (e: SecurityException) {
                 Log.e("SetVolume", "Volume permission denied: ${e.localizedMessage}")
-                ActionResult(false, null, "I don't have permission to change the $streamLabel volume. Please check your Do Not Disturb settings.")
+                ActionResult(false, null, "The phone has no permission to change the $streamLabel volume. Check your Do Not Disturb settings.")
             } catch (e: Exception) {
                 Log.e("SetVolume", "Volume failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't change the volume right now. Please try again.")
@@ -392,7 +391,7 @@ class SystemActions @Inject constructor(
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     context.startActivity(intent)
-                    ActionResult(false, "I need your permission to change system settings. I've opened the settings page — just flip the switch to allow OpenDroid, then try again!", null, true)
+                    ActionResult(false, "Changing system settings needs your permission. The settings page is open: flip the switch to allow OpenDroid, then try again.", null, true)
                 }
             } catch (e: Exception) {
                 Log.e("SetBrightness", "Brightness failed: ${e.localizedMessage}")
@@ -501,9 +500,6 @@ class SystemActions @Inject constructor(
             val message = params["message"] ?: params["question"] ?: "Do you want to proceed with this action?"
 
             return askForConfirmation(message) { prompt ->
-                // Speak the confirmation warning
-                agentLoop.get().onSpeakCallback?.invoke(prompt)
-
                 // Display Toast on main thread
                 try {
                     android.os.Handler(android.os.Looper.getMainLooper()).post {
@@ -513,7 +509,9 @@ class SystemActions @Inject constructor(
                     // Ignore toast errors if any
                 }
 
-                agentLoop.get().awaitUserResponse()
+                // The loop stores the question in the chat, names the step it guards,
+                // speaks it and waits: what he says yes or no to is on record.
+                agentLoop.get().askOwner(prompt, AgentLoop.Ask.CONFIRMATION)
             }
         }
     }
@@ -590,14 +588,6 @@ class SystemActions @Inject constructor(
                 Log.e("SetWallpaper", "Wallpaper failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't open the wallpaper picker.")
             }
-        }
-    }
-
-    private class RecordScreenAction : Action {
-        override val name: String = "RECORD_SCREEN"
-        override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
-            val start = params["start"]?.toBoolean() ?: true
-            return ActionResult(true, if (start) "Screen recording started (simulated)" else "Screen recording stopped (simulated)", null)
         }
     }
 
@@ -759,13 +749,11 @@ class SystemActions @Inject constructor(
                 return ActionResult(false, null, "No valid options to select from")
             }
 
-            val speakText = StringBuilder("I found multiple matches. Which one would you like to choose? ")
+            val speakText = StringBuilder("Several contacts match. Which one: ")
             options.forEachIndexed { index, option ->
                 speakText.append("${index + 1}: ${option.name}. ")
             }
             val promptText = speakText.toString()
-
-            agentLoop.get().onSpeakCallback?.invoke(promptText)
 
             try {
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
@@ -775,7 +763,9 @@ class SystemActions @Inject constructor(
                 // Ignore toast errors
             }
 
-            val userResponse = agentLoop.get().awaitUserResponse()
+            // Stored in the chat, spoken and waited for by the loop. The row is marked
+            // as holding his contacts' names.
+            val userResponse = agentLoop.get().askOwner(promptText, AgentLoop.Ask.CONTACT_CHOICE)
 
             val selectedOption = matchResponseToOption(userResponse, options)
                 ?: return ActionResult(false, null, "Could not understand your selection: '$userResponse'")
@@ -862,13 +852,13 @@ class SystemActions @Inject constructor(
         override val name: String = "ASK_USER"
         override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
             val question = params["question"] ?: params["message"] ?: "Please provide the required information."
-            agentLoop.get().onSpeakCallback?.invoke(question)
             try {
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
                     android.widget.Toast.makeText(context, question, android.widget.Toast.LENGTH_LONG).show()
                 }
             } catch (e: Exception) {}
-            return askUserResult(agentLoop.get().awaitUserResponse().trim())
+            // The loop stores the question in the chat, speaks it and waits for the answer.
+            return askUserResult(agentLoop.get().askOwner(question).trim())
         }
     }
 
@@ -889,7 +879,7 @@ class SystemActions @Inject constructor(
                 ?: params["notification"]
                 ?: "Done."
 
-            Log.d("DisplayInfo", "Auto-completing info action: $message")
+            Log.d("DisplayInfo", "Auto-completing info action (${message.length} chars)")
 
             // Show toast on UI thread (non-blocking)
             try {
@@ -915,6 +905,7 @@ class SystemActions @Inject constructor(
         override val name: String = "ANALYZE_SCREENSHOT"
         override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
             val question = params["question"] ?: "What do you see on this screen?"
+            com.opendroid.ai.accessibility.GenericAppAutomator.ownScreenRefusal()?.let { return ActionResult(false, null, it) }
             return try {
                 val analysis = visionEngine.get().analyzeCurrentScreen(question)
                 ActionResult(true, analysis, null)
@@ -945,7 +936,7 @@ class SystemActions @Inject constructor(
                 ActionResult(true, "Phone is now on $label mode.", null)
             } catch (e: SecurityException) {
                 Log.e("SetRingerMode", "Permission denied: ${e.localizedMessage}")
-                ActionResult(false, null, "I need Do Not Disturb access to change the ringer mode. Please grant it in Settings.")
+                ActionResult(false, null, "Changing the ringer mode needs Do Not Disturb access. Grant it in Settings.")
             } catch (e: Exception) {
                 Log.e("SetRingerMode", "Ringer mode failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't change the ringer mode right now.")

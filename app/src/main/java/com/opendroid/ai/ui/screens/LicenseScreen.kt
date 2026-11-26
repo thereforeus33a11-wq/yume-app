@@ -118,13 +118,19 @@ fun LicenseScreen(
                     title = "THIRD-PARTY LICENSES",
                     content = "OpenDroid uses the following open-source libraries:\n\n" +
                             "• Jetpack Compose — Apache License 2.0\n" +
+                            "• AndroidX (Room, WorkManager, DataStore, ExifInterface) — Apache License 2.0\n" +
                             "• Dagger/Hilt — Apache License 2.0\n" +
-                            "• Room Database — Apache License 2.0\n" +
-                            "• OkHttp & Retrofit — Apache License 2.0\n" +
-                            "• Kotlin Serialization — Apache License 2.0\n" +
-                            "• Coil Image Loading — Apache License 2.0\n" +
-                            "• Lottie Animations — Apache License 2.0\n" +
-                            "• DataStore Preferences — Apache License 2.0"
+                            "• OkHttp — Apache License 2.0\n" +
+                            "• Gson — Apache License 2.0\n" +
+                            "• Kotlin Serialization & Coroutines — Apache License 2.0\n" +
+                            "• LiteRT-LM — Apache License 2.0\n" +
+                            "• jsoup — MIT License\n" +
+                            "• sherpa-onnx — Apache License 2.0\n" +
+                            "• ONNX Runtime — MIT License\n" +
+                            "• Open JTalk and its dictionary — Modified BSD License\n" +
+                            "• The CMU Pronouncing Dictionary — BSD-style license\n\n" +
+                            "Her voice's own notices ship with it, in the app's own_voice files: " +
+                            "NOTICE, cmudict.LICENSE and the Open JTalk dictionary's COPYING."
                 )
             }
 
@@ -132,7 +138,7 @@ fun LicenseScreen(
                 PolicySection(
                     title = "CONTRIBUTION",
                     content = "OpenDroid is a community-driven project. By contributing code, documentation, or other materials, " +
-                            "you agree that your contributions will be licensed under the same MIT License.\n\n" +
+                            "you agree that your contributions will be licensed under the same Apache License 2.0.\n\n" +
                             "We welcome contributions of all kinds:\n\n" +
                             "• Bug reports and feature requests\n" +
                             "• Code contributions via pull requests\n" +

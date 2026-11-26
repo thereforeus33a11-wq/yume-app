@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.opendroid.ai.social.domain.model.AutomationLevel
 import com.opendroid.ai.ui.screens.social.*
 import com.opendroid.ai.ui.theme.AppTheme
 import com.opendroid.ai.ui.viewmodel.SocialViewModel
@@ -48,14 +47,14 @@ fun SocialScreen(
     val unansweredComments by viewModel.unansweredComments.collectAsState()
     val interactions by viewModel.interactions.collectAsState()
     val campaigns by viewModel.campaigns.collectAsState()
-    val rules by viewModel.rules.collectAsState()
     val auditLogs by viewModel.auditLogs.collectAsState()
-    val automationLevel by viewModel.automationLevel.collectAsState()
     val summary by viewModel.analyticsSummary.collectAsState()
     val insights by viewModel.insights.collectAsState()
     val weeklyReport by viewModel.weeklyReport.collectAsState()
     val isGenerating by viewModel.isGenerating.collectAsState()
     val statusMessage by viewModel.statusMessage.collectAsState()
+    // While she is on the social writers write nothing, and the tabs say so in their place.
+    val writersOff by viewModel.writersOff.collectAsState()
 
     val tabs = remember {
         listOf(
@@ -124,7 +123,7 @@ fun SocialScreen(
                                 fontSize = 16.sp
                             )
                             Text(
-                                "${connectedAccounts.size} active channels • ${automationLevel.displayName}",
+                                "${connectedAccounts.size} active channels • every post is your tap",
                                 color = theme.textSecondary,
                                 fontSize = 10.sp
                             )
@@ -252,7 +251,8 @@ fun SocialScreen(
                         onExpand = { content, platform, cb -> viewModel.expandContent(content, platform, cb) },
                         onChangeTone = { content, tone, platform, cb -> viewModel.changeToneContent(content, tone, platform, cb) },
                         onAddCta = { content, type, platform, cb -> viewModel.addCtaContent(content, type, platform, cb) },
-                        onRemoveHashtags = { content -> viewModel.removeHashtagsContent(content) }
+                        onRemoveHashtags = { content -> viewModel.removeHashtagsContent(content) },
+                        writersOff = writersOff
                     )
                     4 -> SocialCalendarTab(
                         posts = posts,
@@ -267,12 +267,14 @@ fun SocialScreen(
                         onReplyToComment = { id, text -> viewModel.replyToComment(id, text) },
                         onIgnoreComment = { id -> viewModel.ignoreComment(id) },
                         onResolveInterruptedReply = { id, wasSent -> viewModel.resolveInterruptedReply(id, wasSent) },
-                        onGenerateSuggestedReply = { comment, cb -> viewModel.generateReplyForComment(comment, cb) }
+                        onGenerateSuggestedReply = { comment, cb -> viewModel.generateReplyForComment(comment, cb) },
+                        writersOff = writersOff
                     )
                     6 -> SocialCampaignsTab(
                         campaigns = campaigns,
                         isGenerating = isGenerating,
-                        onCreateCampaign = { name, obj, days, platforms -> viewModel.createCampaign(name, obj, days, platforms) }
+                        onCreateCampaign = { name, obj, days, platforms -> viewModel.createCampaign(name, obj, days, platforms) },
+                        writersOff = writersOff
                     )
                     7 -> SocialAnalyticsTab(
                         summary = summary,
@@ -282,18 +284,9 @@ fun SocialScreen(
                     )
                     8 -> SocialReportsTab(
                         weeklyReport = weeklyReport,
-                        insights = insights,
                         onRegenerate = { viewModel.loadAnalyticsAndInsights() }
                     )
-                    9 -> SocialSettingsTab(
-                        currentLevel = automationLevel,
-                        rules = rules,
-                        auditLogs = auditLogs,
-                        onSelectLevel = { lvl -> viewModel.setAutomationLevel(lvl) },
-                        onSaveRule = { rule -> viewModel.saveRule(rule) },
-                        onToggleRule = { id, enabled -> viewModel.toggleRule(id, enabled) },
-                        onDeleteRule = { id -> viewModel.deleteRule(id) }
-                    )
+                    9 -> SocialSettingsTab(auditLogs = auditLogs)
                 }
             }
         }

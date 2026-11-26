@@ -3,6 +3,8 @@ package com.opendroid.ai.core.llm.providers
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.opendroid.ai.core.llm.LLMRequest
 import com.opendroid.ai.core.llm.ProviderRequestConfig
+import com.opendroid.ai.core.llm.WrappedLLMProvider
+import com.opendroid.ai.data.models.LLMConfig
 import com.opendroid.ai.core.llm.error.LLMError
 import com.opendroid.ai.core.llm.error.LLMException
 import com.opendroid.ai.core.security.CredentialStoreResult
@@ -19,12 +21,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -135,6 +139,105 @@ class CustomOpenAIProviderNetworkTest {
         assertNull(failure.detail?.vendorType)
         assertNull(failure.detail?.vendorCode)
         assertFalse(failure.message.orEmpty().contains(filler))
+    }
+
+    @Test
+    fun `inline reasoning is removed and a request's own options are sent but cannot rename the model`() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder()
+                .code(200)
+                .setHeader("Content-Type", "application/json")
+                .body("""{"choices":[{"message":{"content":"<think>he wants a ping</think>\npong"}}]}""")
+                .build()
+        )
+
+        // Reasoning is taken off in the one wrapper every provider is used through.
+        val endpoint = server.url("/v1").toString()
+        val wrapped = WrappedLLMProvider(
+            delegate = provider,
+            configProvider = {
+                LLMConfig(
+                    activeProvider = provider.name,
+                    selectedModels = mapOf(provider.name to "gpt-4o-mini"),
+                    apiKeys = mapOf(provider.name to apiKey),
+                    customEndpoints = mapOf(provider.name to endpoint)
+                )
+            }
+        )
+        val response = wrapped.complete(
+            newRequest().copy(extraBodyOverride = """{"reasoning_effort":"none","model":"ignored"}""")
+        )
+
+        assertEquals("pong", response.content)
+        val body = server.takeRequest().body?.utf8().orEmpty()
+        assertTrue(body, body.contains("\"reasoning_effort\":\"none\""))
+        assertTrue(body, body.contains("\"model\":\"gpt-4o-mini\""))
+        assertFalse(body, body.contains("ignored"))
+    }
+
+    @Test
+    fun `a server that wants no key is sent no Authorization header`() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder().code(200).setHeader("Content-Type", "application/json")
+                .body("""{"choices":[{"message":{"content":"pong"},"finish_reason":"length"}]}""").build()
+        )
+
+        val response = provider.complete(
+            newRequest().copy(providerConfig = ProviderRequestConfig(apiKey = "", endpoint = server.url("/v1").toString()))
+        )
+
+        assertEquals("pong", response.content)
+        assertEquals("length", response.finishReason)
+        assertNull(server.takeRequest().headers["Authorization"])
+    }
+
+    @Test
+    fun `an address that is not Venice gets no Venice options`() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder().code(200).setHeader("Content-Type", "application/json")
+                .body("""{"choices":[{"message":{"content":"pong"}}]}""").build()
+        )
+
+        provider.complete(newRequest())
+
+        assertFalse(server.takeRequest().body?.utf8().orEmpty().contains("venice_parameters"))
+    }
+
+    @Test
+    fun `cancelling ends the call instead of waiting out the timeout`() {
+        server.enqueue(
+            MockResponse.Builder().code(200).setHeader("Content-Type", "application/json")
+                .headersDelay(8, java.util.concurrent.TimeUnit.SECONDS)
+                .body("""{"choices":[{"message":{"content":"too late"}}]}""").build()
+        )
+
+        val startedAt = System.nanoTime()
+        val outcome = runBlocking {
+            kotlinx.coroutines.withTimeoutOrNull(1_000) { provider.complete(newRequest()) }
+        }
+        val waitedMillis = (System.nanoTime() - startedAt) / 1_000_000
+
+        assertNull(outcome)
+        assertTrue("the call went on for $waitedMillis ms after it was cancelled", waitedMillis < 5_000)
+    }
+
+    @Test
+    fun `a cancelled coroutine cancels the call it was waiting on`() = runBlocking {
+        // The helper by itself: the call is cancelled the moment the coroutine is.
+        server.enqueue(MockResponse.Builder().code(200).headersDelay(8, java.util.concurrent.TimeUnit.SECONDS).body("late").build())
+        val client = AppModule.provideOkHttpClient()
+        val request = okhttp3.Request.Builder().url(server.url("/slow")).build()
+
+        val job = launch(Dispatchers.IO) { client.cancellable(request) { it.body.string() } }
+        assertNotNull(server.takeRequest(5, java.util.concurrent.TimeUnit.SECONDS))
+        job.cancel()
+        kotlinx.coroutines.withTimeout(3_000) { job.join() }
+
+        assertTrue(job.isCancelled)
+        // And a failure inside the reader is the caller's failure, with the response closed.
+        server.enqueue(MockResponse.Builder().code(200).body("x").build())
+        val failure = runCatching { client.cancellable(request) { throw IllegalStateException("reader") } }.exceptionOrNull()
+        assertEquals("reader", failure?.message)
     }
 
     private fun newRequest() = LLMRequest(

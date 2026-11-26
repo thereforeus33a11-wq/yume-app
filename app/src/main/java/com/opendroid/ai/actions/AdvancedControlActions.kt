@@ -24,7 +24,6 @@ import com.opendroid.ai.actions.base.ActionResult
 import com.opendroid.ai.core.storage.StorageWorkspaceProvider
 import com.opendroid.ai.core.util.DeviceCapabilities
 import java.io.File
-import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -78,7 +77,10 @@ class AdvancedControlActions @Inject constructor() {
         GetScreenTextAction(),
         ClickCoordinatesAction(),
         PressEnterAction(),
-        WaitAction()
+        WaitAction(),
+        // His apps' shortcuts, while the app holds the digital assistant seat (OS2).
+        ListShortcutsAction(),
+        OpenShortcutAction()
     )
 
     private class GetSystemInfoAction : Action {
@@ -155,7 +157,7 @@ class AdvancedControlActions @Inject constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
-                ActionResult(false, "Couldn't change the ringer directly. I opened the settings for you.", e.localizedMessage, true)
+                ActionResult(false, "Couldn't change the ringer directly. Opened the settings.", e.localizedMessage, true)
             }
         }
     }
@@ -197,7 +199,13 @@ class AdvancedControlActions @Inject constructor() {
         }
     }
 
-    private class TakePhotoBackgroundAction : Action {
+    /**
+     * A photo taken without the camera app. It is taken in memory and dropped there: no file
+     * is written, so no background photo is left on the phone (OWN_LIFE_PLAN phase 2, I6 for
+     * his own command too). What it says is what happened: a photo it did not take is reported
+     * as not taken, and the camera app opened instead is a step he still has to take.
+     */
+    internal class TakePhotoBackgroundAction : Action {
         override val name: String = "TAKE_PHOTO_BACKGROUND"
 
         @SuppressLint("MissingPermission")
@@ -208,7 +216,7 @@ class AdvancedControlActions @Inject constructor() {
                 return ActionResult(false, null, "This device doesn't have a camera.")
             }
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                return launchCameraIntentFallback(context, "Camera permission missing. Launched camera app instead.")
+                return launchCameraIntentFallback(context, "The app may not use the camera, so no background photo was taken.")
             }
             val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
             return try {
@@ -221,16 +229,20 @@ class AdvancedControlActions @Inject constructor() {
                     chars.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
                 } ?: cameraIdList[0]
 
-                val photoFile = File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES), "background_photo_${System.currentTimeMillis()}.jpg")
-                val success = captureStillImage(context, cameraManager, cameraId, photoFile)
-                if (success) {
-                    ActionResult(true, "Photo saved!", null)
+                if (captureStillImage(context, cameraManager, cameraId)) {
+                    ActionResult(true, TAKEN, null)
                 } else {
-                    launchCameraIntentFallback(context, "Background capture failed. Launched camera app instead.")
+                    launchCameraIntentFallback(context, "The background photo was not taken.")
                 }
             } catch (e: Exception) {
-                launchCameraIntentFallback(context, "Couldn't take a background photo, so I opened the camera app.")
+                launchCameraIntentFallback(context, "The background photo was not taken.")
             }
+        }
+
+        // Not a success: the camera app is open, and a photo is taken only once he presses its button.
+        companion object {
+            const val TAKEN = "Took a photo in the background. It was not kept: the app writes no background photo to the phone."
+            const val CAMERA_APP_OPENED = "The camera app was opened instead: a photo is taken only once you press its button."
         }
 
         private fun launchCameraIntentFallback(context: Context, msg: String): ActionResult {
@@ -239,17 +251,16 @@ class AdvancedControlActions @Inject constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
-                ActionResult(true, "$msg Camera app opened.", null, true)
+                ActionResult.UserActionRequired("$msg $CAMERA_APP_OPENED")
             } catch (e: Exception) {
-                ActionResult(false, null, "Couldn't open the camera app.")
+                ActionResult(false, null, "$msg The camera app could not be opened either.")
             }
         }
 
         private suspend fun captureStillImage(
             context: Context,
             cameraManager: CameraManager,
-            cameraId: String,
-            outputFile: File
+            cameraId: String
         ): Boolean = suspendCoroutine { continuation ->
             // Guard against SecurityException from openCamera - the permission can
             // be revoked between the caller's check and this capture starting.
@@ -296,15 +307,10 @@ class AdvancedControlActions @Inject constructor() {
                     val image = reader.acquireLatestImage()
                     if (image != null) {
                         val buffer: ByteBuffer = image.planes[0].buffer
-                        val bytes = ByteArray(buffer.remaining())
-                        buffer.get(bytes)
+                        val size = buffer.remaining()
                         image.close()
-                        try {
-                            FileOutputStream(outputFile).use { it.write(bytes) }
-                            resumeOnce(true)
-                        } catch (e: Exception) {
-                            resumeOnce(false)
-                        }
+                        // Taken, in memory only: nothing of it is written anywhere, and it is not kept.
+                        resumeOnce(size > 0)
                     } else {
                         resumeOnce(false)
                     }
@@ -438,6 +444,7 @@ class AdvancedControlActions @Inject constructor() {
     private class GetScreenTextAction : Action {
         override val name: String = "GET_SCREEN_TEXT"
         override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
+            GenericAppAutomator.ownScreenRefusal()?.let { return ActionResult(false, null, it) }
             val text = GenericAppAutomator.scrapeScreen()
             return ActionResult(true, text.ifEmpty { "No text visible on screen" }, null)
         }

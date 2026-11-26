@@ -2,11 +2,13 @@ package com.opendroid.ai.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.opendroid.ai.core.agent.HerPresence
 import com.opendroid.ai.data.repository.SocialRepository
 import com.opendroid.ai.social.core.SocialManager
 import com.opendroid.ai.social.core.ai.*
 import com.opendroid.ai.social.core.analytics.AnalyticsSummary
 import com.opendroid.ai.social.core.analytics.SocialAnalyticsEngine
+import com.opendroid.ai.social.core.audit.SocialActor
 import com.opendroid.ai.social.domain.model.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
@@ -21,8 +23,16 @@ class SocialViewModel @Inject constructor(
     private val campaignGenerator: SocialCampaignGenerator,
     private val insightsEngine: SocialInsightsEngine,
     private val analyticsEngine: SocialAnalyticsEngine,
-    private val commentReplyEngine: SocialCommentReplyEngine
+    private val commentReplyEngine: SocialCommentReplyEngine,
+    herPresence: HerPresence
 ) : ViewModel() {
+
+    /**
+     * True while she is on: then the composer, its changes, the reply drafts and the campaign
+     * generator write nothing ([SocialWriters]), and the screens say so in their place.
+     */
+    val writersOff: StateFlow<Boolean> = herPresence.on
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     val accounts: StateFlow<List<SocialAccount>> = socialRepository.getAllAccountsFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -45,13 +55,8 @@ class SocialViewModel @Inject constructor(
     val campaigns: StateFlow<List<SocialCampaign>> = socialRepository.getAllCampaignsFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val rules: StateFlow<List<SocialAutomationRule>> = socialRepository.getAllRulesFlow()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
     val auditLogs: StateFlow<List<SocialAuditEntry>> = socialRepository.getRecentAuditLogsFlow(100)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val automationLevel: StateFlow<AutomationLevel> = socialManager.automationLevel
 
     private val _analyticsSummary = MutableStateFlow<AnalyticsSummary?>(null)
     val analyticsSummary = _analyticsSummary.asStateFlow()
@@ -78,10 +83,6 @@ class SocialViewModel @Inject constructor(
             _insights.value = insightsEngine.generateInsights()
             _weeklyReport.value = analyticsEngine.generateWeeklyReport()
         }
-    }
-
-    fun setAutomationLevel(level: AutomationLevel) {
-        socialManager.setAutomationLevel(level)
     }
 
     fun connectAccount(
@@ -131,9 +132,12 @@ class SocialViewModel @Inject constructor(
                     accountId = account?.id ?: "pending",
                     platform = platform,
                     content = generated.content,
-                    contentType = contentType
+                    contentType = contentType,
+                    actor = SocialActor.COMPOSER
                 )
                 _statusMessage.value = "Drafted post for ${platform.displayName}!"
+            } catch (e: SocialWriterRefused) {
+                _statusMessage.value = SocialWriters.REFUSAL
             } catch (e: Exception) {
                 _statusMessage.value = "Error generating post: ${e.message}"
             } finally {
@@ -150,15 +154,21 @@ class SocialViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             val account = socialRepository.getAccountByPlatform(platform)
+            // He typed it in the composer.
             val draft = socialManager.createDraft(
                 accountId = account?.id ?: "pending",
                 platform = platform,
                 content = content,
-                contentType = contentType
+                contentType = contentType,
+                actor = SocialActor.USER
             )
             if (scheduledTime != null) {
-                socialManager.schedulePost(draft.id, scheduledTime)
-                _statusMessage.value = "Post scheduled for ${platform.displayName}!"
+                val result = socialManager.schedulePost(draft.id, scheduledTime)
+                _statusMessage.value = if (result.isSuccess) {
+                    reminderSet(scheduledTime)
+                } else {
+                    "Draft saved, but the reminder wasn't set: ${result.exceptionOrNull()?.message}"
+                }
             } else {
                 _statusMessage.value = "Draft saved for ${platform.displayName}!"
             }
@@ -168,34 +178,33 @@ class SocialViewModel @Inject constructor(
     fun shortenContent(content: String, platform: SocialPlatform, onResult: (String) -> Unit) {
         viewModelScope.launch {
             _isGenerating.value = true
-            val shortened = contentComposer.shorten(content, platform)
+            val shortened = written { contentComposer.shorten(content, platform) }
             _isGenerating.value = false
-            onResult(shortened)
+            shortened?.let(onResult)
         }
     }
 
     fun expandContent(content: String, platform: SocialPlatform, onResult: (String) -> Unit) {
         viewModelScope.launch {
             _isGenerating.value = true
-            val expanded = contentComposer.expand(content, platform)
+            val expanded = written { contentComposer.expand(content, platform) }
             _isGenerating.value = false
-            onResult(expanded)
+            expanded?.let(onResult)
         }
     }
 
     fun changeToneContent(content: String, tone: Tone, platform: SocialPlatform, onResult: (String) -> Unit) {
         viewModelScope.launch {
             _isGenerating.value = true
-            val modified = contentComposer.changeTone(content, tone, platform)
+            val modified = written { contentComposer.changeTone(content, tone, platform) }
             _isGenerating.value = false
-            onResult(modified)
+            modified?.let(onResult)
         }
     }
 
     fun addCtaContent(content: String, ctaType: String, platform: SocialPlatform, onResult: (String) -> Unit) {
         viewModelScope.launch {
-            val withCta = contentComposer.addCta(content, ctaType, platform)
-            onResult(withCta)
+            written { contentComposer.addCta(content, ctaType, platform) }?.let(onResult)
         }
     }
 
@@ -206,9 +215,9 @@ class SocialViewModel @Inject constructor(
     fun generateReplyForComment(comment: SocialComment, onResult: (SuggestedReply) -> Unit) {
         viewModelScope.launch {
             _isGenerating.value = true
-            val reply = commentReplyEngine.generateReply(comment)
+            val reply = written { commentReplyEngine.generateReply(comment) }
             _isGenerating.value = false
-            onResult(reply)
+            reply?.let(onResult)
         }
     }
 
@@ -216,7 +225,11 @@ class SocialViewModel @Inject constructor(
         viewModelScope.launch {
             val result = socialManager.approvePost(postId, immediatePublish)
             if (result.isSuccess) {
-                _statusMessage.value = if (immediatePublish) "Post published successfully!" else "Post approved for scheduling."
+                _statusMessage.value = when {
+                    immediatePublish -> "Post published successfully!"
+                    result.getOrNull()?.status == PostStatus.SCHEDULED -> "Post approved. You'll be reminded when it's due."
+                    else -> "Post approved. Publish it when you're ready."
+                }
             } else {
                 _statusMessage.value = "Failed: ${result.exceptionOrNull()?.message}"
             }
@@ -227,7 +240,7 @@ class SocialViewModel @Inject constructor(
         viewModelScope.launch {
             val result = socialManager.schedulePost(postId, scheduledTime)
             if (result.isSuccess) {
-                _statusMessage.value = "Post scheduled successfully."
+                _statusMessage.value = reminderSet(scheduledTime)
             } else {
                 _statusMessage.value = "Scheduling failed: ${result.exceptionOrNull()?.message}"
             }
@@ -260,17 +273,24 @@ class SocialViewModel @Inject constructor(
 
     fun cancelPost(postId: String) {
         viewModelScope.launch {
-            socialRepository.cancelPost(postId)
+            socialManager.cancelPost(postId)
             _statusMessage.value = "Post cancelled."
         }
     }
 
     fun deletePost(postId: String) {
         viewModelScope.launch {
-            socialRepository.deletePost(postId)
+            socialManager.deletePost(postId)
             _statusMessage.value = "Post deleted."
         }
     }
+
+    /**
+     * What he is told when a post is scheduled: when he will be reminded, that nothing goes out
+     * until he taps Publish, and when the app's notifications are off, that the reminder won't show.
+     */
+    private fun reminderSet(scheduledTime: Long): String =
+        com.opendroid.ai.social.core.worker.PostReminder.setText(scheduledTime, socialManager.remindersCanShow())
 
     fun replyToComment(commentId: String, text: String) {
         viewModelScope.launch {
@@ -334,6 +354,8 @@ class SocialViewModel @Inject constructor(
                 socialRepository.saveCampaign(plan.campaign)
                 plan.plannedPosts.forEach { socialRepository.savePost(it) }
                 _statusMessage.value = "Created campaign '${plan.campaign.name}' with ${plan.plannedPosts.size} posts!"
+            } catch (e: SocialWriterRefused) {
+                _statusMessage.value = SocialWriters.REFUSAL
             } catch (e: Exception) {
                 _statusMessage.value = "Campaign generation failed: ${e.message}"
             } finally {
@@ -342,24 +364,15 @@ class SocialViewModel @Inject constructor(
         }
     }
 
-    fun saveRule(rule: SocialAutomationRule) {
-        viewModelScope.launch {
-            socialRepository.saveRule(rule)
-            _statusMessage.value = "Automation rule saved."
-        }
-    }
-
-    fun toggleRule(ruleId: String, enabled: Boolean) {
-        viewModelScope.launch {
-            socialRepository.setRuleEnabled(ruleId, enabled)
-        }
-    }
-
-    fun deleteRule(ruleId: String) {
-        viewModelScope.launch {
-            socialRepository.deleteRule(ruleId)
-            _statusMessage.value = "Rule deleted."
-        }
+    /**
+     * What a social writer wrote, or null when it was refused because she is on; the
+     * screen is then told why, and whatever he had typed stays as it was.
+     */
+    private suspend fun <T> written(write: suspend () -> T): T? = try {
+        write()
+    } catch (e: SocialWriterRefused) {
+        _statusMessage.value = SocialWriters.REFUSAL
+        null
     }
 
     fun clearStatusMessage() {

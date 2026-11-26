@@ -130,7 +130,7 @@ The user interface follows a **Premium Glassmorphic Cyberpunk** aesthetic.
 * **Database:** Room DB 2.8.4 (SQLite, Schema v8)
 * **Local Settings:** DataStore Preferences 1.1.1
 * **Serialization:** Kotlinx Serialization JSON 1.8.1
-* **Network Client:** OkHttp 5.4.0 BOM & Retrofit 3.0.0
+* **Network Client:** OkHttp 5.4.0 BOM, with Gson 2.13.2 for JSON
 * **On-Device AI:** LiteRT-LM Android 0.14.0, ML Kit GenAI Prompt API
 * **Minimum SDK:** Android 26 (Android 8.0 Oreo)
 * **Target SDK:** Android 36 (Android 16)

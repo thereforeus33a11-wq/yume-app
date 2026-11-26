@@ -87,7 +87,7 @@ fun PrivacyPolicyScreen(
                                 color = TextPrimary
                             )
                             Text(
-                                text = "Last updated: August 2026",
+                                text = "Last updated: November 2026",
                                 fontSize = 12.sp,
                                 color = TextSecondary
                             )
@@ -100,7 +100,8 @@ fun PrivacyPolicyScreen(
             item {
                 PolicySection(
                     title = "1. OVERVIEW",
-                    content = "OpenDroid is an autonomous AI assistant that runs entirely on your Android device. " +
+                    content = "OpenDroid is an autonomous AI assistant that runs on your Android device. " +
+                            "The model it works with runs where you choose: on this phone, on a machine of your own, or at a provider. " +
                             "We are committed to protecting your privacy and ensuring transparency about how your data is handled. " +
                             "This policy explains what data OpenDroid collects, how it is used, and your rights regarding that data."
                 )
@@ -110,13 +111,13 @@ fun PrivacyPolicyScreen(
             item {
                 PolicySection(
                     title = "2. DATA COLLECTION",
-                    content = "OpenDroid processes the following data locally on your device:\n\n" +
+                    content = "OpenDroid works with the following data:\n\n" +
                             "• Voice commands and text queries you provide\n" +
                             "• Device state information (battery level, WiFi status, connectivity)\n" +
                             "• Contact names for resolving communication actions\n" +
                             "• Conversation history for context-aware responses\n" +
                             "• User preferences and semantic memory facts you share\n\n" +
-                            "All data is stored in a local Room database on your device. No data is collected by the OpenDroid developers."
+                            "It is stored on your device only, in the app's private storage. What of it is sent to a model is described in section 3. No data is collected by the OpenDroid developers."
                 )
             }
 
@@ -124,11 +125,16 @@ fun PrivacyPolicyScreen(
             item {
                 PolicySection(
                     title = "3. THIRD-PARTY LLM PROVIDERS",
-                    content = "OpenDroid sends your queries to the LLM provider you configure (e.g., Google Gemini, OpenAI, Anthropic, Groq, etc.) " +
+                    content = "OpenDroid sends your messages, with the conversation and the context a reply or a plan needs, to the model you configure (e.g., Google Gemini, OpenAI, Anthropic, Groq, etc.) " +
                             "to generate responses and action plans. Each provider has its own privacy policy governing how they handle your data.\n\n" +
                             "• Your API keys are stored locally on your device and are never transmitted to OpenDroid servers.\n" +
                             "• Query data sent to LLM providers is subject to their respective privacy policies.\n" +
-                            "• You can switch providers or use local models (Ollama) at any time to keep data fully on-device."
+                            "• Which models may be used at all is set in Settings under Privacy (\"Where a model may run\"). As this build ships, a model whose provider could read what it is sent is refused on the phone, before anything leaves it.\n" +
+                            "• Where a provider that can read what it is sent is allowed, \"keep my details on this phone\" leaves your date of birth, your location, the text of your notifications and what the phone read out to you out of what is sent.\n" +
+                            "• With \"Her own time\" on in Settings, the persona is also woken at times she names herself, with no message from you. Each such moment is one request to the model her replies come from, with the conversation and the context a reply gets, under the same settings.\n" +
+                            "• When she sleeps for 3 hours or more, at most once in 12 hours unless the last one did not come about, the persona has one sleep pass: one request to the same model, under the same settings, with her notebook, her feelings and, where the route allows, her private thoughts, and nothing of the conversation. A sleep pass that did not come about is made up in her next sleep of 35 minutes or more, until it has failed in 3 sleeps in a row; then only in one of 3 hours or more. Notes she lets go, and the old text of notes she writes over, are kept in an archive on the phone. A few of the notes she let go are on her sleep pass's page, under the same settings, so that she can bring one back; the rest of the archive is not shown, sent or copied. Emptying her notebook deletes it, and her feelings.\n" +
+                            "• With \"Her own life\" on in Settings, a moment of hers can start an outing in which she reads on her own. Each step of it is one request to the same model, under the same settings, with the page or list in front of her and nothing of the conversation. Her model calls on her own are counted, and your setting caps them in any 24 hours.\n" +
+                            "• You can switch providers at any time, or use a model on your own machine (for example Ollama), so that no model request goes to a company."
                 )
             }
 
@@ -144,7 +150,7 @@ fun PrivacyPolicyScreen(
                             "• SMS — For sending text messages\n" +
                             "• Camera — For taking photos/flashlight control\n" +
                             "• Storage — For file management actions\n" +
-                            "• Location — For weather and directions features\n\n" +
+                            "• Location — For weather and directions features, and so that a model on a private route knows where you are\n\n" +
                             "All permissions are optional. Features requiring ungranted permissions will gracefully degrade or prompt you."
                 )
             }
@@ -154,16 +160,16 @@ fun PrivacyPolicyScreen(
                 PolicySection(
                     title = "4b. ACCESSIBILITY SERVICE",
                     content = "OpenDroid uses Android Accessibility Service to automate app interactions " +
-                            "(such as sending WhatsApp messages) when you explicitly request it.\n\n" +
+                            "(such as sending WhatsApp messages) and to read the screen when that is asked for.\n\n" +
                             "The Accessibility Service:\n\n" +
                             "• Only activates when you enable it in Android Settings\n" +
-                            "• Only acts when you give OpenDroid a command\n" +
-                            "• Does NOT run in the background without your command\n" +
-                            "• Does NOT read passwords or banking information\n" +
+                            "• Acts on a command of yours, on a macro or routine you set up, and on a command the persona starts herself where \"Let her use the phone herself\" is on in Settings\n" +
+                            "• Runs in the background while it is enabled: it shows the floating button where that is switched on, and notes which app comes to the front, which the routines are learned from\n" +
+                            "• Does NOT look for passwords or banking information; when a command has it read the screen, it reads what the screen shows\n" +
                             "• Does NOT record or log screen content passively\n" +
-                            "• Does NOT collect, store, or transmit any data observed through the Accessibility Service to external servers\n\n" +
-                            "The service is used solely to perform on-screen actions you request, such as tapping buttons or typing text in other apps. " +
-                            "You can revoke Accessibility Service access at any time from Android Settings > Accessibility > OpenDroid."
+                            "• Reads the screen when a command asks for it: a screenshot, or the text on the screen, then goes to the model you configured, on a route your privacy setting allows, and \"read and remember\" stores what was read on the phone\n\n" +
+                            "The service is used to perform on-screen actions, such as tapping buttons or typing text in other apps, and to read the screen when asked. " +
+                            "You can revoke Accessibility Service access at any time from Android Settings > Accessibility > ${com.opendroid.ai.BuildConfig.SETTINGS_LABEL}."
                 )
             }
 
@@ -175,7 +181,8 @@ fun PrivacyPolicyScreen(
                             "• Memory entries support time-to-live (TTL) and are automatically cleaned on expiration.\n" +
                             "• Execution history remains until you clear it from System Logs or uninstall the app.\n" +
                             "• Saving a completed task as a macro is an explicit user action; API keys, tokens, passwords, and recognized credentials are replaced with [REDACTED] before recording.\n" +
-                            "• You can clear any memory type (Working, Episodic, Semantic, Procedural) from the Memory screen.\n" +
+                            "• You can clear any memory type (Working, Episodic, Semantic, Procedural) from the Memory screen. The persona's notebook is not listed or cleared there: it is copied and emptied on the Character card screen.\n" +
+                            "• The persona's private thoughts are kept in a file of their own on the phone, encrypted with a key in the phone's keystore. No screen shows them; the Character card screen says how many there are and can delete them.\n" +
                             "• Uninstalling the app removes all stored data permanently."
                 )
             }
@@ -189,7 +196,14 @@ fun PrivacyPolicyScreen(
                             "• Collect analytics, telemetry, or usage statistics\n" +
                             "• Transmit data to any server owned by the OpenDroid team\n" +
                             "• Display advertisements or use ad-tracking technologies\n\n" +
-                            "The only external data transmission occurs when your queries are sent to the LLM provider you have configured."
+                            "Data leaves the phone in these cases:\n\n" +
+                            "• Requests to the model you have configured, as described in section 3\n" +
+                            "• An action that needs a service outside the phone: a web search, the weather for a place, a message or a post through an account you connected, a link opened in the browser\n" +
+                            "• A spoken line, when an ElevenLabs key is set: the ElevenLabs section in Settings says what the key is used for as things are set\n" +
+                            "• Voice input, where the phone's speech service does the recognising: the Privacy section in Settings says which recogniser is used\n" +
+                            "• With \"Her own life\" on: the Wikipedia searches, news feeds and pages she reads on her own, fetched by the app over https with no cookies, no referrer and a generic name; her search words and the links she opens are checked on the phone first, and nothing that carries your name, your details or your contacts is sent; and, when you add a YouTube channel to her feeds, that channel's page, fetched once the same way to find the channel\n" +
+                            "• Your position, to the phone's geocoding service to get a place name, only while \"keep my details on this phone\" is off\n" +
+                            "• Downloading a model that runs on the phone, and fetching a provider's list of models"
                 )
             }
 
@@ -202,9 +216,9 @@ fun PrivacyPolicyScreen(
                             "• Encryption keys never leave the device's hardware-backed keystore, so encrypted values cannot be read on another device or restored from a backup.\n" +
                             "• If a key is invalidated, the affected values are not recoverable and are never rewritten unencrypted; the app asks you to enter them again.\n" +
                             "• Ordinary non-personal settings, such as whether onboarding is complete, are stored unencrypted in app-private storage.\n" +
-                            "• All LLM API communication uses HTTPS encryption.\n" +
+                            "• Requests to a provider at a public address use HTTPS. Plain http is sent only to this phone or to a private address on your own network, and is refused anywhere else.\n" +
                             "• The accessibility service only activates when explicitly enabled by you.\n" +
-                            "• Destructive actions (device restart, file deletion) require user confirmation."
+                            "• Destructive actions (device restart, file deletion) are shown for approval before they run, unless approval is switched off: Auto Mode set to YOLO, or free rein for what the persona starts herself."
                 )
             }
 

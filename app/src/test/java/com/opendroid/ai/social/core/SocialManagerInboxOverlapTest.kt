@@ -93,7 +93,6 @@ class SocialManagerInboxOverlapTest {
             database.socialInteractionDao(),
             database.socialAnalyticsDao(),
             database.socialCampaignDao(),
-            database.socialAutomationRuleDao(),
             database.socialAuditLogDao()
         )
         val client = OkHttpClient.Builder().addInterceptor(fakePlatform).build()

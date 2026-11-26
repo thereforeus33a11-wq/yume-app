@@ -2,7 +2,6 @@ package com.opendroid.ai.social.core
 
 import android.content.Context
 import android.util.Log
-import androidx.core.content.edit
 import com.opendroid.ai.core.security.SocialCredentialStore
 import com.opendroid.ai.data.repository.MemoryRepository
 import com.opendroid.ai.data.repository.SocialRepository
@@ -14,8 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -37,12 +34,15 @@ class SocialManager @Inject constructor(
     linkedInAdapter: LinkedInAdapter,
     youTubeAdapter: YouTubeAdapter,
     instagramAdapter: InstagramAdapter,
-    facebookAdapter: FacebookAdapter
+    facebookAdapter: FacebookAdapter,
+    // Every send to a social site goes on the record of what the phone did, with its words.
+    private val phoneRecorder: com.opendroid.ai.core.record.PhoneRecorder = com.opendroid.ai.core.record.PhoneRecorder.NONE,
+    // A scheduled post is a reminder at its time; publishing stays his tap.
+    private val reminders: com.opendroid.ai.social.core.worker.SocialPostReminders =
+        com.opendroid.ai.social.core.worker.SocialPostReminders.NONE
 ) {
     companion object {
         private const val TAG = "SocialManager"
-        private const val PREFS_NAME = "opendroid_social_settings"
-        private const val KEY_AUTOMATION_LEVEL = "automation_level"
         private const val INTERACTION_REPLIED = "REPLIED"
     }
 
@@ -66,24 +66,10 @@ class SocialManager @Inject constructor(
     // confirm the batch that the same sync just saved.
     private val inboxSyncLocks = ConcurrentHashMap<String, Mutex>()
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-    private val _automationLevel = MutableStateFlow(
-        runCatching {
-            AutomationLevel.valueOf(prefs.getString(KEY_AUTOMATION_LEVEL, AutomationLevel.APPROVAL.name) ?: AutomationLevel.APPROVAL.name)
-        }.getOrDefault(AutomationLevel.APPROVAL)
-    )
-    val automationLevel = _automationLevel.asStateFlow()
-
     fun getAdapter(platform: SocialPlatform): SocialPlatformAdapter =
         adapters[platform] ?: throw IllegalArgumentException("No adapter registered for ${platform.displayName}")
 
     fun getAvailablePlatforms(): List<SocialPlatform> = adapters.keys.toList()
-
-    fun setAutomationLevel(level: AutomationLevel) {
-        _automationLevel.value = level
-        prefs.edit { putString(KEY_AUTOMATION_LEVEL, level.name) }
-    }
 
     // ── ACCOUNTS ─────────────────────────────────────────────────────────────
 
@@ -186,14 +172,15 @@ class SocialManager @Inject constructor(
         mediaUrls: List<String> = emptyList(),
         contentType: ContentType = ContentType.ANNOUNCEMENT,
         campaignId: String? = null,
-        scheduledPublishTime: Long? = null
+        scheduledPublishTime: Long? = null,
+        // Who wrote the words ([com.opendroid.ai.social.core.audit.SocialActor]): the audit trail credits them.
+        actor: String
     ): SocialPost = withContext(Dispatchers.IO) {
-        val requiresApproval = _automationLevel.value != AutomationLevel.AUTONOMOUS
-        val status = if (scheduledPublishTime != null) {
-            if (requiresApproval) PostStatus.DRAFT else PostStatus.SCHEDULED
-        } else {
-            PostStatus.DRAFT
-        }
+        // Every post is his tap to publish, and a draft is his to approve first: there is no
+        // level of automation that lets one skip that. A post with a time is scheduled, which
+        // only means he is reminded at that time.
+        val requiresApproval = true
+        val status = if (scheduledPublishTime != null) PostStatus.SCHEDULED else PostStatus.DRAFT
 
         val post = SocialPost(
             id = UUID.randomUUID().toString(),
@@ -211,8 +198,9 @@ class SocialManager @Inject constructor(
         )
 
         socialRepository.savePost(post)
+        if (scheduledPublishTime != null) reminders.arm(post.id, scheduledPublishTime)
         auditLogger.log(
-            actor = "OPENDROID_AI",
+            actor = actor,
             action = "DRAFTED_POST",
             platform = platform,
             targetId = post.id,
@@ -240,6 +228,9 @@ class SocialManager @Inject constructor(
         )
 
         socialRepository.savePost(approvedPost)
+        if (approvedPost.status == PostStatus.SCHEDULED && !publishImmediately) {
+            approvedPost.scheduledPublishTime?.let { reminders.arm(postId, it) }
+        }
         auditLogger.log(
             actor = "USER",
             action = "APPROVED_POST",
@@ -260,7 +251,11 @@ class SocialManager @Inject constructor(
         Result.success(approvedPost)
     }
 
-    suspend fun schedulePost(postId: String, scheduledTime: Long): Result<SocialPost> = withContext(Dispatchers.IO) {
+    /**
+     * Schedules [postId] for [scheduledTime]: at that time he is reminded that it is due, and
+     * it goes out when he taps Publish. Nothing publishes it by itself (plan rule 5).
+     */
+    suspend fun schedulePost(postId: String, scheduledTime: Long, actor: String = "USER"): Result<SocialPost> = withContext(Dispatchers.IO) {
         val post = socialRepository.getPostById(postId)
             ?: return@withContext Result.failure(IllegalArgumentException("Post $postId not found"))
 
@@ -268,27 +263,42 @@ class SocialManager @Inject constructor(
             return@withContext Result.failure(IllegalStateException("Post $postId is ${post.status} and can't be scheduled"))
         }
 
-        val nextStatus = if (post.requiresApproval) PostStatus.DRAFT else PostStatus.SCHEDULED
         val updated = post.copy(
             scheduledPublishTime = scheduledTime,
-            status = nextStatus,
+            status = PostStatus.SCHEDULED,
             updatedAt = System.currentTimeMillis()
         )
         socialRepository.savePost(updated)
+        reminders.arm(postId, scheduledTime)
 
         auditLogger.log(
-            actor = "USER",
+            actor = actor,
             action = "SCHEDULED_POST",
             platform = post.platform,
             targetId = postId,
-            details = "Scheduled post for epoch $scheduledTime",
+            details = "Reminder set for epoch $scheduledTime",
             status = "SUCCESS"
         )
 
         Result.success(updated)
     }
 
-    /** [actor] is whoever started this send: the user tapping Publish, or the scheduler. */
+    /** True when a post's reminder can be shown: the app's notifications are on. */
+    fun remindersCanShow(): Boolean = reminders.canShow()
+
+    /** Cancels [postId]: it stays listed as cancelled, and its reminder is taken away. */
+    suspend fun cancelPost(postId: String) = withContext(Dispatchers.IO) {
+        socialRepository.cancelPost(postId)
+        reminders.disarm(postId)
+    }
+
+    /** Deletes [postId] and takes its reminder away. */
+    suspend fun deletePost(postId: String) = withContext(Dispatchers.IO) {
+        socialRepository.deletePost(postId)
+        reminders.disarm(postId)
+    }
+
+    /** [actor] is whoever started this send: he did, with his tap on Publish. Nothing else publishes. */
     suspend fun publishPost(postId: String, actor: String): Result<PublishPostResult> = withContext(Dispatchers.IO) {
         val post = socialRepository.getPostById(postId)
             ?: return@withContext Result.failure(IllegalArgumentException("Post $postId not found"))
@@ -311,7 +321,7 @@ class SocialManager @Inject constructor(
         // The HTTP call can't be recalled once it starts, so from the claim onwards the caller
         // leaving must not stop the outcome being saved.
         withContext(NonCancellable) {
-            sendPost(post, credentials, adapter, actor)
+            sendPost(post, credentials, adapter, actor, from = "@${account.username}")
         }
     }
 
@@ -319,7 +329,8 @@ class SocialManager @Inject constructor(
         post: SocialPost,
         credentials: SocialCredentials,
         adapter: SocialPlatformAdapter,
-        actor: String
+        actor: String,
+        from: String? = null
     ): Result<PublishPostResult> {
         val postId = post.id
         if (!postsInFlight.add(postId)) {
@@ -329,12 +340,15 @@ class SocialManager @Inject constructor(
             if (!socialRepository.claimPostForPublishing(postId)) {
                 return Result.failure(IllegalStateException("Post $postId can't be published from its current status"))
             }
+            // He is publishing it now, so there is nothing left to remind him of.
+            reminders.disarm(postId)
 
             val result = try {
                 adapter.publishPost(credentials, post)
             } catch (e: Exception) {
                 Result.failure(e)
             }
+            putOnRecord(com.opendroid.ai.core.record.RunEntries.SocialSend.POST, post.platform, from, post.content, actor, result.exceptionOrNull())
 
             if (result.isSuccess) {
                 val publishResult = result.getOrThrow()
@@ -376,6 +390,33 @@ class SocialManager @Inject constructor(
         } finally {
             postsInFlight.remove(postId)
         }
+    }
+
+    /**
+     * Puts one send that reached [platform] on the record of what the phone did: what kind
+     * it was, who it went to or from, the words in full, who started it ([actor]) and
+     * whether it went ([failure] is null when it did). Written for every send the site was
+     * asked to take, whatever came of it.
+     */
+    private fun putOnRecord(
+        send: com.opendroid.ai.core.record.RunEntries.SocialSend,
+        platform: SocialPlatform,
+        to: String?,
+        words: String,
+        actor: String,
+        failure: Throwable?
+    ) {
+        phoneRecorder.put(
+            com.opendroid.ai.core.record.RunEntries.social(
+                send = send,
+                platform = platform.displayName,
+                to = to,
+                words = words,
+                actor = actor,
+                error = failure?.let { it.message ?: "Failed" },
+                atMillis = System.currentTimeMillis()
+            )
+        )
     }
 
     /**
@@ -563,6 +604,14 @@ class SocialManager @Inject constructor(
             } catch (e: Exception) {
                 Result.failure(e)
             }
+            putOnRecord(
+                com.opendroid.ai.core.record.RunEntries.SocialSend.INBOX_REPLY,
+                target.platform,
+                target.authorHandle?.takeIf { it.isNotBlank() }?.let { "@" + it.removePrefix("@") } ?: target.authorName,
+                replyText,
+                actor,
+                result.exceptionOrNull()
+            )
 
             if (result.isSuccess) {
                 socialRepository.updateInteractionStatus(target.id, INTERACTION_REPLIED)
@@ -612,6 +661,7 @@ class SocialManager @Inject constructor(
             } catch (e: Exception) {
                 Result.failure(e)
             }
+            putOnRecord(com.opendroid.ai.core.record.RunEntries.SocialSend.COMMENT_REPLY, target.platform, target.authorName, replyText, actor, result.exceptionOrNull())
 
             if (result.isSuccess) {
                 socialRepository.markCommentReplied(target.id, replyText)

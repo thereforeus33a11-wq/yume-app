@@ -128,33 +128,23 @@ class DismissNotificationActionTest {
 
         override fun getNotificationHistoryFlow(
             category: String?,
-            autoRepliedOnly: Boolean,
             limit: Int
         ): Flow<List<NotificationEntity>> = flow
         override fun getNotificationHistoryStatsFlow(): Flow<NotificationHistoryStats> =
-            MutableStateFlow(NotificationHistoryStats(0, 0, 0))
+            MutableStateFlow(NotificationHistoryStats(0, 0))
         override suspend fun getRecentNotifications(limit: Int): List<NotificationEntity> =
             notifications.take(limit)
         override suspend fun getNotificationsByApp(packageName: String, limit: Int): List<NotificationEntity> =
             notifications.filter { it.packageName == packageName }.take(limit)
-        override suspend fun getNotificationsForContactInApp(
-            packageName: String,
-            contactName: String,
-            limit: Int
-        ): List<NotificationEntity> =
-            notifications.filter { it.packageName == packageName && it.contactName == contactName }.take(limit)
         override suspend fun getNotificationsSince(since: Long, limit: Int): List<NotificationEntity> =
             notifications.filter { it.timestamp > since }.take(limit)
         override suspend fun getMessageNotificationsSince(since: Long): List<NotificationEntity> =
             notifications.filter { it.timestamp > since && it.category == "MESSAGE" }
         override suspend fun markAsRead(id: Long) = Unit
-        override suspend fun markAsAutoReplied(id: Long, replyText: String) = Unit
-        override suspend fun getAutoReplyCountForContact(packageName: String, contactName: String, since: Long): Int = 0
         override suspend fun getNotificationCountByApp(since: Long): List<AppNotificationCount> = emptyList()
         override suspend fun getMostActiveContacts(since: Long, limit: Int): List<ContactNotificationCount> = emptyList()
         override suspend fun deleteOldNotifications(olderThan: Long) = Unit
         override suspend fun getTotalCount(): Int = notifications.size
-        override suspend fun getAutoRepliedCount(): Int = notifications.count { it.isAutoReplied }
         override suspend fun deleteNotification(notification: NotificationEntity) {
             notifications.removeIf { it.id == notification.id }
         }

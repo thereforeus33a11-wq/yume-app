@@ -15,6 +15,55 @@ import org.junit.Test
  */
 class ActionSchemaTest {
 
+    // ── readsPersonalData ───────────────────────────────────────────────
+
+    private val readers = listOf(
+        "READ_NOTIFICATIONS", "READ_MESSAGES", "READ_EMAILS", "SOCIAL_CHECK_INBOX",
+        "GET_CLIPBOARD", "GET_SCREEN_TEXT", "ANALYZE_SCREENSHOT", "READ_AND_REMEMBER_SCREEN",
+        "LIST_CALENDAR_TODAY", "LIST_CALENDAR_WEEK", "READ_FILE", "LIST_FILES",
+        "RECALL_MEMORY", "READ_NOTES", "QUERY_KNOWLEDGE_GRAPH", "LIST_INSTALLED_APPS",
+        "GET_MORNING_BRIEFING", "DETECT_ROUTINES", "GET_WEATHER"
+    )
+
+    @Test
+    fun `actions whose result is his private data are known as such`() {
+        readers.forEach { assertTrue(it, ActionSchema.readsPersonalData(it)) }
+        // Registered with the dispatcher, without a schema entry of its own.
+        assertTrue(ActionSchema.readsPersonalData("VERIFY_CONTACT"))
+        assertTrue(ActionSchema.readsPersonalData(" read_notifications "))
+    }
+
+    @Test
+    fun `every such action is a real schema action, so a renamed one cannot slip out unnoticed`() {
+        readers.forEach { assertTrue("$it is not in the schema", ActionSchema.isValid(it)) }
+    }
+
+    @Test
+    fun `actions that only do something, or only show text, do not read private data`() {
+        listOf(
+            "TOGGLE_FLASHLIGHT", "SET_ALARM", "OPEN_APP", "SEND_SMS", "MAKE_CALL", "WEB_SEARCH", "GET_NEWS",
+            "CALCULATE", "DISPLAY_INFO", "CHAT", "TAKE_SCREENSHOT", "COPY_TO_CLIPBOARD", "WRITE_FILE",
+            "ADD_NOTE", "RUN_MACRO", "", "NOT_A_REAL_ACTION"
+        ).forEach { assertFalse(it, ActionSchema.readsPersonalData(it)) }
+    }
+
+    // ── resultNamesContact ──────────────────────────────────────────────
+
+    private val contactNaming = listOf("MAKE_CALL", "MAKE_VIDEO_CALL", "SEND_SMS", "SEND_WHATSAPP", "SEND_TELEGRAM")
+
+    @Test
+    fun `the actions that look a contact up are the ones whose result can name a saved pick`() {
+        contactNaming.forEach {
+            assertTrue(it, ActionSchema.resultNamesContact(it))
+            assertTrue("$it is not in the schema", ActionSchema.isValid(it))
+            // Naming who was reached is not the same as reading his data: the rest of the result stays.
+            assertFalse(it, ActionSchema.readsPersonalData(it))
+        }
+        assertTrue(ActionSchema.resultNamesContact(" make_call "))
+        listOf("SEND_EMAIL", "OPEN_APP", "READ_MESSAGES", "DISPLAY_INFO", "", "NOT_A_REAL_ACTION")
+            .forEach { assertFalse(it, ActionSchema.resultNamesContact(it)) }
+    }
+
     // ── validateParams ──────────────────────────────────────────────────
 
     @Test
@@ -300,5 +349,18 @@ class ActionSchemaTest {
         val (result, _) = ActionSchema.validateParams("WRITE_FILE", mapOf("filePath" to "a.txt", "content" to ""))
 
         assertEquals(ActionSchema.ValidationResult.MissingParams(listOf("content")), result)
+    }
+
+    // ── No simulated actions ────────────────────────────────────────────
+
+    @Test
+    fun `screen recording is not offered, since nothing records the screen`() {
+        assertFalse(ActionSchema.isValid("RECORD_SCREEN"))
+        val handlers = java.io.File("src/main/java/com/opendroid/ai/actions").walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .joinToString("\n") { it.readText() }
+        assertFalse(handlers.contains("\"RECORD_SCREEN\""))
+        // No action reports a success it only pretended.
+        assertFalse(handlers.contains("(simulated)"))
     }
 }

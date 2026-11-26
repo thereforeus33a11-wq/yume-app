@@ -41,4 +41,8 @@ interface CrashLogDao {
 
     @Query("DELETE FROM crash_logs")
     suspend fun clearAll()
+
+    /** A record put in the form that holds no words: no message, the scrubbed trace and thread name (I8). */
+    @Query("UPDATE crash_logs SET message = NULL, stackTrace = :stackTrace, threadName = :threadName WHERE id = :id")
+    suspend fun scrub(id: Long, stackTrace: String, threadName: String)
 }

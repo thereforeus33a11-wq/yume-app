@@ -48,7 +48,8 @@ class PersonalGrowthEngine @Inject constructor(
                     val node = json.decodeFromString<KnowledgeNode>(memory.value)
                     nodes[node.id] = node
                 } catch (e: Exception) {
-                    Log.w(TAG, "Failed to decode knowledge node: ${memory.key}")
+                    // The key is built from a contact, event or site name, so it is not logged.
+                    Log.w(TAG, "Failed to decode a knowledge node")
                 }
             }
         }
@@ -66,7 +67,8 @@ class PersonalGrowthEngine @Inject constructor(
                 val node = json.decodeFromString<KnowledgeNode>(memory.value)
                 nodes[node.id] = node
             } catch (e: Exception) {
-                Log.w(TAG, "Failed to decode knowledge node: ${memory.key}")
+                // The key is built from a contact, event or site name, so it is not logged.
+                Log.w(TAG, "Failed to decode a knowledge node")
             }
         }
 

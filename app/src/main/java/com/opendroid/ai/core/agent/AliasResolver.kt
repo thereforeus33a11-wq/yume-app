@@ -450,6 +450,156 @@ object AliasResolver {
             ?.hint
     }
 
+    // ── Whole-message matching, for a chat in which most of what is said is talk ──────
+
+    /**
+     * The follow-up phrases that are also plain talk. Said to someone who answers back,
+     * "stop it" and "start it" are about her, not about the switch that was last flipped.
+     */
+    val talkFollowUps: Set<String> = setOf("stop it", "start it")
+
+    /**
+     * Aliases that are ordinary words of talk. Each still works as a command, but only
+     * when it is the whole message, with nothing in front of it either: "sleep" locks the
+     * screen, "ok sleep" and "go sleep" are said to a person.
+     */
+    private val talkWords = setOf(
+        "sleep", "light", "loud", "silent", "bright", "dim", "lock", "mute", "unmute", "flash",
+        "vibrate", "settings", "camera", "maps", "incognito", "weather",
+        "silent mode", "normal mode", "private mode", "screen off"
+    )
+
+    private val wholePunctuation = Regex("""[.,/#!$%^&*;:{}=\-_`~()?+]""")
+    private val politeEdges = Regex("""^(?:please\s+)+|(?:\s+(?:please|now|for me))+$""")
+    private val articles = Regex("""\b(?:the|a|an|my)\b""")
+    private val spaces = Regex("""\s+""")
+
+    /** "brightness 60", "set volume to 40", "volume at 70 percent": a level and nothing else. */
+    private val wholeLevelCommand = Regex(
+        """(?:(?:set|change|put|turn|make|adjust)\s+)?(brightness|volume)(?:\s+(?:to|at))?\s+(\d{1,3})(?:\s+percent)?"""
+    )
+
+    /**
+     * "toggle wifi", "turn on torch", "switch bluetooth off", "hotspot on", "mute the phone":
+     * a verb, a state or the device itself around one alias word.
+     */
+    private val wholeSwitchCommand = Regex(
+        """(?:(turn on|switch on|enable|turn off|switch off|disable|turn|switch|open|toggle|set)\s+)?(\S+?)""" +
+            """(?:\s+(phone|device|screen))?(?:\s+(on|off))?"""
+    )
+    private val switchesOn = setOf("turn on", "switch on", "enable")
+    private val switchesOff = setOf("turn off", "switch off", "disable")
+
+    /** [input] in lower case without punctuation, as [resolveWhole] compares it. */
+    private fun plainForm(input: String): String =
+        spaces.replace(wholePunctuation.replace(input.lowercase().replace('\u2019', '\''), " "), " ").trim()
+
+    /** True when [input] is one of the aliases that are also ordinary talk, see [talkWords]. */
+    fun isTalkWord(input: String): Boolean = plainForm(input) in talkWords
+
+    /**
+     * The alias [input] is when it is taken as a whole message, or null.
+     *
+     * [resolve] looks for an alias inside a sentence, which suits an assistant that is
+     * only ever given commands: "the music is too loud" finds "loud". Where the message
+     * is as likely to be talk, an alias counts only when the message is nothing else.
+     * "what do you see in me" is not a screen command, and "read my screen" is.
+     *
+     * What counts as the whole message: an alias from the table, with or without
+     * "please", an article or "my"; a YouTube search, whose patterns span the message; a
+     * brightness or volume level; and one alias word with a switching verb, a state or
+     * the device around it ("toggle wifi", "turn on my torch", "hotspot off", "mute the
+     * phone").
+     *
+     * A word that is also ordinary talk ([talkWords]) has to stand quite alone: "sleep"
+     * counts, "sleep now" does not.
+     *
+     * A question is not a command here: "what's the weather" and "who do i talk to most"
+     * are put to whoever he is talking to. The one exception is a question about the
+     * screen, because the caller decides who looks at it.
+     */
+    fun resolveWhole(input: String): ActionHint? {
+        val request = stripPoliteRequest(input)
+
+        extractYoutubeQuery(request)?.let { query ->
+            return ActionHint("PLAY_YOUTUBE", mapOf("query" to query))
+        }
+
+        val plain = plainForm(request)
+        val core = politeEdges.replace(plain, "").trim()
+        val bare = spaces.replace(articles.replace(core, " "), " ").trim()
+        if (bare.isEmpty()) return null
+        val asksAQuestion = request.trim().endsWith("?") || isQuestionShaped(plain)
+
+        val key = listOf(plain, core, bare).firstOrNull { it in aliases }
+        if (key != null && key in talkWords && key != plain) return null
+        val hint = key?.let { aliases[it] }
+            ?: levelCommand(bare)
+            ?: switchCommand(bare)
+            ?: return null
+        return hint.takeUnless { asksAQuestion && it.action != "ANALYZE_SCREENSHOT" }
+    }
+
+    /** [input] the way [resolveWhole] compares it last: no punctuation, no "please", no article and no "my". */
+    private fun bareForm(input: String): String =
+        spaces.replace(articles.replace(politeEdges.replace(plainForm(input), ""), " "), " ").trim()
+
+    /** The phrases that ask what is on the screen, longest first, in their bare form. */
+    private val screenQuestions: List<String> by lazy {
+        aliases.filterValues { it.action == "ANALYZE_SCREENSHOT" }.keys
+            .map(::bareForm).distinct().sortedByDescending { it.length }
+    }
+
+    /**
+     * True when [input] opens with one of the phrases that ask what is on the screen,
+     * whatever follows: "read my screen and tell me what it says", "read the screen for me,
+     * who wrote". [resolveWhole] finds the question only when it is the whole message. A
+     * caller that has to know who looks at the screen needs the longer ones as well.
+     */
+    fun opensWithScreenQuestion(input: String): Boolean {
+        val bare = bareForm(input)
+        return screenQuestions.any { bare == it || bare.startsWith("$it ") }
+    }
+
+    private fun levelCommand(bare: String): ActionHint? {
+        if (bare == "brightness" || bare == "set brightness") {
+            return ActionHint("SET_BRIGHTNESS", mapOf("level" to "50"))
+        }
+        val match = wholeLevelCommand.matchEntire(bare) ?: return null
+        val level = (match.groupValues[2].toIntOrNull() ?: return null).coerceIn(0, 100).toString()
+        return if (match.groupValues[1] == "brightness") {
+            ActionHint("SET_BRIGHTNESS", mapOf("level" to level))
+        } else {
+            ActionHint("SET_VOLUME", mapOf("type" to "media", "level" to level))
+        }
+    }
+
+    private fun switchCommand(bare: String): ActionHint? {
+        val match = wholeSwitchCommand.matchEntire(bare) ?: return null
+        val verb = match.groupValues[1]
+        val device = match.groupValues[3]
+        val state = match.groupValues[4]
+        // The bare word by itself was already looked up in the table.
+        if (verb.isEmpty() && device.isEmpty() && state.isEmpty()) return null
+        val word = match.groupValues[2]
+        if (word.contains(' ')) return null
+        val hint = aliases[word] ?: return null
+        val wanted = when {
+            state.isNotEmpty() -> state
+            verb in switchesOn -> "on"
+            verb in switchesOff -> "off"
+            else -> null
+        }
+        return when {
+            wanted == null -> hint
+            hint.baseParams.containsKey("state") -> hint.copy(baseParams = hint.baseParams + ("state" to wanted))
+            // Only a switch has a state to set. "turn on camera" just opens the camera, and
+            // "turn off mute" asks for the opposite of what the alias does.
+            wanted == "on" -> hint
+            else -> null
+        }
+    }
+
     // ── Alarm shortcut helpers ──────────────────────────
 
     private val alarmPhrases = listOf(
@@ -498,8 +648,14 @@ object AliasResolver {
 
     /**
      * Resolve pronoun-based follow-ups like "turn it off" using the last executed action.
+     * A phrase in [notCommands] is left alone: see [talkFollowUps].
      */
-    fun resolveContextual(input: String, lastAction: String?, lastParams: Map<String, String>?): ActionHint? {
+    fun resolveContextual(
+        input: String,
+        lastAction: String?,
+        lastParams: Map<String, String>?,
+        notCommands: Set<String> = emptySet()
+    ): ActionHint? {
         if (lastAction.isNullOrBlank()) return null
         val lower = input.lowercase().replace('’', '\'').trim()
         // "should I turn it off?" and "why did you turn it on" ask, they don't command.
@@ -512,6 +668,7 @@ object AliasResolver {
             .replace(contextualTrailer, "")
         // "don't turn it off" must never turn it off.
         if (contextualNegation.containsMatchIn(normalized) || contextualQuestionOpener.containsMatchIn(normalized)) return null
+        if (normalized in notCommands) return null
         val wantsOff = normalized in contextualOffPhrases
         val wantsOn = normalized in contextualOnPhrases
         if (!wantsOff && !wantsOn) return null

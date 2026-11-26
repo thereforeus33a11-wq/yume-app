@@ -32,3 +32,25 @@ class SocialAuditLogger @Inject constructor(
         repository.recordAuditLog(entry)
     }
 }
+
+/**
+ * Who an audit entry says acted. A draft is credited to whoever wrote its words: he did, in the
+ * composer or in a command of his; she did, in a plan of hers; or the stock composer did, which
+ * writes only while she is off.
+ */
+object SocialActor {
+    const val USER = "USER"
+    const val YUME = "YUME"
+    const val COMPOSER = "COMPOSER"
+    const val SYSTEM = "SYSTEM"
+
+    /** How the audit trail names [actor]. Entries an older build wrote as the app's AI keep that name. */
+    fun label(actor: String): String = when (actor) {
+        USER -> "you"
+        YUME -> "her"
+        COMPOSER -> "the composer"
+        SYSTEM -> "the app"
+        "OPENDROID_AI" -> "the app's AI"
+        else -> actor.lowercase()
+    }
+}

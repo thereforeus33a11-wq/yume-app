@@ -103,14 +103,15 @@ fun HelpCenterScreen(
                             "2. Grant the requested permissions (microphone, accessibility, etc.)\n" +
                             "3. Go to Settings and enter your LLM provider API key\n" +
                             "4. Start talking or typing commands!\n\n" +
-                            "Tip: Google Gemini is the default provider. Get a free API key at ai.google.dev"
+                            "Tip: this build starts on Custom OpenAI Compatible with Venice's address filled in. Enter your key and a model id in Settings, or point it at a model on your own machine."
                 )
             }
 
             item {
                 PolicySection(
                     title = "VOICE COMMANDS",
-                    content = "OpenDroid listens for the wake word \"Hey OpenDroid\" when the app is running.\n\n" +
+                    content = "The wake phrases are listened for only while the floating button is turned off in Settings; with it on, tap the button and speak. " +
+                            "Which phrases are heard is listed in Settings under PERSONA (\"Always heard\").\n\n" +
                             "Examples of what you can say:\n\n" +
                             "• \"Send a WhatsApp message to Mom saying I'll be late\"\n" +
                             "• \"Set an alarm for 7 AM tomorrow\"\n" +
@@ -130,12 +131,14 @@ fun HelpCenterScreen(
                             "2. Enter your API key for the provider you want to use\n" +
                             "3. Select that provider from the \"Active Brain Provider\" dropdown\n\n" +
                             "Supported providers:\n" +
-                            "• Google Gemini (recommended for beginners)\n" +
+                            "• Google Gemini\n" +
                             "• OpenAI (GPT-4, GPT-3.5)\n" +
                             "• Anthropic Claude\n" +
                             "• Groq (fast inference)\n" +
                             "• Mistral AI, OpenRouter, Together AI, Cohere, DeepSeek, Opencode-Go\n" +
-                            "• Ollama (fully local, no API key needed)"
+                            "• Ollama (on your own machine, no API key needed)\n\n" +
+                            "As this build ships, a provider that could read what it is sent is refused before anything leaves the phone. " +
+                            "\"Where a model may run\" under Privacy in Settings decides that."
                 )
             }
 
@@ -145,7 +148,7 @@ fun HelpCenterScreen(
                     content = "The Accessibility Service lets OpenDroid tap buttons and type in other apps (e.g., sending WhatsApp messages automatically).\n\n" +
                             "To enable it:\n" +
                             "1. Go to Android Settings → Accessibility\n" +
-                            "2. Find \"OpenDroid\" in Installed Services\n" +
+                            "2. Find \"${com.opendroid.ai.BuildConfig.SETTINGS_LABEL}\" in Installed Services\n" +
                             "3. Toggle it ON\n\n" +
                             "Note: This is optional. Without it, OpenDroid will still open apps but may need you to tap the final \"Send\" button."
                 )
@@ -157,7 +160,7 @@ fun HelpCenterScreen(
                     content = "You can create macros to run multiple actions in sequence:\n\n" +
                             "• Go to the Macros tab\n" +
                             "• Create a new macro with a name and list of steps\n" +
-                            "• Schedule macros with cron expressions for timed automation\n\n" +
+                            "• Run it from the Macros tab, or ask for it by name. Macros don't run on a timer.\n\n" +
                             "Example: Create a \"Good Morning\" macro that turns on lights, reads the weather, and plays your favorite playlist."
                 )
             }
@@ -170,7 +173,9 @@ fun HelpCenterScreen(
                             "• Episodic Memory — Conversation history\n" +
                             "• Semantic Memory — Facts about you (name, preferences)\n" +
                             "• Procedural Memory — Learned task patterns\n\n" +
-                            "You can view and clear any memory type from the Memory tab."
+                            "You can view and clear any memory type from the Memory tab. The persona's notebook is not listed or cleared there: " +
+                            "it is copied and emptied on the Character card screen (Settings, PERSONA). Her private thoughts are shown nowhere; " +
+                            "the same screen says how many there are and can delete them."
                 )
             }
 
@@ -184,7 +189,9 @@ fun HelpCenterScreen(
                             "\"WhatsApp messages aren't sending automatically\"\n" +
                             "→ Enable the Accessibility Service in Android Settings.\n\n" +
                             "\"App crashes on startup\"\n" +
-                            "→ Clear app data and re-enter your settings. Your API keys are encrypted and will need to be re-entered."
+                            "→ Clearing app data resets the app, and it deletes everything the app has stored: the chats, the persona's notebook, her private thoughts and her pictures, an edited character card and your settings. " +
+                            "Backups are switched off for this app, so none of it can be restored. " +
+                            "If the app still opens, copy her notebook first (Settings, PERSONA, Character card, \"Copy her notebook\"). Your API keys will need to be entered again."
                 )
             }
 

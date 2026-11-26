@@ -176,6 +176,7 @@ fun ProviderConnectionRow(
         is ConnectionTestState.Failed -> connectionFailureLabel(state.error)
         is ConnectionTestState.ConfigMissing -> when (state.reason) {
             LLMError.AuthMissing -> "Key required"
+            LLMError.KeyForOtherAddress -> "Key belongs to another address"
             else -> "Configuration required"
         }
         else -> legacyLatencyMs?.takeIf { it > 0 && it != 9999L }?.let { "Last latency $it ms" }
@@ -244,7 +245,8 @@ fun ProviderConnectionRow(
     }
 }
 
-private fun connectionFailureLabel(error: LLMError): String = when (error) {
+/** A failed connection test by the name of its failure. Shared with the Settings screen. */
+internal fun connectionFailureLabel(error: LLMError): String = when (error) {
     LLMError.AuthMissing -> "Key required"
     LLMError.AuthInvalid -> "Invalid key"
     LLMError.QuotaExhausted -> "Quota exhausted"
@@ -256,5 +258,18 @@ private fun connectionFailureLabel(error: LLMError): String = when (error) {
     LLMError.MalformedResponse -> "Malformed response"
     LLMError.SafeFallbackUnavailable -> "No safe fallback"
     LLMError.ProviderUnrecognized -> "Provider not recognized"
+    LLMError.PrivateRouteRequired -> "Not a private route"
+    LLMError.PlainHttpRefused -> "Plain http refused"
+    LLMError.EncryptedModelOnPlainProvider -> "e2ee- model on a plain provider"
+    LLMError.EncryptedModelAtOtherAddress -> "e2ee- model at another address"
+    LLMError.AddressMissing -> "No address set"
+    LLMError.KeyForOtherAddress -> "Key belongs to another address"
+    LLMError.AddressLedElsewhere -> "Address did not lead to your own machine"
+    LLMError.ProviderRefused -> "Refused by the model's host"
+    LLMError.PromptTooLarge -> "Prompt too large for the model"
+    LLMError.EncryptionCheckFailed -> "Encryption check failed"
+    LLMError.ReplyModelForOtherProvider -> "Reply model set for another provider"
+    LLMError.ReplyLimitReached -> "Length limit reached before an answer"
+    LLMError.OnDeviceModelFailed -> "On-device model failed"
     LLMError.Unknown -> "Failed"
 }

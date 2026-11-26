@@ -20,6 +20,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -298,7 +299,7 @@ class HabitRoutineEngine @Inject constructor(
         if (isMorning && (hasEmail || hasCalendar || hasSlack)) {
             name = "Morning Routine"
             description = "Weekday morning briefing and task preparation (${frequentActions.joinToString(", ")})"
-            suggestionMessage = "I noticed you usually do these tasks every weekday morning. Would you like me to automate them?"
+            suggestionMessage = "I noticed you usually do these tasks every weekday morning. Would you like to save them as a routine?"
             suggestedSteps = listOf(
                 PlanStep(
                     stepId = "step_1",
@@ -340,13 +341,13 @@ class HabitRoutineEngine @Inject constructor(
                     order = 6,
                     description = "Give morning briefing",
                     action = "GET_MORNING_BRIEFING",
-                    params = mapOf("section" to "full", "speak" to "true")
+                    params = mapOf("section" to "full")
                 )
             )
         } else if (bucket == RoutineTimeBucket.EVENING || bucket == RoutineTimeBucket.NIGHT) {
             name = "Evening Wrap-up"
             description = "Evening review and next day preparation (${frequentActions.joinToString(", ")})"
-            suggestionMessage = "I noticed you usually wrap up your tasks in the evening. Would you like me to automate this routine?"
+            suggestionMessage = "I noticed you usually wrap up your tasks in the evening. Would you like to save this as a routine?"
             suggestedSteps = listOf(
                 PlanStep(
                     stepId = "step_1",
@@ -372,8 +373,8 @@ class HabitRoutineEngine @Inject constructor(
             )
         } else {
             name = "${frequentActions.first()} & Workflow"
-            description = "Automated sequence: ${frequentActions.joinToString(" → ")}"
-            suggestionMessage = "I noticed you usually do these tasks around $bucketLabel. Would you like me to automate them?"
+            description = "Sequence: ${frequentActions.joinToString(" → ")}"
+            suggestionMessage = "I noticed you usually do these tasks around $bucketLabel. Would you like to save them as a routine?"
             suggestedSteps = frequentActions.mapIndexed { idx, action ->
                 PlanStep(
                     stepId = "step_${idx + 1}",
@@ -407,8 +408,10 @@ class HabitRoutineEngine @Inject constructor(
     }
 
     /**
-     * User approves a suggested routine. Converts the routine into an executable Macro
-     * and activates it in the automated routines list and Personal Knowledge Graph.
+     * User approves a suggested routine. Saves it as a macro he runs on request and notes it
+     * in the Personal Knowledge Graph. Nothing runs it by itself: macros do not run on a timer
+     * in this build, so the macro is saved with the manual trigger and the time the pattern
+     * was seen at stays only a description of the habit.
      */
     suspend fun approveRoutine(routineId: String): Macro? {
         val entity = habitDao.getRoutineById(routineId) ?: return null
@@ -417,7 +420,7 @@ class HabitRoutineEngine @Inject constructor(
         val macroEntity = MacroEntity(
             id = macroId,
             name = entity.name,
-            trigger = if (entity.triggerCron.isNotBlank()) "cron:${entity.triggerCron}" else "manual",
+            trigger = "manual",
             stepsJson = entity.suggestedStepsJson,
             isSystem = false,
             isEnabled = true
@@ -431,8 +434,8 @@ class HabitRoutineEngine @Inject constructor(
             personalGrowthEngine.get().upsertRoutineNode(
                 routineId = routineId,
                 label = entity.name,
-                summary = "User approved automated routine '${entity.name}' scheduled for ${entity.triggerLabel}",
-                properties = mapOf("macroId" to macroId, "trigger" to entity.triggerLabel)
+                summary = "User saved the routine '${entity.name}' to run on request (the habit was seen ${entity.triggerLabel.replaceFirstChar { it.lowercase() }})",
+                properties = mapOf("macroId" to macroId)
             )
         } catch (e: Exception) {
             Log.w(TAG, "Failed to record approved routine in PKG: ${e.message}")
@@ -477,11 +480,15 @@ class HabitRoutineEngine @Inject constructor(
     }
 
     /**
-     * Manually executes an approved routine.
+     * Manually executes an approved routine. One he switched off on the Routines screen does
+     * not run, the way a macro he switched off does not.
      */
     suspend fun executeRoutine(routineId: String, context: Context): ActionResult {
         val entity = habitDao.getRoutineById(routineId)
             ?: return ActionResult.Failure("Routine with ID '$routineId' not found.")
+        if (entity.status == RoutineStatus.PAUSED.name) {
+            return ActionResult.Failure("Routine '${entity.name}' is switched off. Switch it on in Routines to run it.")
+        }
 
         val steps = try {
             json.decodeFromString<List<PlanStep>>(entity.suggestedStepsJson)
@@ -489,7 +496,8 @@ class HabitRoutineEngine @Inject constructor(
             return ActionResult.Failure("Invalid routine steps configuration.")
         }
 
-        val result = actionSequenceExecutor.get().execute(steps, context)
+        // The run goes on the record of what the phone did, under the routine's name.
+        val result = actionSequenceExecutor.get().execute(steps, context, com.opendroid.ai.core.record.SequenceRun.routine(entity.name))
         if (result.success) {
             habitDao.updateLastExecuted(routineId, System.currentTimeMillis())
         }
@@ -497,36 +505,22 @@ class HabitRoutineEngine @Inject constructor(
     }
 
     /**
-     * Builds a comprehensive Morning Briefing summarizing calendar, notifications, and notes.
+     * The briefing GET_MORNING_BRIEFING answers ([MorningBriefing]): the day's events read from
+     * his calendar and the latest notifications, as [section] asks. Read off the main thread.
      */
-    suspend fun generateMorningBriefing(section: String = "full"): String {
-        val sb = StringBuilder()
-        val cal = Calendar.getInstance()
-        val hour = cal.get(Calendar.HOUR_OF_DAY)
-        val greeting = when {
-            hour < 12 -> "Good morning"
-            hour < 17 -> "Good afternoon"
-            else -> "Good evening"
+    suspend fun generateMorningBriefing(section: String = "full"): String = withContext(Dispatchers.IO) {
+        val part = MorningBriefing.section(section)
+        val events = if (MorningBriefing.readsCalendar(part)) {
+            TodayCalendar.read(context, MorningBriefing.dayRange(part, System.currentTimeMillis()))
+        } else {
+            emptyList()
         }
-
-        sb.append("🌅 $greeting! Here is your briefing:\n\n")
-
-        // 1. Notifications
-        val recentNotifs = notificationDao.getRecentNotifications(5)
-        if (recentNotifs.isNotEmpty()) {
-            sb.append("🔔 Important Notifications (${recentNotifs.size}):\n")
-            recentNotifs.take(3).forEach { notif ->
-                sb.append("• ${notif.appName}: ${notif.title} - ${notif.text.take(60)}\n")
-            }
-            sb.append("\n")
+        val notifications = if (MorningBriefing.readsNotifications(part)) {
+            notificationDao.getRecentNotifications(MorningBriefing.MAX_NOTIFICATIONS)
+        } else {
+            emptyList()
         }
-
-        // 2. Schedule summary placeholder
-        sb.append("📅 Schedule: Check calendar for today's upcoming meetings.\n\n")
-
-        // 3. Motivation / Productivity
-        sb.append("✨ Have a focused and productive day!")
-        return sb.toString()
+        MorningBriefing.compose(part, events, notifications)
     }
 
     /**

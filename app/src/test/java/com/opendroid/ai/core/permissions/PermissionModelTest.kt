@@ -37,6 +37,8 @@ class PermissionModelTest {
             PermissionCardId.STORAGE,
             PermissionCardId.WRITE_SETTINGS,
             PermissionCardId.ACCESSIBILITY,
+            PermissionCardId.NOTIFICATION_ACCESS,
+            PermissionCardId.BATTERY,
         )
 
         listOf(26, 29, 30, 32).forEach { sdkInt ->
@@ -56,6 +58,8 @@ class PermissionModelTest {
             PermissionCardId.STORAGE,
             PermissionCardId.WRITE_SETTINGS,
             PermissionCardId.ACCESSIBILITY,
+            PermissionCardId.NOTIFICATION_ACCESS,
+            PermissionCardId.BATTERY,
         )
 
         listOf(33, 35).forEach { sdkInt ->
@@ -197,12 +201,16 @@ class PermissionModelTest {
                 listOf(
                     PermissionCardId.WRITE_SETTINGS,
                     PermissionCardId.ACCESSIBILITY,
+                    PermissionCardId.NOTIFICATION_ACCESS,
+                    PermissionCardId.BATTERY,
                 )
             } else {
                 listOf(
                     PermissionCardId.STORAGE,
                     PermissionCardId.WRITE_SETTINGS,
                     PermissionCardId.ACCESSIBILITY,
+                    PermissionCardId.NOTIFICATION_ACCESS,
+                    PermissionCardId.BATTERY,
                 )
             }
             val actual = visibleCards(sdkInt).filter { card ->
@@ -782,9 +790,67 @@ class PermissionModelTest {
                         PermissionCardId.STORAGE,
                         PermissionCardId.WRITE_SETTINGS,
                         PermissionCardId.ACCESSIBILITY,
+                        PermissionCardId.NOTIFICATION_ACCESS,
                     ),
                 ),
             ),
         )
+    }
+
+    @Test
+    fun `the battery card is a settings route, offered on every SDK and never required`() {
+        SDKS.forEach { sdkInt ->
+            assertTrue("SDK $sdkInt", PermissionCardId.BATTERY in visibleCards(sdkInt))
+            assertTrue("SDK $sdkInt", runtimePermissions(PermissionCardId.BATTERY, sdkInt).isEmpty())
+            assertTrue("SDK $sdkInt", requestPlan(emptySet(), sdkInt).none { it.contains("BATTERY") })
+        }
+        assertEquals(CardStatus.MANUAL_PENDING, cardStatus(PermissionCardId.BATTERY, emptySet(), 35, manualHeld = false))
+        assertEquals(CardStatus.MANUAL_GRANTED, cardStatus(PermissionCardId.BATTERY, emptySet(), 35, manualHeld = true))
+
+        // Everything else held: all requirements are held whether the exemption is or not.
+        val everythingElse = setOf(
+            PermissionCardId.STORAGE, PermissionCardId.WRITE_SETTINGS, PermissionCardId.ACCESSIBILITY, PermissionCardId.NOTIFICATION_ACCESS
+        )
+        val granted = allRuntimePermissions(35).toSet()
+        assertTrue(allVisibleRequirementsHeld(snapshot(granted = granted, manualHeld = everythingElse)))
+        assertTrue(allVisibleRequirementsHeld(snapshot(granted = granted, manualHeld = everythingElse + PermissionCardId.BATTERY)))
+        assertEquals("Open Settings", cardButtonLabel(PermissionCardId.BATTERY, snapshot(granted = granted)))
+        assertEquals("Enabled", cardButtonLabel(PermissionCardId.BATTERY, snapshot(granted = granted, manualHeld = setOf(PermissionCardId.BATTERY))))
+
+        // The manifest declares the permission the system asks with.
+        val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+        assertTrue(manifest.contains("android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"))
+    }
+
+    @Test
+    fun `notification access is a settings route, offered on every SDK and needed`() {
+        SDKS.forEach { sdkInt ->
+            assertTrue("SDK $sdkInt", PermissionCardId.NOTIFICATION_ACCESS in visibleCards(sdkInt))
+            assertTrue("SDK $sdkInt", runtimePermissions(PermissionCardId.NOTIFICATION_ACCESS, sdkInt).isEmpty())
+            assertTrue("SDK $sdkInt", requestPlan(emptySet(), sdkInt).none { it.contains("NOTIFICATION_LISTENER") })
+        }
+        assertFalse(PermissionCardId.NOTIFICATION_ACCESS in OPTIONAL_CARDS)
+        val granted = allRuntimePermissions(35).toSet()
+        val others = setOf(PermissionCardId.STORAGE, PermissionCardId.WRITE_SETTINGS, PermissionCardId.ACCESSIBILITY)
+        assertFalse(allVisibleRequirementsHeld(snapshot(granted = granted, manualHeld = others)))
+        assertTrue(allVisibleRequirementsHeld(snapshot(granted = granted, manualHeld = others + PermissionCardId.NOTIFICATION_ACCESS)))
+        assertEquals("Open Settings", cardButtonLabel(PermissionCardId.NOTIFICATION_ACCESS, snapshot(granted = granted)))
+        assertEquals(
+            "Enabled",
+            cardButtonLabel(PermissionCardId.NOTIFICATION_ACCESS, snapshot(granted = granted, manualHeld = setOf(PermissionCardId.NOTIFICATION_ACCESS)))
+        )
+
+        // The card reads whether the listener is on and opens Android's page for it, and the
+        // empty notification history leads there too.
+        val screen = java.io.File("src/main/java/com/opendroid/ai/ui/screens/PermissionsScreen.kt").readText()
+        assertTrue(screen.contains("NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)"))
+        assertTrue(screen.contains("if (notificationAccessGranted(context)) {"))
+        assertTrue(screen.contains("PermissionCardId.NOTIFICATION_ACCESS -> openNotificationAccessSettings(context)"))
+        assertTrue(screen.contains("Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)"))
+        val history = java.io.File("src/main/java/com/opendroid/ai/ui/screens/NotificationHistoryScreen.kt").readText()
+        assertTrue(history.contains("Button(onClick = { openNotificationAccessSettings(context) })"))
+        // The listener it opens the switch of is the one the manifest declares.
+        val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+        assertTrue(manifest.contains("android:name=\".core.service.OpenDroidNotificationListener\""))
     }
 }

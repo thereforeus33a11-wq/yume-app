@@ -29,6 +29,15 @@ data class ChatSession(
     val isCurrent: Boolean
 )
 
+/** A stored message and the chat it stands in. */
+data class SessionMessage(val sessionId: String, val message: ChatMessage)
+
+/**
+ * Reads the messages that are about to be deleted: those newer than `sinceMillis`,
+ * oldest first, `limit` of them at most.
+ */
+typealias LeavingMessages = suspend (sinceMillis: Long, limit: Int) -> List<SessionMessage>
+
 @Singleton
 class ConversationRepository @Inject constructor(
     private val database: OpenDroidDatabase,
@@ -78,6 +87,15 @@ class ConversationRepository @Inject constructor(
         chatSessionDao.touch(sessionId, message.timestamp)
     }
 
+    /**
+     * Stores what became of [message], its badge and its text, in the row it already has
+     * in [sessionId]. The row keeps its place in the chat, so "edit and resend" still
+     * removes everything that was written after it, and a message that was deleted in the
+     * meantime is not brought back. Returns false when there was no such row.
+     */
+    suspend fun remarkMessage(sessionId: String, message: ChatMessage): Boolean =
+        conversationDao.updateBadgeAndText(sessionId, message.id, message.modelBadge, message.text) > 0
+
     /** Last [limit] messages of the current session, chronological order. */
     suspend fun getLastMessages(limit: Int): List<ChatMessage> =
         getLastMessages(ensureCurrentSessionId(), limit)
@@ -87,6 +105,49 @@ class ConversationRepository @Inject constructor(
         return conversationDao.getLastMessagesForSession(sessionId, limit).map { entity ->
             entity.toChatMessage()
         }.reversed()
+    }
+
+    /**
+     * Messages of every chat that are newer than [sinceMillis], oldest first and each
+     * with its chat, [limit] of them at most.
+     */
+    suspend fun getMessagesSince(sinceMillis: Long, limit: Int): List<SessionMessage> =
+        conversationDao.getMessagesSince(sinceMillis, limit).map { SessionMessage(it.sessionId, it.toChatMessage()) }
+
+    /**
+     * Whether any chat holds a message that is not the owner's under [badge], or under a
+     * badge that starts with it and a space. Nothing of what it says is read.
+     */
+    suspend fun hasMessageUnderBadge(badge: String): Boolean = conversationDao.hasMessageUnderBadge(badge)
+
+    /** The last [limit] messages of [sessionId] that are no newer than [untilMillis], chronological order. */
+    suspend fun getMessagesUntil(sessionId: String, untilMillis: Long, limit: Int): List<ChatMessage> =
+        conversationDao.getSessionMessagesUntil(sessionId, untilMillis, limit).map { it.toChatMessage() }.reversed()
+
+    /**
+     * Called before the messages of a chat, of every chat, or the ones behind a message
+     * that is edited and sent again, are deleted for good, with a way to read the ones
+     * that are going. Whoever keeps something of the chat that it has not finished
+     * reading takes it here; the messages are deleted whatever this does, and a failure
+     * in it is not the owner's problem.
+     */
+    @Volatile
+    var beforeMessagesGo: (suspend (LeavingMessages) -> Unit)? = null
+
+    private suspend fun tellMessagesGo(leaving: LeavingMessages) {
+        val listener = beforeMessagesGo ?: return
+        try {
+            listener(leaving)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("ConversationRepository", "Nothing was kept of a chat that is being deleted: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun leavingFrom(sessionId: String): LeavingMessages = { sinceMillis, limit ->
+        conversationDao.getSessionMessagesSince(sessionId, sinceMillis, limit)
+            .map { SessionMessage(it.sessionId, it.toChatMessage()) }
     }
 
     /**
@@ -100,6 +161,7 @@ class ConversationRepository @Inject constructor(
 
     /** Clears every message of [sessionId], leaving the session itself intact. */
     suspend fun clearSession(sessionId: String) {
+        tellMessagesGo(leavingFrom(sessionId))
         conversationDao.clearSession(sessionId)
     }
 
@@ -110,6 +172,7 @@ class ConversationRepository @Inject constructor(
      * whichever chat happens to be current.
      */
     suspend fun clearAllSessions() {
+        tellMessagesGo(::getMessagesSince)
         conversationDao.clearAll()
     }
 
@@ -123,8 +186,16 @@ class ConversationRepository @Inject constructor(
      * [sessionId]. This is the primitive behind "edit and resend": remove the
      * edited message and whatever followed it, then resubmit the edited text
      * as a new turn via [insertMessage].
+     *
+     * What followed the edited message goes for good like the rows of a deleted chat,
+     * so whoever has not finished reading it is told first ([beforeMessagesGo]). The
+     * edited message itself is not among what is offered: its new wording is sent again.
      */
     suspend fun deleteMessageAndAfter(sessionId: String, messageId: String) {
+        tellMessagesGo { sinceMillis, limit ->
+            conversationDao.getSessionMessagesAfter(sessionId, messageId, sinceMillis, limit)
+                .map { SessionMessage(it.sessionId, it.toChatMessage()) }
+        }
         conversationDao.deleteMessageAndAfter(sessionId, messageId)
     }
 
@@ -158,6 +229,7 @@ class ConversationRepository @Inject constructor(
      * creates a fresh one - the app is never left without an active session.
      */
     suspend fun deleteSession(sessionId: String) {
+        tellMessagesGo(leavingFrom(sessionId))
         database.withTransaction {
             val wasCurrent = chatSessionDao.getCurrentSessionOnce()?.id == sessionId
             conversationDao.clearSession(sessionId)

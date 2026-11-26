@@ -8,12 +8,18 @@
     On devices from some manufacturers device transfer still runs despite
     allowBackup="false", so it also excludes the files and external domains:
     agent workspace, background photos and downloaded model files.
+
+    Cloud backup excludes the same two domains. The files directory holds
+    more than the settings store (the persona's edited card is there), and
+    none of it may reach a backup server.
 -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="."/>
         <exclude domain="database" path="."/>
         <exclude domain="file" path="datastore/"/>
+        <exclude domain="file" path="."/>
+        <exclude domain="external" path="."/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="."/>

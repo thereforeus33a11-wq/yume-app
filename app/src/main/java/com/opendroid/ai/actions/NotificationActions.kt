@@ -6,9 +6,7 @@ import com.opendroid.ai.actions.base.Action
 import com.opendroid.ai.actions.base.ActionResult
 import com.opendroid.ai.core.memory.NotificationHistoryCleaner
 import com.opendroid.ai.data.db.dao.NotificationDao
-import com.opendroid.ai.data.models.AutoReplyConfig
-import com.opendroid.ai.data.repository.SettingsRepository
-import kotlinx.coroutines.flow.first
+import com.opendroid.ai.data.models.BuildSwitchOffs
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,21 +14,54 @@ import javax.inject.Singleton
 /**
  * Action handlers for notification-related commands:
  * - READ_NOTIFICATIONS: Query and display recent notifications
- * - AUTO_REPLY_TOGGLE: Enable/disable auto-reply
+ * - AUTO_REPLY_TOGGLE: refused; auto-reply is off in this build
  * - DISMISS_NOTIFICATION: Remove saved notification history
  */
 @Singleton
 class NotificationActions @Inject constructor(
     private val notificationDao: NotificationDao,
-    private val settingsRepository: SettingsRepository,
     private val notificationHistoryCleaner: NotificationHistoryCleaner
 ) {
 
     fun getActions(): List<Action> = listOf(
         ReadNotificationsAction(notificationDao),
-        AutoReplyToggleAction(settingsRepository),
-        DismissNotificationAction(notificationDao, notificationHistoryCleaner::clearHistory)
+        AutoReplyToggleAction(),
+        DismissNotificationAction(notificationDao, notificationHistoryCleaner::clearHistory),
+        // A notification on his phone now, by the name her stream gave it ("n3"): her act, or his command (OS2, J).
+        ReplyNotificationAction(),
+        ClearNotificationAction()
     )
+}
+
+/** REPLY_NOTIFICATION: answers a notification on his phone through its own reply button. */
+internal class ReplyNotificationAction : Action {
+    override val name: String = "REPLY_NOTIFICATION"
+
+    override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
+        val id = params["id"]?.trim().orEmpty()
+        val words = params["text"]?.trim().orEmpty()
+        if (id.isEmpty() || words.isEmpty()) return ActionResult(false, error = "Name the notification and the words of the answer.")
+        return if (com.opendroid.ai.core.service.HisNotifications.reply(context, id, words)) {
+            ActionResult(true, "The answer went through the notification's reply button.")
+        } else {
+            ActionResult(false, error = "That notification is gone, or it has no reply button.")
+        }
+    }
+}
+
+/** CLEAR_NOTIFICATION: clears a notification from his phone. */
+internal class ClearNotificationAction : Action {
+    override val name: String = "CLEAR_NOTIFICATION"
+
+    override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
+        val id = params["id"]?.trim().orEmpty()
+        if (id.isEmpty()) return ActionResult(false, error = "Name the notification.")
+        return if (com.opendroid.ai.core.service.HisNotifications.clear(id)) {
+            ActionResult(true, "The notification was cleared.")
+        } else {
+            ActionResult(false, error = "That notification is gone, or notification access is off.")
+        }
+    }
 }
 
 internal class ReadNotificationsAction(
@@ -72,75 +103,18 @@ internal class ReadNotificationsAction(
     }
 }
 
-internal class AutoReplyToggleAction(
-    private val settingsRepository: SettingsRepository
-) : Action {
+/**
+ * Auto-reply is off in this build: nothing answers a message for him, so there is nothing
+ * to switch on or off. Every request, for any app and either way, is refused with the plain
+ * line that says so, and no setting is touched. The schema tells the planner the same, so
+ * it does not offer this action. A macro saved with this step before the update leaves the
+ * step out with the same line and runs the rest ([MacroRun]), rather than stopping here.
+ */
+internal class AutoReplyToggleAction : Action {
     override val name: String = "AUTO_REPLY_TOGGLE"
 
-    override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
-        return try {
-            val state = params["state"]?.trim()?.lowercase(Locale.ROOT)
-            val app = params["app"]?.trim()?.lowercase(Locale.ROOT).orEmpty()
-
-            // Null means the global switch. An app we don't know must not read as success: the
-            // user asked for replies to stop, and they wouldn't.
-            val channel = if (app in GLOBAL_APP_NAMES) {
-                null
-            } else {
-                TOGGLE_CHANNELS.find { it.appName == app }
-                    ?: return ActionResult.Failure(
-                        errorMsg = "Auto-reply can't be set for \"$app\". " +
-                            "Choose ${TOGGLE_CHANNELS.joinToString(", ") { it.label }}, or all."
-                    )
-            }
-
-            val currentConfig = settingsRepository.autoReplyConfig.first()
-            val wasEnabled = channel?.isEnabled?.invoke(currentConfig) ?: currentConfig.globalEnabled
-            val enabled = state == "on" || (state != "off" && !wasEnabled)
-            val newConfig = channel?.withEnabled?.invoke(currentConfig, enabled)
-                ?: currentConfig.copy(globalEnabled = enabled)
-
-            settingsRepository.updateAutoReplyConfig(newConfig)
-
-            ActionResult(true, statusText(channel, enabled, newConfig), null)
-        } catch (e: Exception) {
-            Log.e("NotificationActions", "Failed to toggle auto-reply: ${e.message}")
-            ActionResult(false, null, "Couldn't update auto-reply settings.")
-        }
-    }
-
-    private fun statusText(channel: ToggleChannel?, enabled: Boolean, config: AutoReplyConfig): String {
-        val subject = if (channel != null) "Auto-reply for ${channel.label}" else "Auto-reply"
-        val changed = "$subject is now ${if (enabled) "ON" else "OFF"}."
-        val enabledApps = TOGGLE_CHANNELS.filter { it.isEnabled(config) }
-        return when {
-            !config.globalEnabled && channel == null -> changed
-            !config.globalEnabled -> "$changed Auto-reply is OFF overall, so no replies will go out."
-            enabledApps.isEmpty() -> "$changed No apps are enabled, so no replies will go out."
-            else -> "$changed Enabled for ${enabledApps.joinToString(", ") { it.label }}. " +
-                "Reply delay: ${config.replyDelayMinutes} minutes."
-        }
-    }
-
-    private class ToggleChannel(
-        val appName: String,
-        val label: String,
-        val isEnabled: (AutoReplyConfig) -> Boolean,
-        val withEnabled: (AutoReplyConfig, Boolean) -> AutoReplyConfig
-    )
-
-    private companion object {
-        /** Blank covers a planner that leaves the app empty rather than out. */
-        val GLOBAL_APP_NAMES = setOf("", "all", "everything", "global")
-
-        val TOGGLE_CHANNELS = listOf(
-            ToggleChannel("whatsapp", "WhatsApp", { it.whatsappEnabled }, { c, on -> c.copy(whatsappEnabled = on) }),
-            ToggleChannel("telegram", "Telegram", { it.telegramEnabled }, { c, on -> c.copy(telegramEnabled = on) }),
-            ToggleChannel("discord", "Discord", { it.discordEnabled }, { c, on -> c.copy(discordEnabled = on) }),
-            ToggleChannel("sms", "SMS", { it.smsEnabled }, { c, on -> c.copy(smsEnabled = on) }),
-            ToggleChannel("email", "Email", { it.emailEnabled }, { c, on -> c.copy(emailEnabled = on) })
-        )
-    }
+    override suspend fun execute(params: Map<String, String>, context: Context): ActionResult =
+        ActionResult.Failure(errorMsg = BuildSwitchOffs.AUTO_REPLY_OFF)
 }
 
 /** Maps the app names accepted by notification actions to stored package names. */

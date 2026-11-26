@@ -339,4 +339,20 @@ class PromptBudgetTest {
                 "She sells seashells by the seashore, and the shells she sells are surely seashells. "
         const val HEADER = "System Instructions:\nYou are an autonomous AI agent for Android.\n\n"
     }
+
+    @Test
+    fun `a system prompt fits exactly when trimming would leave it whole`() {
+        for (window in listOf(1280, 2048, 4096)) {
+            // Two thirds of the window, at three plain characters to the token.
+            val fits = "x".repeat(window * 2 / 3 * 3)
+            val tooLong = fits + "x"
+            assertTrue("$window", PromptBudget.systemPromptFits(fits, window))
+            assertEquals(fits, PromptBudget.trimSystemPrompt(fits, window))
+            assertFalse("$window", PromptBudget.systemPromptFits(tooLong, window))
+            assertTrue(PromptBudget.trimSystemPrompt(tooLong, window).endsWith("[instructions truncated for on-device context]"))
+        }
+        assertTrue(PromptBudget.systemPromptFits("", 1280))
+        // A card of the size hers has does not fit the largest on-device window.
+        assertFalse(PromptBudget.systemPromptFits("she keeps a notebook. ".repeat(750), 4096))
+    }
 }

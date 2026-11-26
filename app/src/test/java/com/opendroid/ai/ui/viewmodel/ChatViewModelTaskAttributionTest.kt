@@ -14,7 +14,11 @@ import com.opendroid.ai.core.security.CredentialStoreResult
 import com.opendroid.ai.core.security.ProviderCredentialId
 import com.opendroid.ai.core.security.ProviderCredentialRecoveryState
 import com.opendroid.ai.core.security.ProviderCredentialStore
+import com.opendroid.ai.core.persona.PersonaActionRows
+import com.opendroid.ai.core.persona.PersonaActions
+import com.opendroid.ai.core.persona.PersonaPrompts
 import com.opendroid.ai.data.db.OpenDroidDatabase
+import com.opendroid.ai.data.models.ChatMessage
 import com.opendroid.ai.data.models.Plan
 import com.opendroid.ai.data.models.PlanStatus
 import com.opendroid.ai.data.repository.ConversationRepository
@@ -150,6 +154,209 @@ class ChatViewModelTaskAttributionTest {
     }
 
     @Test
+    fun `clearing, deleting or rewinding a chat asks for no row about the plan it stops`() {
+        // The row would be written after the chat was emptied and be the one thing left in
+        // it, or stay in the table under a chat that no longer exists.
+        agent.runTask(chatB)
+        viewModel.clearChat()
+        agent.proposePlan(chatB)
+        viewModel.clearChat()
+        agent.runTask(chatB)
+        viewModel.editAndResend("no-such-message", "set an alarm for 8", context)
+        agent.runTask(chatB)
+        viewModel.deleteChat(chatB)
+
+        assertEquals(listOf(false, false, false, false), agent.cancelRecords)
+    }
+
+    @Test
+    fun `an edit in one chat leaves a row about the plan it stops in another`() {
+        // The plan's rows are in chat A, which the edit in chat B does not rewind: without
+        // a row, chat A would show a plan that started and nothing after it.
+        agent.runTask(chatA)
+        viewModel.editAndResend("no-such-message", "set an alarm for 8", context)
+        agent.proposePlan(chatA)
+        viewModel.editAndResend("no-such-message", "set an alarm for 8", context)
+
+        assertEquals(listOf(true, true), agent.cancelRecords)
+    }
+
+    /** A plan that asked "Which number?" and was answered: its command m1, its question m2, his answer m3. */
+    private fun askedAndAnswered(): List<ChatMessage> {
+        collectors.launch { viewModel.conversationHistory.collect {} }
+        agent.rowsNow = {
+            runBlocking { database.conversationDao().getLastMessagesForSession(chatB, 50) }.map { it.id }.reversed()
+        }
+        val rows = listOf(
+            his("m1", "text the beekeeper that the hives are ready", PersonaPrompts.OWNER_COMMAND_BADGE),
+            app("m2", "Which number?"),
+            his("m3", "the mobile one", PersonaPrompts.OWNER_ANSWER_BADGE)
+        )
+        runBlocking { rows.forEach { repository.insertMessage(chatB, it) } }
+        await("the chat's rows on screen") { viewModel.conversationHistory.value.size == rows.size }
+        return rows
+    }
+
+    private fun awaitResent(times: Int = 1) =
+        await("the edited message re-sent") { agent.events.count { it.startsWith("send") } == times }
+
+    @Test
+    fun `an edit of his answer to a question the running plan asked leaves that plan to the re-sent message`() {
+        askedAndAnswered()
+        agent.runTask(chatB)
+
+        viewModel.editAndResend("m3", "the landline", context)
+        awaitResent()
+
+        // Not cancelled by hand, with or without a row: a row asked for before the rewind
+        // can be written first and deleted with the answer it follows. The re-sent message
+        // stops the plan, and the loop puts it on record before it stores the message.
+        assertEquals(emptyList<Boolean>(), agent.cancelRecords)
+        // By then the rewind is over, and the command and the question still stand.
+        assertEquals(listOf("send over [m1, m2]"), agent.events)
+    }
+
+    @Test
+    fun `when that plan waits for another answer it is stopped by hand, after the rewind and with its row`() {
+        askedAndAnswered()
+        agent.runTask(chatB)
+        agent.waitingForAnswerSessionId.value = chatB
+
+        viewModel.editAndResend("m3", "the landline", context)
+        awaitResent()
+
+        // Left to the re-sent message, the plan would take the new text for the answer it
+        // waits for. Stopped before the rewind, its row could be rewound with the answer.
+        assertEquals(listOf("stop with a row over [m1, m2]", "send over [m1, m2]"), agent.events)
+    }
+
+    @Test
+    fun `an edit of the command itself stops the plan at once and asks for no row`() {
+        askedAndAnswered()
+        agent.runTask(chatB)
+        agent.waitingForAnswerSessionId.value = chatB
+
+        // Everything of the plan stands after its command and goes with it.
+        viewModel.editAndResend("m1", "call the beekeeper", context)
+        awaitResent()
+
+        assertEquals(listOf("stop without a row over [m1, m2, m3]", "send over []"), agent.events)
+    }
+
+    @Test
+    fun `an edit of an old answer does not take a plan she started since for the plan that asked`() {
+        // The plan that asked has long finished. She wrote first and ended in a command;
+        // its plan waits for approval in the same chat. Her line and her command stand
+        // after the edited answer and are rewound with it: a row about her plan written
+        // behind the rewind would be about nothing the chat still shows.
+        val rows = askedAndAnswered()
+        val hers = listOf(
+            ChatMessage(id = "m4", text = "the hives need a look", sender = ChatMessage.Sender.AGENT, timestamp = rowTime++, modelBadge = PersonaPrompts.BADGE),
+            ChatMessage(
+                id = "m5",
+                text = PersonaActions.commandRecord(PersonaPrompts.BADGE, "remind him to look at the hives"),
+                sender = ChatMessage.Sender.AGENT,
+                timestamp = rowTime++,
+                modelBadge = PersonaActions.COMMAND_BADGE
+            )
+        )
+        runBlocking { hers.forEach { repository.insertMessage(chatB, it) } }
+        await("her rows on screen") { viewModel.conversationHistory.value.size == rows.size + hers.size }
+        agent.proposePlan(chatB)
+
+        viewModel.editAndResend("m3", "the landline", context)
+        awaitResent()
+
+        assertEquals(listOf("stop without a row over [m1, m2, m3, m4, m5]", "send over [m1, m2]"), agent.events)
+    }
+
+    @Test
+    fun `how an edit stops the task follows from where the rows of its plan stand`() {
+        val rows = listOf(
+            his("m1", "text the beekeeper that the hives are ready", PersonaPrompts.OWNER_COMMAND_BADGE),
+            app("m2", "Which number?"),
+            his("m3", "the mobile one", PersonaPrompts.OWNER_ANSWER_BADGE)
+        )
+        // In another chat nothing is rewound, whatever is edited here.
+        assertEquals(EditStop.WITH_A_ROW, editStop("chat-a", "chat-b", rows, "m1"))
+        assertEquals(EditStop.WITH_A_ROW, editStop("chat-a", "chat-b", rows, "m3"))
+        assertEquals(EditStop.WITH_A_ROW, editStop("chat-a", "chat-b", rows, "no-such-message"))
+        // In this chat: his answer to the plan in flight keeps the plan's rows, anything else rewinds them.
+        assertEquals(EditStop.AFTER_THE_REWIND, editStop("chat-b", "chat-b", rows, "m3"))
+        assertEquals(EditStop.WITHOUT_A_ROW, editStop("chat-b", "chat-b", rows, "m1"))
+        assertEquals(EditStop.WITHOUT_A_ROW, editStop("chat-b", "chat-b", rows, "no-such-message"))
+        // Before any task was ever pinned there is nothing to stop elsewhere.
+        assertEquals(EditStop.WITHOUT_A_ROW, editStop(null, "chat-b", rows, "m1"))
+        assertEquals(EditStop.AFTER_THE_REWIND, editStop(null, "chat-b", rows, "m3"))
+    }
+
+    @Test
+    fun `only an answer with nothing of his behind it belongs to the plan in flight`() {
+        val command = his("m1", "text the beekeeper that the hives are ready", PersonaPrompts.OWNER_COMMAND_BADGE)
+        val question = app("m2", "Which number?")
+        for (badge in listOf(
+            PersonaPrompts.OWNER_ANSWER_BADGE, PersonaPrompts.OWNER_PICK_BADGE, PersonaPrompts.OWNER_SECRET_BADGE
+        )) {
+            val answer = his("m3", "the mobile one", badge)
+            assertTrue(badge, answersThePlanInFlight(listOf(command, question, answer), "m3"))
+            // A second answer of his to the same plan is still the same plan.
+            assertTrue(badge, answersThePlanInFlight(listOf(command, question, answer, app("m4", "Sure?"), his("m5", "yes", badge)), "m3"))
+            // Something he said or ordered afterwards started another task: its rows are rewound.
+            assertEquals(
+                false,
+                answersThePlanInFlight(listOf(command, question, answer, his("m4", "open maps", PersonaPrompts.OWNER_COMMAND_BADGE)), "m3")
+            )
+            assertEquals(
+                false,
+                answersThePlanInFlight(listOf(command, question, answer, his("m4", "never mind", PersonaPrompts.OWNER_TALK_BADGE)), "m3")
+            )
+        }
+        // A command of hers afterwards started another task as well, and she can give one
+        // without his writing first. Each badge the app keeps such a command under counts.
+        val answer = his("m3", "the mobile one", PersonaPrompts.OWNER_ANSWER_BADGE)
+        for (badge in listOf(PersonaActions.COMMAND_BADGE, PersonaActions.BORROWED_BADGE, PersonaActions.REIN_BADGE)) {
+            val herCommand = ChatMessage(
+                id = "m5", text = "remind him to look at the hives", sender = ChatMessage.Sender.AGENT,
+                timestamp = rowTime++, modelBadge = badge
+            )
+            assertEquals(badge, false, answersThePlanInFlight(listOf(command, question, answer, app("m4", "Done."), herCommand), "m3"))
+        }
+        // Her talk, and a row about what became of a plan of hers, start nothing.
+        val herLine = ChatMessage(
+            id = "m4", text = "took you long enough", sender = ChatMessage.Sender.AGENT,
+            timestamp = rowTime++, modelBadge = PersonaPrompts.BADGE
+        )
+        val herPlanRow = ChatMessage(
+            id = "m5", text = "Not run: he turned it down.", sender = ChatMessage.Sender.AGENT,
+            timestamp = rowTime++, modelBadge = PersonaActionRows.PLAN_BADGE
+        )
+        assertTrue(answersThePlanInFlight(listOf(command, question, answer, herLine, herPlanRow), "m3"))
+        // A message that is no answer, a row of the app's, a row stored before badges, and one that is not there.
+        val rows = listOf(command, question, his("m3", "the mobile one", PersonaPrompts.OWNER_ANSWER_BADGE))
+        assertEquals(false, answersThePlanInFlight(rows, "m1"))
+        assertEquals(false, answersThePlanInFlight(rows, "m2"))
+        assertEquals(false, answersThePlanInFlight(listOf(command, question, his("m3", "the mobile one", null)), "m3"))
+        assertEquals(false, answersThePlanInFlight(rows, "no-such-message"))
+    }
+
+    private var rowTime = 1_000L
+
+    private fun his(id: String, text: String, badge: String?) =
+        ChatMessage(id = id, text = text, sender = ChatMessage.Sender.USER, timestamp = rowTime++, modelBadge = badge)
+
+    private fun app(id: String, text: String) =
+        ChatMessage(id = id, text = text, sender = ChatMessage.Sender.AGENT, timestamp = rowTime++)
+
+    @Test
+    fun `stop leaves the row that says what the stopped plan had done`() {
+        agent.runTask(chatB)
+
+        viewModel.stopTask()
+
+        assertEquals(listOf(true), agent.cancelRecords)
+    }
+
+    @Test
     fun `deleting the last typed chat leaves a voice task in another chat alone`() {
         typeMessageIn(chatA)
         switchTo(chatB)
@@ -181,18 +388,36 @@ class ChatViewModelTaskAttributionTest {
         agent.runTask(chatB)
 
         await("runningSessionId == chat B") { viewModel.runningSessionId.value == chatB }
-        awaitVisibleState { it === AgentState.Thinking }
+        awaitVisibleState { it is AgentState.Thinking }
     }
 
     @Test
     fun `a typed task only shows in its own chat`() {
         typeMessageIn(chatA)
-        agent.agentState.value = AgentState.Thinking
+        agent.agentState.value = AgentState.Thinking(com.opendroid.ai.core.agent.PhoneWork.PLANNING_HIS)
         await("runningSessionId == chat A") { viewModel.runningSessionId.value == chatA }
 
         switchTo(chatB)
 
         awaitVisibleState { it === AgentState.Idle }
+    }
+
+    @Test
+    fun `waiting for his answer shows only in the chat the question was asked in`() {
+        collectors.launch { viewModel.waitingForAnswer.collect {} }
+        assertEquals(false, viewModel.waitingForAnswer.value)
+
+        agent.waitingForAnswerSessionId.value = chatA
+        switchTo(chatA)
+        await("waiting shown in chat A") { viewModel.waitingForAnswer.value }
+
+        switchTo(chatB)
+        await("waiting not shown in chat B") { !viewModel.waitingForAnswer.value }
+
+        switchTo(chatA)
+        await("waiting shown again in chat A") { viewModel.waitingForAnswer.value }
+        agent.waitingForAnswerSessionId.value = null
+        await("no longer waiting once he has answered") { !viewModel.waitingForAnswer.value }
     }
 
     @Test
@@ -293,13 +518,24 @@ class ChatViewModelTaskAttributionTest {
         override val chatError = MutableStateFlow<ChatErrorUiState?>(null)
         override val activeTaskSessionId = MutableStateFlow<String?>(null)
         override val proposedPlanSessionId = MutableStateFlow<String?>(null)
+        override val waitingForAnswerSessionId = MutableStateFlow<String?>(null)
 
         var cancelCalls = 0
+
+        /** For each cancel, whether the view model asked for a row about the stopped plan. */
+        val cancelRecords = mutableListOf<Boolean>()
         var lastExplicitSessionId: String? = null
+
+        /** The ids of the rows a chat holds at this moment; set by a test that looks at the order of things. */
+        var rowsNow: () -> List<String> = { emptyList() }
+
+        /** Each stop and each message sent, in order, with the rows the chat held when it happened. */
+        val events = mutableListOf<String>()
 
         fun runTask(sessionId: String) {
             activeTaskSessionId.value = sessionId
-            agentState.value = AgentState.Thinking
+            // A task is the phone's work: its planning marks the chat as running, with her on or off.
+            agentState.value = AgentState.Thinking(com.opendroid.ai.core.agent.PhoneWork.PLANNING_HIS)
         }
 
         fun proposePlan(sessionId: String) {
@@ -309,18 +545,22 @@ class ChatViewModelTaskAttributionTest {
         }
 
         override fun processQuery(query: String, context: Context, explicitSessionId: String?) {
+            events += "send over ${rowsNow()}"
             lastExplicitSessionId = explicitSessionId
             activeTaskSessionId.value = explicitSessionId
         }
 
         override fun approveProposedPlan(context: Context, planId: String, grantActions: Set<String>) {
             proposedPlanSessionId.value = null
-            agentState.value = AgentState.Thinking
+            agentState.value = AgentState.Thinking(com.opendroid.ai.core.agent.PhoneWork.STARTING_APPROVED)
         }
 
-        override fun cancelCurrentTask() {
+        override fun cancelCurrentTask(record: Boolean) {
+            events += "stop ${if (record) "with" else "without"} a row over ${rowsNow()}"
             cancelCalls++
+            cancelRecords += record
             proposedPlanSessionId.value = null
+            waitingForAnswerSessionId.value = null
             agentState.value = AgentState.Idle
         }
 

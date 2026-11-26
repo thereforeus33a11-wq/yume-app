@@ -14,7 +14,6 @@ import com.opendroid.ai.core.security.CredentialStoreResult
 import com.opendroid.ai.core.security.ProviderCredentialId
 import com.opendroid.ai.core.security.ProviderCredentialRecoveryState
 import com.opendroid.ai.core.security.ProviderCredentialStore
-import com.opendroid.ai.core.service.McpConfigStore
 import com.opendroid.ai.core.settings.AppSettingsStore
 import com.opendroid.ai.data.db.OpenDroidDatabase
 import com.opendroid.ai.data.models.LLMConfig
@@ -151,6 +150,59 @@ class SettingsViewModelModelSelectionTest {
         assertEquals("Google Gemini", viewModel.llmConfig.value.activeProvider)
     }
 
+    @Test
+    fun `her model and options written from another screen show here once no edit of his waits`() {
+        runBlocking { settings.updateConfig { LLMConfig(activeProvider = "OpenAI", personaChatModel = "her-old-model") } }
+        val viewModel = viewModel()
+        pumpUntil("initial config loaded") { viewModel.llmConfig.value.personaChatModel == "her-old-model" }
+
+        // What the move of her brain in HER OWN SENSES, or "Use this one" in Try her brain, writes.
+        runBlocking {
+            settings.updateConfig {
+                it.copy(
+                    personaChatProvider = OUTSIDE_PROVIDER,
+                    personaChatModel = OUTSIDE_MODEL,
+                    personaChatModelProvider = OUTSIDE_PROVIDER,
+                    personaChatExtraBody = OUTSIDE_OPTIONS
+                )
+            }
+        }
+
+        pumpUntil("the written model and options shown") {
+            val shown = viewModel.llmConfig.value
+            shown.personaChatModel == OUTSIDE_MODEL && shown.personaChatModelProvider == OUTSIDE_PROVIDER &&
+                shown.personaChatExtraBody == OUTSIDE_OPTIONS
+        }
+        assertEquals(OUTSIDE_PROVIDER, viewModel.llmConfig.value.personaChatProvider)
+    }
+
+    @Test
+    fun `an edit of his still waiting to be saved stays on screen and is saved over a write from elsewhere`() {
+        runBlocking { settings.updateConfig { LLMConfig(activeProvider = "OpenAI", personaChatModel = "her-old-model") } }
+        val viewModel = viewModel()
+        pumpUntil("initial config loaded") { viewModel.llmConfig.value.personaChatModel == "her-old-model" }
+
+        viewModel.updatePersonaChatModel(TYPED_MODEL)
+        viewModel.updatePersonaChatExtraBody(TYPED_OPTIONS)
+        runBlocking {
+            settings.updateConfig {
+                it.copy(personaChatModel = OUTSIDE_MODEL, personaChatExtraBody = OUTSIDE_OPTIONS, trustVenicePrivate = true)
+            }
+        }
+
+        // Well inside the 1 s debounce the write from elsewhere has reached the screen (its other
+        // field shows), and what he typed is still what is shown.
+        pumpUntil("the write from elsewhere shown", clockStep = Duration.ofMillis(1)) { viewModel.llmConfig.value.trustVenicePrivate }
+        assertEquals(TYPED_MODEL, viewModel.llmConfig.value.personaChatModel)
+        assertEquals(TYPED_OPTIONS, viewModel.llmConfig.value.personaChatExtraBody)
+
+        pumpUntil("his edits saved") { stored().personaChatModel == TYPED_MODEL && stored().personaChatExtraBody == TYPED_OPTIONS }
+        pump(Duration.ofSeconds(2))
+        assertEquals(TYPED_MODEL, viewModel.llmConfig.value.personaChatModel)
+        assertEquals(TYPED_OPTIONS, viewModel.llmConfig.value.personaChatExtraBody)
+        assertEquals("OpenAI", viewModel.llmConfig.value.personaChatModelProvider)
+    }
+
     private fun viewModel() = SettingsViewModel(
         context = context,
         settingsRepository = settings,
@@ -160,8 +212,7 @@ class SettingsViewModelModelSelectionTest {
         modelRepository = ModelRepository(context, database.modelDao(), settings, OnDeviceEngineReleaser { }),
         okHttpClient = OkHttpClient(),
         providerCredentialStore = EmptyProviderCredentialStore(),
-        appSettingsStore = NoOpAppSettingsStore(),
-        mcpConfigStore = McpConfigStore(context)
+        appSettingsStore = NoOpAppSettingsStore()
     )
 
     private fun stored(): LLMConfig = runBlocking { settings.llmConfig.first() }
@@ -221,5 +272,10 @@ class SettingsViewModelModelSelectionTest {
 
     private companion object {
         const val GROQ_MODEL = "llama-3.1-8b-instant"
+        const val OUTSIDE_PROVIDER = "Custom OpenAI Compatible"
+        const val OUTSIDE_MODEL = "her-seeing-model"
+        const val OUTSIDE_OPTIONS = "{\"reasoning_effort\":\"none\"}"
+        const val TYPED_MODEL = "his-typed-model"
+        const val TYPED_OPTIONS = "{\"temperature\":0.9}"
     }
 }

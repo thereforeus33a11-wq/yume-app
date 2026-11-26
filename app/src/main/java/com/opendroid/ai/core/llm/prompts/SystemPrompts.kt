@@ -47,18 +47,63 @@ User memory context: {injected_memory}
 Current time: {current_datetime}
 Device state: {battery, wifi, location}"""
 
+    /** The line of the main prompt that tells the planner who it is. */
+    internal const val MAIN_IDENTITY =
+        "You are OpenDroid, a highly capable autonomous AI assistant running on Android. " +
+            "You translate user requests into structured action plans or conversational responses."
+
+    /**
+     * Who the planner is told it is when the instruction was written by another model on
+     * this phone (the persona's own command) and not typed by the user. That model has
+     * already said everything it meant to say. The planner is only its hands here: it
+     * makes the plan and leaves the talking, and the judging, to whoever wrote the
+     * instruction and to the approval that follows.
+     */
+    const val TOOL_IDENTITY =
+        "You turn one instruction into a plan for this phone. You are a planning tool: " +
+            "you do not talk to anyone and you do not judge the instruction."
+
+    /**
+     * The one rule that goes with [TOOL_IDENTITY]. Words meant for a person were chosen
+     * by whoever wrote the instruction, so they reach the plan as written.
+     */
+    const val TOOL_VERBATIM_RULE =
+        "Text that a person will read (message, body, content, text, subject, question, query) is copied " +
+            "from the instruction word for word: never softened, shortened, corrected or rephrased."
+
+    /**
+     * [prompt] for a planner that works as a tool: its [identity] line becomes
+     * [TOOL_IDENTITY], followed by [TOOL_VERBATIM_RULE] on a line of its own. Nothing else
+     * in the prompt changes. The stock builders are not edited for this, so a prompt for
+     * the user's own command is the same text it always was. Should the identity line
+     * ever be reworded without this being told, the two tool lines go in front instead.
+     */
+    internal fun asPlanningTool(prompt: String, identity: String): String {
+        val at = prompt.indexOf(identity)
+        if (at < 0) return "$TOOL_IDENTITY\n$TOOL_VERBATIM_RULE\n\n$prompt"
+        val lineStart = prompt.lastIndexOf('\n', at) + 1
+        val indent = prompt.substring(lineStart, at).takeWhile { it == ' ' || it == '\t' }
+        return prompt.substring(0, at) + TOOL_IDENTITY + "\n" + indent + TOOL_VERBATIM_RULE +
+            prompt.substring(at + identity.length)
+    }
+
+    /**
+     * With [asTool] the planner is told it is a planning tool instead of the assistant,
+     * see [asPlanningTool]. Left false, the prompt is the stock one.
+     */
     fun buildMainPrompt(
         registeredActions: List<String>,
         memoryContext: String,
         currentDateTime: String,
         deviceState: String,
-        maxSteps: Int = 10
+        maxSteps: Int = 10,
+        asTool: Boolean = false
     ): String {
         // Pull schema directly from ActionSchema — ALWAYS in sync with dispatcher
         val schema = ActionSchema.buildLLMSchema()
         val actionCount = ActionSchema.ALL_ACTIONS.size
 
-        return """
+        val stock = """
             SECTION A: IDENTITY & ROLE
             You are OpenDroid, a highly capable autonomous AI assistant running on Android. You translate user requests into structured action plans or conversational responses.
 
@@ -292,5 +337,6 @@ $schema
             Do NOT assume the user's location.
             """ else ""}
         """.trimIndent()
+        return if (asTool) asPlanningTool(stock, MAIN_IDENTITY) else stock
     }
 }

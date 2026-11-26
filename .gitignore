@@ -27,3 +27,13 @@ local.properties
 # Local AI assistant guidance — not tracked
 CLAUDE.md
 docs/superpowers/
+
+# Her own voice: third-party parts fetched by opendroid/tools/fetch_voice_native.sh,
+# and her voice files from opendroid/own_voice. None of them is part of the patch.
+/app/src/main/cpp/open_jtalk/
+/app/src/main/jniLibs/
+/app/src/main/java/com/k2fsa/
+/app/src/main/assets/own_voice/
+# Her bundled reference pictures: put in by opendroid/tools/prepare_assets.sh only where the
+# owner approved them (opendroid/her_refs/APPROVED). Never part of the patch.
+/app/src/main/assets/her_refs/

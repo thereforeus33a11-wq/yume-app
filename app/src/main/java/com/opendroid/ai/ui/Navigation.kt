@@ -1,7 +1,5 @@
 package com.opendroid.ai.ui
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -10,6 +8,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -50,12 +49,20 @@ object OpenDroidRoutes {
     const val HELP_CENTER = "help_center"
     const val LICENSE = "license"
     const val ABOUT = "about"
-    const val AUTO_REPLY_SETTINGS = "auto_reply_settings"
     const val NOTIFICATION_HISTORY = "notification_history"
     const val PERMISSIONS = "permissions"
     const val CRASH_LOG = "crash_log"
     const val ROUTINES = "routines"
-    const val SOCIAL = "social"
+    const val PERSONA_CARD = "persona_card"
+    const val PERSONA_PICTURES = "persona_pictures"
+    const val PICTURE_MODELS = "picture_models"
+    const val REFERENCE_SHEETS = "reference_sheets"
+    const val BRAIN_TRIAL = "brain_trial"
+    const val BRAIN_MEASURE = "brain_measure"
+    const val HER_PHONE = "her_phone"
+    const val HER_ACCESS = "her_access"
+    const val HER_SETUP = "her_setup"
+    const val HER_DAY = "her_day"
 }
 
 /**
@@ -76,9 +83,20 @@ fun NavHostController.navigateAfterOnboarding() {
     }
 }
 
+/**
+ * Goes back from the screen [route], and from nothing else. A plain popBackStack() pops
+ * whatever is on top: the back arrow tapped twice in quick succession pops the screen
+ * and then the dashboard under it, and what is left is an empty screen with no way
+ * back. Popped by name, the second tap finds the screen gone and does nothing. Every
+ * screen that is opened from the dashboard goes back this way.
+ */
+fun NavHostController.leave(route: String): Boolean = popBackStack(route, inclusive = true)
+
 @Composable
 fun OpenDroidNavigation(
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    /** Opened from the long-press of her quick-settings tile: the dashboard starts on Settings. */
+    startOnSettings: Boolean = false
 ) {
     NavHost(
         navController = navController,
@@ -156,9 +174,6 @@ fun OpenDroidNavigation(
                 onNavigateToAbout = {
                     navController.navigate(OpenDroidRoutes.ABOUT)
                 },
-                onNavigateToAutoReply = {
-                    navController.navigate(OpenDroidRoutes.AUTO_REPLY_SETTINGS)
-                },
                 onNavigateToNotificationHistory = {
                     navController.navigate(OpenDroidRoutes.NOTIFICATION_HISTORY)
                 },
@@ -170,7 +185,104 @@ fun OpenDroidNavigation(
                 },
                 onNavigateToRoutines = {
                     navController.navigate(OpenDroidRoutes.ROUTINES)
-                }
+                },
+                onNavigateToPersonaCard = {
+                    navController.navigate(OpenDroidRoutes.PERSONA_CARD)
+                },
+                onNavigateToPersonaPictures = {
+                    navController.navigate(OpenDroidRoutes.PERSONA_PICTURES)
+                },
+                onNavigateToPictureModels = {
+                    navController.navigate(OpenDroidRoutes.PICTURE_MODELS)
+                },
+                onNavigateToBrainTrial = {
+                    navController.navigate(OpenDroidRoutes.BRAIN_TRIAL)
+                },
+                onNavigateToHerPhone = {
+                    navController.navigate(OpenDroidRoutes.HER_PHONE)
+                },
+                onNavigateToReferenceSheets = {
+                    navController.navigate(OpenDroidRoutes.REFERENCE_SHEETS)
+                },
+                startOnSettings = startOnSettings
+            )
+        }
+
+        composable(OpenDroidRoutes.PERSONA_CARD) {
+            val personaViewModel = hiltViewModel<com.opendroid.ai.ui.viewmodel.PersonaViewModel>()
+            com.opendroid.ai.ui.screens.PersonaCardScreen(
+                viewModel = personaViewModel,
+                onNavigateBack = { navController.leave(OpenDroidRoutes.PERSONA_CARD) },
+                onOpenHerDay = { navController.navigate(OpenDroidRoutes.HER_DAY) }
+            )
+        }
+
+        composable(OpenDroidRoutes.HER_DAY) {
+            val herDayViewModel = hiltViewModel<com.opendroid.ai.ui.viewmodel.HerDayViewModel>()
+            com.opendroid.ai.ui.screens.HerDayScreen(
+                viewModel = herDayViewModel,
+                onNavigateBack = { navController.leave(OpenDroidRoutes.HER_DAY) }
+            )
+        }
+
+        composable(OpenDroidRoutes.PERSONA_PICTURES) {
+            val picturesViewModel = hiltViewModel<com.opendroid.ai.ui.viewmodel.PersonaPicturesViewModel>()
+            com.opendroid.ai.ui.screens.PersonaPicturesScreen(
+                viewModel = picturesViewModel,
+                onNavigateBack = { navController.leave(OpenDroidRoutes.PERSONA_PICTURES) }
+            )
+        }
+
+        composable(OpenDroidRoutes.PICTURE_MODELS) {
+            val pictureModelsViewModel = hiltViewModel<com.opendroid.ai.ui.viewmodel.PictureModelsViewModel>()
+            com.opendroid.ai.ui.screens.PictureModelsScreen(
+                viewModel = pictureModelsViewModel,
+                onNavigateBack = { navController.leave(OpenDroidRoutes.PICTURE_MODELS) }
+            )
+        }
+
+        composable(OpenDroidRoutes.REFERENCE_SHEETS) {
+            val referenceSheetsViewModel = hiltViewModel<com.opendroid.ai.ui.viewmodel.ReferenceSheetsViewModel>()
+            com.opendroid.ai.ui.screens.ReferenceSheetsScreen(
+                viewModel = referenceSheetsViewModel,
+                onNavigateBack = { navController.leave(OpenDroidRoutes.REFERENCE_SHEETS) }
+            )
+        }
+
+        composable(OpenDroidRoutes.BRAIN_TRIAL) {
+            val brainTrialViewModel = hiltViewModel<com.opendroid.ai.ui.viewmodel.BrainTrialViewModel>()
+            com.opendroid.ai.ui.screens.BrainTrialScreen(
+                viewModel = brainTrialViewModel,
+                onNavigateBack = { navController.leave(OpenDroidRoutes.BRAIN_TRIAL) },
+                onMeasure = { navController.navigate(OpenDroidRoutes.BRAIN_MEASURE) }
+            )
+        }
+
+        composable(OpenDroidRoutes.HER_PHONE) {
+            val herPhoneViewModel = hiltViewModel<com.opendroid.ai.ui.viewmodel.HerPhoneViewModel>()
+            com.opendroid.ai.ui.screens.HerPhoneScreen(
+                viewModel = herPhoneViewModel,
+                onNavigateBack = { navController.leave(OpenDroidRoutes.HER_PHONE) },
+                onAccess = { navController.navigate(OpenDroidRoutes.HER_ACCESS) },
+                onSetup = { navController.navigate(OpenDroidRoutes.HER_SETUP) }
+            )
+        }
+
+        composable(OpenDroidRoutes.HER_ACCESS) {
+            val herPhoneViewModel = hiltViewModel<com.opendroid.ai.ui.viewmodel.HerPhoneViewModel>()
+            com.opendroid.ai.ui.screens.HerAccessScreen(viewModel = herPhoneViewModel, onNavigateBack = { navController.leave(OpenDroidRoutes.HER_ACCESS) })
+        }
+
+        composable(OpenDroidRoutes.HER_SETUP) {
+            val herPhoneViewModel = hiltViewModel<com.opendroid.ai.ui.viewmodel.HerPhoneViewModel>()
+            com.opendroid.ai.ui.screens.HerSetupScreen(viewModel = herPhoneViewModel, onNavigateBack = { navController.leave(OpenDroidRoutes.HER_SETUP) })
+        }
+
+        composable(OpenDroidRoutes.BRAIN_MEASURE) {
+            val brainMeasureViewModel = hiltViewModel<com.opendroid.ai.ui.viewmodel.BrainMeasureViewModel>()
+            com.opendroid.ai.ui.screens.BrainMeasureScreen(
+                viewModel = brainMeasureViewModel,
+                onNavigateBack = { navController.leave(OpenDroidRoutes.BRAIN_MEASURE) }
             )
         }
 
@@ -179,7 +291,7 @@ fun OpenDroidNavigation(
             BenchmarkScreen(
                 viewModel = settingsViewModel,
                 onNavigateBack = {
-                    navController.popBackStack()
+                    navController.leave(OpenDroidRoutes.BENCHMARK)
                 }
             )
         }
@@ -187,7 +299,7 @@ fun OpenDroidNavigation(
         composable(OpenDroidRoutes.PRIVACY_POLICY) {
             PrivacyPolicyScreen(
                 onNavigateBack = {
-                    navController.popBackStack()
+                    navController.leave(OpenDroidRoutes.PRIVACY_POLICY)
                 }
             )
         }
@@ -195,7 +307,7 @@ fun OpenDroidNavigation(
         composable(OpenDroidRoutes.ABOUT) {
             AboutScreen(
                 onNavigateBack = {
-                    navController.popBackStack()
+                    navController.leave(OpenDroidRoutes.ABOUT)
                 }
             )
         }
@@ -203,7 +315,7 @@ fun OpenDroidNavigation(
         composable(OpenDroidRoutes.TERMS_OF_USE) {
             TermsOfUseScreen(
                 onNavigateBack = {
-                    navController.popBackStack()
+                    navController.leave(OpenDroidRoutes.TERMS_OF_USE)
                 }
             )
         }
@@ -211,7 +323,7 @@ fun OpenDroidNavigation(
         composable(OpenDroidRoutes.HELP_CENTER) {
             HelpCenterScreen(
                 onNavigateBack = {
-                    navController.popBackStack()
+                    navController.leave(OpenDroidRoutes.HELP_CENTER)
                 }
             )
         }
@@ -219,17 +331,7 @@ fun OpenDroidNavigation(
         composable(OpenDroidRoutes.LICENSE) {
             LicenseScreen(
                 onNavigateBack = {
-                    navController.popBackStack()
-                }
-            )
-        }
-
-        composable(OpenDroidRoutes.AUTO_REPLY_SETTINGS) {
-            val autoReplyViewModel = hiltViewModel<AutoReplyViewModel>()
-            AutoReplySettingsScreen(
-                viewModel = autoReplyViewModel,
-                onBack = {
-                    navController.popBackStack()
+                    navController.leave(OpenDroidRoutes.LICENSE)
                 }
             )
         }
@@ -240,7 +342,7 @@ fun OpenDroidNavigation(
                 notificationDao = historyViewModel.notificationDao,
                 onClearAll = historyViewModel::clearAll,
                 onBack = {
-                    navController.popBackStack()
+                    navController.leave(OpenDroidRoutes.NOTIFICATION_HISTORY)
                 }
             )
         }
@@ -248,7 +350,7 @@ fun OpenDroidNavigation(
         composable(OpenDroidRoutes.PERMISSIONS) {
             PermissionsScreen(
                 onNavigateBack = {
-                    navController.popBackStack()
+                    navController.leave(OpenDroidRoutes.PERMISSIONS)
                 }
             )
         }
@@ -257,7 +359,7 @@ fun OpenDroidNavigation(
             CrashLogScreen(
                 viewModel = hiltViewModel(),
                 onBack = {
-                    navController.popBackStack()
+                    navController.leave(OpenDroidRoutes.CRASH_LOG)
                 }
             )
         }
@@ -267,14 +369,9 @@ fun OpenDroidNavigation(
             com.opendroid.ai.ui.screens.RoutinesScreen(
                 viewModel = routineViewModel,
                 onBack = {
-                    navController.popBackStack()
+                    navController.leave(OpenDroidRoutes.ROUTINES)
                 }
             )
-        }
-
-        composable(OpenDroidRoutes.SOCIAL) {
-            val socialViewModel: SocialViewModel = hiltViewModel()
-            SocialScreen(viewModel = socialViewModel)
         }
     }
 }
@@ -289,6 +386,23 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object Settings : Screen("settings", "Settings", Icons.Default.Settings)
 }
 
+/** The tabs of the dashboard, in the order the bar shows them. */
+internal val DASHBOARD_TABS: List<Screen> = listOf(
+    Screen.Chat,
+    Screen.Plan,
+    Screen.Memory,
+    Screen.Social,
+    Screen.Macros,
+    Screen.History,
+    Screen.Settings
+)
+
+/** The tab with [route]; a route no tab has is the Chat tab, where the dashboard starts. */
+internal fun dashboardTab(route: String?): Screen = DASHBOARD_TABS.firstOrNull { it.route == route } ?: Screen.Chat
+
+/** Keeps the chosen tab by its route, which is all that can be saved of it. */
+internal val DashboardTabSaver: Saver<Screen, String> = Saver(save = { it.route }, restore = { dashboardTab(it) })
+
 @Composable
 fun MainDashboard(
     onNavigateToBenchmark: () -> Unit,
@@ -297,28 +411,31 @@ fun MainDashboard(
     onNavigateToHelpCenter: () -> Unit,
     onNavigateToLicense: () -> Unit,
     onNavigateToAbout: () -> Unit,
-    onNavigateToAutoReply: () -> Unit = {},
     onNavigateToNotificationHistory: () -> Unit = {},
     onNavigateToPermissions: () -> Unit = {},
     onNavigateToCrashLog: () -> Unit = {},
-    onNavigateToRoutines: () -> Unit = {}
+    onNavigateToRoutines: () -> Unit = {},
+    onNavigateToPersonaCard: () -> Unit = {},
+    onNavigateToPersonaPictures: () -> Unit = {},
+    onNavigateToPictureModels: () -> Unit = {},
+    onNavigateToBrainTrial: () -> Unit = {},
+    onNavigateToHerPhone: () -> Unit = {},
+    onNavigateToReferenceSheets: () -> Unit = {},
+    startOnSettings: Boolean = false
 ) {
     val context = LocalContext.current
 
-    // Start the service as soon as RECORD_AUDIO is granted, and keep checking on every
-    // resume - not just once on first composition - so a user who grants the microphone
-    // from Settings > Permissions (rather than at onboarding) gets the service started
-    // immediately on returning here, with no app restart required.
-    var recordAudioServiceStarted by remember { mutableStateOf(false) }
+    // The service is started, from the front, on every resume, whatever is granted: if it
+    // was not running (a refused start, the process gone) it runs again, and if the
+    // microphone or the camera was granted meanwhile (from Settings > Permissions, say) it
+    // takes that type now, with no app restart. A start of a running service changes
+    // nothing else (OpenDroidService.onStartCommand). A resume is not him opening her: it
+    // passes her gate, and starts nothing while she sleeps by his Stop (HisOpening, I17).
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                if (granted && !recordAudioServiceStarted) {
-                    recordAudioServiceStarted = true
-                    com.opendroid.ai.core.service.OpenDroidService.start(context)
-                }
+                com.opendroid.ai.core.service.OpenDroidService.start(context, fromForeground = true)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -327,7 +444,16 @@ fun MainDashboard(
         }
     }
 
-    var currentTab by remember { mutableStateOf<Screen>(Screen.Chat) }
+    // Saved, not only remembered: the dashboard leaves the composition while another
+    // screen is on top, and is made anew on a rotation. With plain remember, coming back
+    // from the character card or her pictures landed on the Chat tab every time.
+    var currentTab by rememberSaveable(stateSaver = DashboardTabSaver) { mutableStateOf<Screen>(Screen.Chat) }
+    // The long-press of her tile opens Settings, once: coming back from another screen keeps the tab he chose.
+    var startTabTaken by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(startOnSettings) {
+        if (startOnSettings && !startTabTaken) currentTab = Screen.Settings
+        startTabTaken = true
+    }
 
     val chatViewModel: ChatViewModel = hiltViewModel()
     val planViewModel: PlanViewModel = hiltViewModel()
@@ -337,15 +463,7 @@ fun MainDashboard(
     val historyViewModel: HistoryViewModel = hiltViewModel()
     val settingsViewModel: SettingsViewModel = hiltViewModel()
 
-    val tabs = listOf(
-        Screen.Chat,
-        Screen.Plan,
-        Screen.Memory,
-        Screen.Social,
-        Screen.Macros,
-        Screen.History,
-        Screen.Settings
-    )
+    val tabs = DASHBOARD_TABS
 
     Scaffold(
         bottomBar = {
@@ -434,11 +552,16 @@ fun MainDashboard(
                         onNavigateToHelpCenter = onNavigateToHelpCenter,
                         onNavigateToLicense = onNavigateToLicense,
                         onNavigateToAbout = onNavigateToAbout,
-                        onNavigateToAutoReply = onNavigateToAutoReply,
                         onNavigateToNotificationHistory = onNavigateToNotificationHistory,
                         onNavigateToPermissions = onNavigateToPermissions,
                         onNavigateToCrashLog = onNavigateToCrashLog,
-                        onNavigateToRoutines = onNavigateToRoutines
+                        onNavigateToRoutines = onNavigateToRoutines,
+                        onNavigateToPersonaCard = onNavigateToPersonaCard,
+                        onNavigateToPersonaPictures = onNavigateToPersonaPictures,
+                        onNavigateToPictureModels = onNavigateToPictureModels,
+                        onNavigateToBrainTrial = onNavigateToBrainTrial,
+                        onNavigateToHerPhone = onNavigateToHerPhone,
+                        onNavigateToReferenceSheets = onNavigateToReferenceSheets
                     )
                 }
             }

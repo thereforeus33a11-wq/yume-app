@@ -41,6 +41,9 @@ class OpenDroidApp : Application() {
     @Inject
     lateinit var liteRTProvider: dagger.Lazy<LiteRTLMProvider>
 
+    @Inject
+    lateinit var socialReminders: dagger.Lazy<com.opendroid.ai.social.core.worker.SocialReminderStartup>
+
     private val appScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     // The cached LiteRT engine keeps its whole model mapped; drop it when it is not needed.
@@ -62,6 +65,12 @@ class OpenDroidApp : Application() {
         // One-time startup cleanup: remove the invalid-action entries that
         // previous versions of the app stored in semantic memory
         appScope.launch {
+            // Crash records kept from before they held names and numbers only lose every word they had (I8).
+            try {
+                crashLogRepository.scrubWords()
+            } catch (e: Exception) {
+                Log.w(TAG, "Old crash records were not scrubbed: ${e.javaClass.simpleName}")
+            }
             try {
                 legacyPoisonedMemoryCleanup.cleanPoisonedMemories()
             } catch (e: Exception) {
@@ -72,6 +81,13 @@ class OpenDroidApp : Application() {
                 personalGrowthEngine.pruneDuplicateRoutineMemories()
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to collapse duplicate routine memories", e)
+            }
+            // A scheduled post is a reminder at its time: arm any that has none (posts
+            // scheduled before reminders existed). A no-op for a post that has one.
+            try {
+                socialReminders.get().armMissing()
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to arm social post reminders: ${e.javaClass.simpleName}")
             }
         }
 

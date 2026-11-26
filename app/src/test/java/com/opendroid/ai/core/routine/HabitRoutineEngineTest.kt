@@ -143,7 +143,8 @@ class HabitRoutineEngineTest {
 
         val nodes = nodesForRoutine("routine_weekday_morning")
         assertEquals(1, nodes.size)
-        assertTrue(nodes.single().summary.contains("User approved"))
+        assertTrue(nodes.single().summary.contains("User saved the routine"))
+        assertFalse(nodes.single().summary.contains("scheduled"))
         assertNotNull(nodes.single().properties["macroId"])
     }
 
@@ -274,7 +275,9 @@ class HabitRoutineEngineTest {
         val approvedMacro = engine.approveRoutine("routine_weekday_morning")
         assertNotNull("Macro must be created on approval", approvedMacro)
         assertEquals("Morning Routine", approvedMacro!!.name)
-        assertEquals("cron:0 9 * * 1-5", approvedMacro.trigger)
+        // Saved to run on request: nothing in the app runs a macro on a timer.
+        assertEquals("manual", approvedMacro.trigger)
+        assertEquals("manual", macroDao.getMacroById(approvedMacro.id)!!.trigger)
 
         val updatedEntity = habitDao.getRoutineById("routine_weekday_morning")
         assertEquals(RoutineStatus.APPROVED.name, updatedEntity!!.status)
@@ -346,9 +349,12 @@ class HabitRoutineEngineTest {
         )
 
         val briefing = engine.generateMorningBriefing("full")
-        assertTrue(briefing.contains("briefing", ignoreCase = true))
         assertTrue(briefing.contains("Slack", ignoreCase = true))
         assertTrue(briefing.contains("Design Sync", ignoreCase = true))
+        // The calendar cannot be read here, and the briefing says so; it says nothing it did not read.
+        assertTrue(briefing.contains("Calendar: I can't read your calendar."))
+        assertFalse(briefing.contains("Check calendar for today's"))
+        assertFalse(briefing.contains("productive day"))
     }
 }
 
@@ -463,25 +469,17 @@ class FakeNotificationDao : NotificationDao {
 
     override fun getNotificationHistoryFlow(
         category: String?,
-        autoRepliedOnly: Boolean,
         limit: Int
     ): Flow<List<NotificationEntity>> = MutableStateFlow(notifications.toList())
 
     override fun getNotificationHistoryStatsFlow(): Flow<NotificationHistoryStats> =
-        MutableStateFlow(NotificationHistoryStats(0, 0, 0))
+        MutableStateFlow(NotificationHistoryStats(0, 0))
 
     override suspend fun getRecentNotifications(limit: Int): List<NotificationEntity> =
         notifications.takeLast(limit).reversed()
 
     override suspend fun getNotificationsByApp(packageName: String, limit: Int): List<NotificationEntity> =
         notifications.filter { it.packageName == packageName }.takeLast(limit).reversed()
-
-    override suspend fun getNotificationsForContactInApp(
-        packageName: String,
-        contactName: String,
-        limit: Int
-    ): List<NotificationEntity> =
-        notifications.filter { it.packageName == packageName && it.contactName == contactName }.takeLast(limit).reversed()
 
     override suspend fun getNotificationsSince(since: Long, limit: Int): List<NotificationEntity> =
         notifications.filter { it.timestamp > since }.takeLast(limit).reversed()
@@ -494,23 +492,11 @@ class FakeNotificationDao : NotificationDao {
         if (idx >= 0) notifications[idx] = notifications[idx].copy(isRead = true)
     }
 
-    override suspend fun markAsAutoReplied(id: Long, replyText: String) {
-        val idx = notifications.indexOfFirst { it.id == id }
-        if (idx >= 0) notifications[idx] = notifications[idx].copy(isAutoReplied = true, autoReplyText = replyText)
-    }
-
-    override suspend fun getAutoReplyCountForContact(packageName: String, contactName: String, since: Long): Int =
-        notifications.count {
-            it.packageName == packageName && it.contactName == contactName && it.isAutoReplied && it.timestamp > since
-        }
-
     override suspend fun getNotificationCountByApp(since: Long): List<AppNotificationCount> = emptyList()
 
     override suspend fun getMostActiveContacts(since: Long, limit: Int): List<ContactNotificationCount> = emptyList()
 
     override suspend fun getTotalCount(): Int = notifications.size
-
-    override suspend fun getAutoRepliedCount(): Int = notifications.count { it.isAutoReplied }
 
     override suspend fun deleteNotification(notification: NotificationEntity) {
         notifications.remove(notification)

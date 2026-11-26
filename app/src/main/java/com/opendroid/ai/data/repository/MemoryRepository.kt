@@ -38,8 +38,21 @@ class MemoryRepository @Inject constructor(
         }
     }
 
+    /**
+     * The rows a screen may list: everything but the persona's notebook and what the app
+     * keeps beside it under the same prefix. Her notebook is hers. It is not put in front
+     * of the owner row by row; what he can do with it he does on the card screen.
+     */
+    val listedMemories: Flow<List<Memory>> = allMemories.map { rows -> rows.filterNot { isPersonaRow(it.key) } }
+
+    /**
+     * Rows of one type, for the assistant's own readers (recall, notes, facts, social).
+     * The persona's notebook is left out here, at the source, so that no reader can hand
+     * it to the planner, to an action result or to text meant for another person. It is
+     * read only through [getMemoriesByKeyPrefix].
+     */
     suspend fun getMemoriesByType(type: MemoryType): List<Memory> {
-        return memoryDao.getMemoriesByType(type.name).map { entity ->
+        return memoryDao.getMemoriesByType(type.name).filterNot { isPersonaRow(it.key) }.map { entity ->
             Memory(
                 key = entity.key,
                 value = entity.value,
@@ -50,7 +63,7 @@ class MemoryRepository @Inject constructor(
     }
 
     suspend fun getValidMemoriesByType(type: MemoryType): List<Memory> {
-        return memoryDao.getValidMemoriesByType(type.name).map { entity ->
+        return memoryDao.getValidMemoriesByType(type.name).filterNot { isPersonaRow(it.key) }.map { entity ->
             Memory(
                 key = entity.key,
                 value = entity.value,
@@ -59,6 +72,9 @@ class MemoryRepository @Inject constructor(
             )
         }
     }
+
+    private fun isPersonaRow(key: String): Boolean =
+        key.startsWith(com.opendroid.ai.core.persona.PersonaNotes.KEY_PREFIX)
 
     suspend fun saveMemory(memory: Memory) {
         memoryDao.insertOrUpdateMemory(
@@ -85,6 +101,10 @@ class MemoryRepository @Inject constructor(
         memoryDao.deleteMemory(key)
     }
 
+    /**
+     * Wipes one category of the assistant's memory. The persona's notebook is stored in
+     * the same table and is left where it is (see [MemoryDao.clearMemoryByType]).
+     */
     suspend fun clearMemoryByType(type: MemoryType) {
         memoryDao.clearMemoryByType(type.name)
     }
@@ -133,11 +153,7 @@ class MemoryRepository @Inject constructor(
         )
     }
 
-    // Macro operations
-    val allMacros: Flow<List<Macro>> = macroDao.getAllMacrosFlow().map { entities ->
-        entities.map { entity -> mapEntityToMacro(entity) }
-    }
-
+    // Macro operations. The Macros tab lists and deletes them (MacroViewModel).
     suspend fun getMacroByName(name: String): Macro? {
         val entity = macroDao.getMacroByName(name) ?: return null
         return mapEntityToMacro(entity)
@@ -155,10 +171,6 @@ class MemoryRepository @Inject constructor(
                 isEnabled = macro.isEnabled
             )
         )
-    }
-
-    suspend fun deleteMacro(id: String) {
-        macroDao.deleteMacro(id)
     }
 
     suspend fun clearAllMacros() {

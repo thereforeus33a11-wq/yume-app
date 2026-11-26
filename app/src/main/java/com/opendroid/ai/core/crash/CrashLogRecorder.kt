@@ -41,11 +41,15 @@ class CrashLogRecorder(
         }
     }
 
+    /**
+     * The record: class names, frames and line numbers, the thread's plain name. Never the
+     * exception's message, which can hold anything a provider echoed or anything of hers or his (I8).
+     */
     fun buildRecord(thread: Thread, throwable: Throwable): CrashLogRecord = CrashLogRecord(
         timestamp = clock(),
         exceptionClass = CrashReportFormatter.exceptionClassOf(throwable),
-        message = CrashReportFormatter.messageOf(throwable),
-        threadName = thread.name,
+        message = null,
+        threadName = CrashReportFormatter.threadNameOf(thread.name),
         stackTrace = CrashReportFormatter.stackTraceOf(throwable),
         device = metadata
     )

@@ -113,7 +113,10 @@ class RoutineActionsTest {
 
         assertTrue(result.success)
         assertNotNull(result.data)
-        assertTrue(result.data!!.contains("briefing", ignoreCase = true))
+        // What the phone read and nothing else: the calendar part says it could not be read here.
+        assertTrue(result.data!!.contains("Calendar: I can't read your calendar."))
+        assertTrue(result.data!!.contains("Notifications"))
+        assertFalse(result.data!!.contains("Good morning"))
     }
 
     @Test
@@ -139,7 +142,7 @@ class RoutineActionsTest {
         val result = approveAction.execute(mapOf("routineId" to "routine_to_approve"), context)
 
         assertTrue(result.success)
-        assertTrue(result.data!!.contains("approved and automated"))
+        assertEquals("Routine 'Morning Workflow' is saved. It runs when you ask: say \"run Morning Workflow\".", result.data)
 
         val updated = habitDao.getRoutineById("routine_to_approve")
         assertEquals("APPROVED", updated!!.status)

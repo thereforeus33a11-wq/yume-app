@@ -30,7 +30,7 @@ OpenDroid is structured according to **Clean Architecture** principles. The code
                   ┌─────────────────────────┐
                   │       Data Layer        │
                   │  (Room DB v8, DataStore,│
-                  │   Retrofit, OkHttp)     │
+                  │   OkHttp, Gson)         │
                   └─────────────────────────┘
 ```
 
@@ -168,5 +168,5 @@ Standardized dynamic endpoints:
 * **Target SDK:** `36` (Android 16) | **Min SDK:** `26` (Android 8.0)
 * **Gradle:** `9.7.0` | **AGP:** `9.3.1` | **Kotlin:** `2.4.0` | **Compose BOM:** `2026.06.01`
 * **Room:** `2.8.4` (KSP compiler, explicit migrations 1 through 8)
-* **Hilt:** `2.60.1` | **WorkManager:** `2.11.2` | **OkHttp:** `5.4.0` | **Retrofit:** `3.0.0`
+* **Hilt:** `2.60.1` | **WorkManager:** `2.11.2` | **OkHttp:** `5.4.0` | **Gson:** `2.13.2`
 * **LiteRT-LM:** `0.14.0` | **GenAI Prompt API:** `1.0.0-beta2`

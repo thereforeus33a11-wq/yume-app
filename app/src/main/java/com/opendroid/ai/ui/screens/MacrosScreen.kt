@@ -42,7 +42,6 @@ fun MacrosScreen(
     
     var isAddingMacro by remember { mutableStateOf(false) }
     var newMacroName by remember { mutableStateOf("") }
-    var newMacroTrigger by remember { mutableStateOf("") }
     
     // Steps for the macro currently being built
     val macroSteps = remember { mutableStateListOf<PlanStep>() }
@@ -157,20 +156,6 @@ fun MacrosScreen(
                                 value = newMacroName,
                                 onValueChange = { newMacroName = it },
                                 label = { Text("Macro Name", fontSize = 12.sp) },
-                                singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = AccentCyan,
-                                    unfocusedBorderColor = BorderColor,
-                                    focusedTextColor = TextPrimary,
-                                    unfocusedTextColor = TextPrimary
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedTextField(
-                                value = newMacroTrigger,
-                                onValueChange = { newMacroTrigger = it },
-                                label = { Text("Voice TriggerPhrase", fontSize = 12.sp) },
                                 singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = AccentCyan,
@@ -320,17 +305,17 @@ fun MacrosScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Button(
                                     onClick = {
-                                        if (newMacroName.isNotBlank() && newMacroTrigger.isNotBlank() && macroSteps.isNotEmpty()) {
+                                        // A macro runs when he asks for it by name: nothing listens for a phrase or a time.
+                                        if (newMacroName.isNotBlank() && macroSteps.isNotEmpty()) {
                                             viewModel.saveMacro(
                                                 Macro(
                                                     id = UUID.randomUUID().toString(),
                                                     name = newMacroName,
-                                                    trigger = newMacroTrigger,
+                                                    trigger = "manual",
                                                     steps = macroSteps.toList()
                                                 )
                                             )
                                             newMacroName = ""
-                                            newMacroTrigger = ""
                                             macroSteps.clear()
                                             isAddingMacro = false
                                         }
@@ -402,13 +387,6 @@ fun MacroCard(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Trigger: \"${macro.trigger}\"",
-                        fontSize = 12.sp,
-                        color = TextPrimary,
-                        fontFamily = FontFamily.Monospace
                     )
                 }
                 Switch(

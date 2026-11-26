@@ -48,4 +48,4 @@ version **1.0.7** (`versionCode 8`).
 
 ### v1.0.3 (August 5, 2026)
 - **Direct Keystore Credential Storage**: Android Keystore AES-256-GCM authenticated envelopes for API keys and profile data.
-- **Build & Toolchain**: Target SDK 36, Gradle 9.7.0, AGP 9.3.1, Retrofit 3.0.0, OkHttp 5.4.0 BOM.
+- **Build & Toolchain**: Target SDK 36, Gradle 9.7.0, AGP 9.3.1, OkHttp 5.4.0 BOM, Gson 2.13.2.

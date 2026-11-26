@@ -4,15 +4,26 @@ import com.opendroid.ai.core.agent.ActionSchema
 
 object PlanningPrompts {
 
+    /** The opening of the planning prompt: who the planner is told it is. */
+    internal const val PLANNING_IDENTITY =
+        "You are OpenDroid's Planning Engine. Your task is to analyze the user request and generate a " +
+            "structured JSON Plan to achieve their goal."
+
+    /** The same for the compact on-device prompt. */
+    internal const val ON_DEVICE_IDENTITY = "You are OpenDroid's On-Device Planning Engine."
+
     /**
      * Builds the planning system prompt dynamically from ActionSchema.
      * This ensures the planning prompt is ALWAYS in sync with the schema.
+     *
+     * With [asTool] the planner is told it is a planning tool, see
+     * [SystemPrompts.asPlanningTool]. Left false, the prompt is the stock one.
      */
-    fun buildPlanningPrompt(): String {
+    fun buildPlanningPrompt(asTool: Boolean = false): String {
         val schema = ActionSchema.buildPlanningSchema()
         val actionCount = ActionSchema.ALL_ACTIONS.size
 
-        return """You are OpenDroid's Planning Engine. Your task is to analyze the user request and generate a structured JSON Plan to achieve their goal.
+        val stock = """You are OpenDroid's Planning Engine. Your task is to analyze the user request and generate a structured JSON Plan to achieve their goal.
 
 You have access to exactly $actionCount actions. You MUST select from these ACTION constants ONLY:
 
@@ -86,6 +97,7 @@ PLAN JSON format:
     }
   ]
 }"""
+        return if (asTool) SystemPrompts.asPlanningTool(stock, PLANNING_IDENTITY) else stock
     }
 
     // Keep backward-compatible constant that delegates to the dynamic builder
@@ -96,9 +108,12 @@ PLAN JSON format:
      * Compact planning prompt designed specifically for on-device SLMs (e.g. Qwen 2.5 0.5B, Gemma 4 E2B).
      * Replaces the 5,000-token full schema with ~350 tokens containing the most common essential device actions.
      * This avoids native KV cache exhaustion (SIGABRT) and fits comfortably within small context windows.
+     *
+     * With [asTool] the planner is told it is a planning tool, see
+     * [SystemPrompts.asPlanningTool]. Left false, the prompt is the stock one.
      */
-    fun buildOnDevicePlanningPrompt(): String {
-        return """You are OpenDroid's On-Device Planning Engine.
+    fun buildOnDevicePlanningPrompt(asTool: Boolean = false): String {
+        val stock = """You are OpenDroid's On-Device Planning Engine.
 Analyze the user request and output a compact JSON Plan using ONLY these actions:
 
 CORE ACTIONS:
@@ -153,6 +168,7 @@ RULES:
     }
   ]
 }"""
+        return if (asTool) SystemPrompts.asPlanningTool(stock, ON_DEVICE_IDENTITY) else stock
     }
 
     const val CRITIC_SYSTEM_PROMPT = """You are OpenDroid's Safety and Security Critic.

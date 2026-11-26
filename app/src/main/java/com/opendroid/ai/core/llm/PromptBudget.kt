@@ -80,6 +80,14 @@ object PromptBudget {
         }
     }
 
+    /**
+     * Whether [systemPrompt] goes into a [contextWindow]-token context whole, by the same
+     * share of the window [trimSystemPrompt] cuts to. A caller that may not cut the prompt
+     * (the persona's card and notes) asks this first and does not run when it says no.
+     */
+    fun systemPromptFits(systemPrompt: String, contextWindow: Int): Boolean =
+        takeFirstTokens(systemPrompt, contextWindow * 2 / 3).length == systemPrompt.length
+
     /** The longest end of [text] that [estimateTokens] puts within [maxTokens]. */
     private fun takeLastTokens(text: String, maxTokens: Int): String {
         var units = 0

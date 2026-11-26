@@ -26,6 +26,25 @@ class TargetAppGuardTest {
     }
 
     @Test
+    fun `this app's own window in front is recognised, and nothing else is`() {
+        val own = "com.opendroid.aiagent.yume"
+        assertTrue(isOwnWindowInFront(own, own))
+        assertTrue(isOwnWindowInFront(StringBuilder(own), own))
+        assertFalse(isOwnWindowInFront("com.whatsapp", own))
+        assertFalse(isOwnWindowInFront("com.opendroid.aiagent", own))
+        assertFalse(isOwnWindowInFront("$own.other", own))
+        assertFalse("no window in front is not this app's window", isOwnWindowInFront(null, own))
+    }
+
+    @Test
+    fun `the refusal says what happened and reaches the user as written`() {
+        assertTrue(OWN_SCREEN_NOT_READ.startsWith("Not read"))
+        assertTrue(OWN_SCREEN_NOT_READ.contains("own screen"))
+        // A failed step's text is only shown as written when the agent loop takes it for guidance.
+        assertTrue(com.opendroid.ai.core.agent.isUserFacingStepError(OWN_SCREEN_NOT_READ))
+    }
+
+    @Test
     fun `the system chooser is not a target, so the fallback answers instead`() {
         assertEquals("com.sms.default", resolveTargetPackage("android", "com.sms.default"))
         assertEquals("com.sms.resolved", resolveTargetPackage("com.sms.resolved", "com.sms.default"))

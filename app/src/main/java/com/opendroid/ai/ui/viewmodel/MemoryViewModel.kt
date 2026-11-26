@@ -5,13 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.opendroid.ai.core.agent.PlanManager
 import com.opendroid.ai.core.memory.MemoryManager
 import com.opendroid.ai.data.models.ChatMessage
-import com.opendroid.ai.data.models.Macro
 import com.opendroid.ai.data.models.Memory
 import com.opendroid.ai.data.models.MemoryType
 import com.opendroid.ai.data.models.Plan
 import com.opendroid.ai.data.repository.ConversationRepository
 import com.opendroid.ai.data.repository.MemoryRepository
-import com.opendroid.ai.core.memory.graph.KnowledgeCategory
 import com.opendroid.ai.core.memory.graph.KnowledgeNode
 import com.opendroid.ai.core.memory.graph.MemoryTier
 import com.opendroid.ai.core.memory.graph.PersonalKnowledgeGraph
@@ -40,7 +38,8 @@ class MemoryViewModel @Inject constructor(
             initialValue = PersonalKnowledgeGraph()
         )
 
-    val memoriesList: StateFlow<List<Memory>> = memoryRepository.allMemories
+    // Her notebook is not among the rows this screen lists.
+    val memoriesList: StateFlow<List<Memory>> = memoryRepository.listedMemories
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -56,13 +55,6 @@ class MemoryViewModel @Inject constructor(
             initialValue = emptyList()
         )
 
-    val macrosList: StateFlow<List<Macro>> = memoryRepository.allMacros
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
     fun storeFact(key: String, value: String, type: MemoryType = MemoryType.SEMANTIC) {
         viewModelScope.launch {
             memoryRepository.saveMemory(
@@ -72,20 +64,6 @@ class MemoryViewModel @Inject constructor(
                     type = type,
                     timestamp = System.currentTimeMillis()
                 )
-            )
-        }
-    }
-
-    fun recordExplicitKnowledge(
-        label: String,
-        summary: String,
-        category: KnowledgeCategory = KnowledgeCategory.NOTE_FACT
-    ) {
-        viewModelScope.launch {
-            personalGrowthEngine.recordExplicitMemory(
-                label = label,
-                summary = summary,
-                category = category
             )
         }
     }
@@ -121,12 +99,6 @@ class MemoryViewModel @Inject constructor(
     fun deleteMemory(key: String) {
         viewModelScope.launch {
             memoryRepository.deleteMemory(key)
-        }
-    }
-
-    fun deleteMacro(id: String) {
-        viewModelScope.launch {
-            memoryRepository.deleteMacro(id)
         }
     }
 

@@ -2,6 +2,8 @@ package com.opendroid.ai.core.memory
 
 import com.opendroid.ai.data.models.ChatMessage
 import com.opendroid.ai.data.repository.ConversationRepository
+import com.opendroid.ai.data.repository.LeavingMessages
+import com.opendroid.ai.data.repository.SessionMessage
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -21,6 +23,34 @@ class EpisodicMemory @Inject constructor(
      */
     suspend fun storeMessage(message: ChatMessage, sessionId: String) {
         conversationRepository.insertMessage(sessionId, message)
+    }
+
+    /**
+     * What was written in any chat after [sinceMillis], oldest first and each row with
+     * its chat, [limit] rows at most. Unlike [searchLogs] this is read across chats on
+     * purpose: it is for a reader that goes by time and must not miss what was said in a
+     * chat the owner has since left.
+     */
+    suspend fun rowsSince(sinceMillis: Long, limit: Int): List<SessionMessage> =
+        conversationRepository.getMessagesSince(sinceMillis, limit)
+
+    /**
+     * Whether any chat, the ones the owner has since left included, holds a row that is
+     * not his and carries [badge] (or that badge with more after a space). Only yes or no.
+     */
+    suspend fun anyRowUnder(badge: String): Boolean = conversationRepository.hasMessageUnderBadge(badge)
+
+    /** The last [limit] rows of the chat [sessionId] that are no newer than [untilMillis], oldest first. */
+    suspend fun rowsUntil(sessionId: String, untilMillis: Long, limit: Int): List<ChatMessage> =
+        conversationRepository.getMessagesUntil(sessionId, untilMillis, limit)
+
+    /**
+     * Has [keep] called before the rows of a chat, of every chat, or the ones behind a
+     * message that is edited and sent again, are deleted for good, with a way to read
+     * the rows that are going. One listener at a time.
+     */
+    fun beforeRowsGo(keep: suspend (LeavingMessages) -> Unit) {
+        conversationRepository.beforeMessagesGo = keep
     }
 
     /**

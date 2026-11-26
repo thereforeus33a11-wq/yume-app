@@ -24,7 +24,8 @@ class FinanceActions @Inject constructor() {
         override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
             val to = params["to"]?.trim() ?: return ActionResult(false, null, "to UPI ID parameter is missing")
             val amount = params["amount"]?.trim() ?: return ActionResult(false, null, "amount parameter is missing")
-            val note = params["note"] ?: "Sent via OpenDroid"
+            // The payee reads the note: it is his words or none, never the app's.
+            val note = params["note"].orEmpty()
             val selectedApp = paymentApp(params["app"] ?: "gpay")
 
             if (!VPA_PATTERN.matches(to)) {
@@ -48,7 +49,7 @@ class FinanceActions @Inject constructor() {
                     .authority("pay")
                     .appendQueryParameter("pa", to)
                     .appendQueryParameter("pn", "Recipient")
-                    .appendQueryParameter("tn", note)
+                    .apply { if (note.isNotBlank()) appendQueryParameter("tn", note) }
                     .appendQueryParameter("am", amount)
                     .appendQueryParameter("cu", "INR")
                     .build()
@@ -62,7 +63,7 @@ class FinanceActions @Inject constructor() {
                     context.startActivity(intent)
                     // Started from a non-Activity context, so the UPI response can't be read.
                     ActionResult.UserActionRequired(
-                        "I opened ${selectedApp.displayName} with ₹$amount to $to. $PAYMENT_HAND_OFF"
+                        "Opened ${selectedApp.displayName} with ₹$amount to $to. $PAYMENT_HAND_OFF"
                     )
                 } else {
                     // Try without setting package to allow chooser
@@ -71,7 +72,7 @@ class FinanceActions @Inject constructor() {
                     }
                     context.startActivity(chooserIntent)
                     ActionResult.UserActionRequired(
-                        "${selectedApp.displayName} isn't installed, so I opened your default payment app " +
+                        "${selectedApp.displayName} isn't installed, so your default payment app was opened " +
                             "with ₹$amount to $to. $PAYMENT_HAND_OFF"
                     )
                 }
@@ -94,7 +95,7 @@ class FinanceActions @Inject constructor() {
                 if (intent != null) {
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(intent)
-                    ActionResult(true, "I opened ${selectedApp.displayName} — you'll need to check your balance there with your PIN.", null, true)
+                    ActionResult(true, "Opened ${selectedApp.displayName}: check your balance there with your PIN.", null, true)
                 } else {
                     ActionResult(false, null, "${selectedApp.displayName} isn't installed. Check your balance in your banking app.")
                 }
@@ -156,7 +157,7 @@ class FinanceActions @Inject constructor() {
     }
 }
 
-private const val PAYMENT_HAND_OFF = "Confirm and enter your UPI PIN there; I can't see whether it went through."
+private const val PAYMENT_HAND_OFF = "Confirm and enter your UPI PIN there; the phone cannot see whether it went through."
 
 // [0-9], not \d: \d also matches non-ASCII digits on Android, and payment apps can't read those.
 private val VPA_PATTERN = Regex("""[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}""")

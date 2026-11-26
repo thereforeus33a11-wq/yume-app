@@ -31,21 +31,24 @@
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- Her outings run with the screen off: he can exempt the app from battery optimisation (Settings, Permissions). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Her doing: line on the lock screen as a Live Update, where One UI shows one (OS2, ALIVE 4.2). -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" tools:ignore="ScopedStorage"/>
     <uses-permission android:name="android.permission.BIND_ACCESSIBILITY_SERVICE" tools:ignore="ProtectedPermissions"/>
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission"/>
-    <!-- Shizuku multi-user binder delivery (see Shizuku-API provider docs). -->
-    <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
 
     <!--
         Hardware is optional so Play keeps shipping to ChromeOS, telephony-less
@@ -55,10 +58,18 @@
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
-    <!-- Alarm Permissions -->
+    <!-- The clock app's alarms, set through AlarmClock intents. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <!-- Her clock (core/service/HerClock): one exact alarm, for her next beat of her own time
+         while the phone dozes. USE_EXACT_ALARM is granted at install from Android 13 and cannot
+         be taken away; Android 12 asks for SCHEDULE_EXACT_ALARM instead. WorkManager stays the
+         backstop. This app is his own and not on the Play Store, whose policy keeps
+         USE_EXACT_ALARM for alarm and calendar apps. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <!-- Granted only by him, from his computer (Her setup, OS_PLAN §1.2 L4): with it she puts her accessibility
+         service back after an update dropped it, and at no other time (I20). -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions"/>
 
     <application
         android:name=".OpenDroidApp"
@@ -88,24 +99,91 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- A long-press on her quick-settings tile opens the app on Settings. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
+            <!-- The phone's assist gesture opens her app, where her seat (below) is not the one Android uses. -->
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
-        <provider
-            android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="${applicationId}.shizuku"
-            android:enabled="true"
-            android:exported="true"
-            android:multiprocess="false"
-            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+        <!-- Her seat as the digital assistant (OS2): Settings > Apps > Default apps > Digital assistant app lists Yume.
+             Android keeps it bound while he has chosen her; it checks his Stop first and starts nothing while she sleeps (I17). -->
+        <service
+            android:name=".core.assistant.HerAssistantService"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_VOICE_INTERACTION"
+            android:exported="true">
+            <meta-data
+                android:name="android.voice_interaction"
+                android:resource="@xml/her_assistant" />
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+        </service>
+
+        <!-- Her session when he presses and holds the side button: her app and her ears, nothing said or shown for her. -->
+        <service
+            android:name=".core.assistant.HerSessionService"
+            android:permission="android.permission.BIND_VOICE_INTERACTION"
+            android:exported="true" />
+
+        <!-- The recogniser an assistant must bring: Android's on-device recogniser, relayed to the app that asked, never to her. -->
+        <service
+            android:name=".core.assistant.HerRecognitionService"
+            android:label="@string/app_name"
+            android:permission="android.permission.RECORD_AUDIO"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.speech"
+                android:resource="@xml/her_recognition" />
+        </service>
+
+        <!-- "Eyes and ears" on the service's notification: the app in front for a moment, so the
+             service holds the camera and the microphone again after a start from the background. -->
+        <!-- His side button held behind his lock screen: Android's own unlock first, and only it opens her app. -->
+        <activity
+            android:name=".core.assistant.HisUnlockActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
+            android:name=".ui.EyesAndEarsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- Foreground Service for Wake-word and Speech processing -->
         <service
             android:name=".core.service.OpenDroidService"
-            android:foregroundServiceType="microphone|specialUse"
+            android:foregroundServiceType="microphone|camera|specialUse"
             android:exported="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Voice assistant agent loop; runs without microphone until the user grants RECORD_AUDIO" />
+        </service>
+
+        <!-- Her quick-settings tile: a tap stops the outing she is on, a long-press opens Settings. -->
+        <service
+            android:name=".ui.tile.YumeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_yume_tile"
+            android:label="@string/yume_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
         </service>
 
         <!-- Accessibility Service for System Automation -->
@@ -121,16 +199,27 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
-        <!-- Boot Completed Receiver to Auto Start on Device Boot -->
+        <!-- Starts the service after a boot and after an update of the app -->
         <receiver
             android:name=".core.service.BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 
-        <!-- Notification Listener Service for Reading & Auto-Reply -->
+        <!-- Her clock's ring, and a change of the phone's time or time zone: only the system and this app reach it -->
+        <receiver
+            android:name=".core.service.HerClockReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Notification Listener Service: reads what comes in (nothing replies; auto-reply is off) -->
         <service
             android:name=".core.service.OpenDroidNotificationListener"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"

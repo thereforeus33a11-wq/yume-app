@@ -114,7 +114,6 @@ class AnnotationProcessorOutputTest {
     @Test
     fun `Hilt generates view model bindings`() {
         val viewModels = listOf(
-            "AutoReplyViewModel",
             "ChatViewModel",
             "CrashLogViewModel",
             "HistoryViewModel",

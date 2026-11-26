@@ -5,6 +5,7 @@ import com.opendroid.ai.core.llm.*
 import com.opendroid.ai.data.models.ChatMessage
 import com.opendroid.ai.data.models.selectedModelFor
 import com.opendroid.ai.data.repository.SettingsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -41,6 +42,9 @@ class HybridOnDeviceProvider @Inject constructor(
     override val availableModels: List<String> =
         OnDeviceModelRegistry.allModels.map { it.id }
 
+    /** Both backends hand text on as it is generated. */
+    override val streamsLive: Boolean = true
+
     /**
      * Determines which backend should handle the given model ID.
      */
@@ -74,6 +78,13 @@ class HybridOnDeviceProvider @Inject constructor(
         val primary = delegateFor(backend)
         val fallback = fallbackFor(backend)
 
+        // Her replies come from the model that was chosen for them, or not at all: the
+        // other backend runs another model, and nobody would be told it had answered.
+        if (request.persona) {
+            if (!primary.isAvailable()) throw IllegalStateException("${primary.name} is not available for this model.")
+            return primary.complete(request)
+        }
+
         return try {
             if (primary.isAvailable()) {
                 Log.d(TAG, "Using primary backend: ${primary.name}")
@@ -89,6 +100,8 @@ class HybridOnDeviceProvider @Inject constructor(
                     )
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // If primary threw (not just unavailable), try fallback
             if (primary.isAvailable()) {
@@ -97,6 +110,8 @@ class HybridOnDeviceProvider @Inject constructor(
                     if (fallback.isAvailable()) {
                         return fallback.complete(request)
                     }
+                } catch (fallbackEx: CancellationException) {
+                    throw fallbackEx
                 } catch (fallbackEx: Exception) {
                     Log.e(TAG, "Fallback also failed: ${fallbackEx.message}")
                 }
@@ -105,6 +120,9 @@ class HybridOnDeviceProvider @Inject constructor(
         }
     }
 
+    // Nothing but the model's own text goes into this stream. A failure is thrown, so
+    // that it becomes an error card, and a change of backend is logged: either one handed
+    // on as text would be stored, shown and spoken as part of the reply.
     override fun streamComplete(request: LLMRequest): Flow<String> = flow {
         val selectedModel = request.model?.takeIf { it.isNotBlank() } ?: ProviderCatalog.defaultModel(PROVIDER_NAME)
         val backend = resolveBackend(selectedModel)
@@ -116,30 +134,31 @@ class HybridOnDeviceProvider @Inject constructor(
                 Log.d(TAG, "Streaming via primary: ${primary.name}")
                 primary
             }
+            // Her replies stay with the model chosen for them; see complete().
+            request.persona -> throw IllegalStateException("${primary.name} is not available for this model.")
             fallback.isAvailable() -> {
                 Log.d(TAG, "Streaming via fallback: ${fallback.name}")
                 fallback
             }
-            else -> {
-                emit("Error: No on-device AI backend is available.")
-                return@flow
-            }
+            else -> throw IllegalStateException("No on-device AI backend is available.")
         }
 
+        var handedOn = false
         try {
             activeProvider.streamComplete(request).collect { chunk ->
+                handedOn = handedOn || chunk.isNotEmpty()
                 emit(chunk)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            // Try fallback on stream failure
-            if (activeProvider == primary && fallback.isAvailable()) {
-                Log.w(TAG, "Stream failed on ${primary.name}, retrying with ${fallback.name}")
-                emit("\n[Switched to ${fallback.name}]\n")
-                fallback.streamComplete(request).collect { chunk ->
-                    emit(chunk)
-                }
-            } else {
-                emit("Error: ${e.localizedMessage}")
+            // The other backend is tried only when nothing of the reply has gone out yet:
+            // a second model's answer behind half of the first one's is no reply at all.
+            val mayFallBack = activeProvider == primary && !handedOn && !request.persona && fallback.isAvailable()
+            if (!mayFallBack) throw e
+            Log.w(TAG, "Stream failed on ${primary.name}, switched to ${fallback.name}")
+            fallback.streamComplete(request).collect { chunk ->
+                emit(chunk)
             }
         }
     }

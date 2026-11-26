@@ -367,20 +367,23 @@ private fun ConnectAccountDialog(
                     fontSize = 11.sp
                 )
 
-                // Sandbox toggle
-                Row(
-                    modifier = Modifier.fillMaxWidth().clickable { useSandboxMock = !useSandboxMock },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = useSandboxMock,
-                        onCheckedChange = { useSandboxMock = it },
-                        colors = CheckboxDefaults.colors(checkedColor = theme.accentCyan)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Column {
-                        Text("Use Sandbox Mock Mode", color = theme.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Simulates live API without external accounts", color = theme.textSecondary, fontSize = 10.sp)
+                // Sandbox toggle: a developer's tool, in debug builds only. A sandbox account's
+                // sends only pretend to go out, so it has no place in the build he installs.
+                if (SANDBOX_OFFERED) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { useSandboxMock = !useSandboxMock },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = useSandboxMock,
+                            onCheckedChange = { useSandboxMock = it },
+                            colors = CheckboxDefaults.colors(checkedColor = theme.accentCyan)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Column {
+                            Text("Use Sandbox Mock Mode", color = theme.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Debug builds only. Simulates the site: nothing is really sent.", color = theme.textSecondary, fontSize = 10.sp)
+                        }
                     }
                 }
 
@@ -475,12 +478,15 @@ private fun ConnectAccountDialog(
     )
 }
 
+/** True only in a debug build: the build he installs has no sandbox accounts. */
+internal val SANDBOX_OFFERED: Boolean = com.opendroid.ai.BuildConfig.DEBUG
+
 internal fun connectCredentials(
     platform: SocialPlatform,
     tokenOrKey: String,
     channelOrChatId: String,
     useSandbox: Boolean
-): SocialCredentials = if (useSandbox) {
+): SocialCredentials = if (useSandbox && SANDBOX_OFFERED) {
     SocialCredentials(
         accountId = "mock_${platform.id}_acc",
         platform = platform,

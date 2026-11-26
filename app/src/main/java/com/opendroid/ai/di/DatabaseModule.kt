@@ -132,11 +132,6 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideSocialAutomationRuleDao(db: OpenDroidDatabase): com.opendroid.ai.data.db.dao.SocialAutomationRuleDao =
-        db.socialAutomationRuleDao()
-
-    @Provides
-    @Singleton
     fun provideSocialAuditLogDao(db: OpenDroidDatabase): com.opendroid.ai.data.db.dao.SocialAuditLogDao =
         db.socialAuditLogDao()
 }

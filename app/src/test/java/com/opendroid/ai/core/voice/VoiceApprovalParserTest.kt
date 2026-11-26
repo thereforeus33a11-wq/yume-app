@@ -1,6 +1,8 @@
 package com.opendroid.ai.core.voice
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VoiceApprovalParserTest {
@@ -104,5 +106,85 @@ class VoiceApprovalParserTest {
     fun `anything else is a no-op`() {
         assertEquals(VoiceApprovalIntent.NONE, VoiceApprovalParser.parse("what's the weather"))
         assertEquals(VoiceApprovalIntent.NONE, VoiceApprovalParser.parse(""))
+    }
+
+    // ── A microphone he opened himself while a plan waits: an answer, or a new request ──
+
+    @Test
+    fun `a request that only contains a no, a stop or a cancel is not his answer to the plan`() {
+        for (u in listOf(
+            "stop the music",
+            "cancel my seven o'clock alarm",
+            "tell Sam there is no need to come",
+            "no more notifications from the bee app",
+            "stop the timer and call the beekeeper",
+            "reject the call",
+            "cancel that alarm",
+            "don't run the dishwasher reminder today",
+            "do not do anything before nine",
+            "no lo ejecutes"
+        )) {
+            // The listen that follows the spoken prompt takes any of these for a no.
+            assertEquals(u, VoiceApprovalIntent.REJECT, VoiceApprovalParser.parse(u))
+            // Opened by him it is a request, and is handed on as one.
+            assertEquals(u, VoiceApprovalIntent.NONE, VoiceApprovalParser.parseAnswerOrRequest(u))
+            assertFalse(u, VoiceApprovalParser.isBareReject(u))
+        }
+    }
+
+    @Test
+    fun `a no that is all he said is still a no`() {
+        for (u in listOf(
+            "no",
+            "No.",
+            "cancel",
+            "Cancel it",
+            "cancel that",
+            "cancel the plan",
+            "stop",
+            "stop it",
+            "reject",
+            "No thanks",
+            "no thank you",
+            "no gracias",
+            "no, cancel",
+            "no no no",
+            "don't run that",
+            "do not run it",
+            "don’t do it",
+            "dont execute",
+            "no, don't run it",
+            "please cancel",
+            "okay stop",
+            "yes actually cancel that"
+        )) {
+            assertTrue(u, VoiceApprovalParser.isBareReject(u))
+            assertEquals(u, VoiceApprovalIntent.REJECT, VoiceApprovalParser.parseAnswerOrRequest(u))
+        }
+    }
+
+    @Test
+    fun `a yes is understood the same way however the microphone was opened`() {
+        for (u in listOf("approve", "yes", "Yes.", "go ahead and run it", "ok, approve", "haan", "sí")) {
+            assertEquals(u, VoiceApprovalIntent.APPROVE, VoiceApprovalParser.parseAnswerOrRequest(u))
+        }
+        // What was never a yes nor a no stays neither.
+        for (u in listOf("what's the weather", "run it later", "don't approve", "I don't know", "", "nope")) {
+            assertEquals(u, VoiceApprovalIntent.NONE, VoiceApprovalParser.parseAnswerOrRequest(u))
+            assertFalse(u, VoiceApprovalParser.isBareReject(u))
+        }
+    }
+
+    @Test
+    fun `nothing is a no for the listen he opened that is not one for the listen after the prompt`() {
+        // The stricter rule only ever turns a no into a request, never anything into a no.
+        for (u in listOf("no", "cancel it", "stop the music", "yes", "what's the weather", "know", "nothing", "cancelled")) {
+            if (VoiceApprovalParser.parseAnswerOrRequest(u) == VoiceApprovalIntent.REJECT) {
+                assertEquals(u, VoiceApprovalIntent.REJECT, VoiceApprovalParser.parse(u))
+            }
+        }
+        assertFalse(VoiceApprovalParser.isBareReject("know"))
+        assertFalse(VoiceApprovalParser.isBareReject("nothing"))
+        assertFalse(VoiceApprovalParser.isBareReject("cancelled"))
     }
 }

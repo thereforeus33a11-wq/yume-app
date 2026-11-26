@@ -13,12 +13,30 @@ android {
 
     defaultConfig {
         applicationId "com.opendroid.aiagent"
+        // Persona build: its own package id, so it installs beside the stock app instead of
+        // replacing it (a self-built APK is signed with a different key and could not update
+        // an official install anyway). The code namespace stays com.opendroid.ai.
+        applicationIdSuffix ".yume"
+        // The name this build is listed under in Android's own settings (its services take
+        // the application label), for instructions that send the user there.
+        buildConfigField "String", "SETTINGS_LABEL", '"Yume"'
         minSdk 26
         targetSdk 36
-        versionCode 10
-        versionName "1.0.9"
+        versionCode 12
+        versionName "1.0.11"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        // Her own voice: native code for the owner's phone (arm64) only. The sherpa-onnx
+        // libraries in src/main/jniLibs and Open JTalk's sources are put there by
+        // opendroid/tools/fetch_voice_native.sh.
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_static"
+            }
+        }
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -43,7 +61,24 @@ android {
         logger.warn("WARNING: Release signing not configured. Set credentials in ~/.gradle/gradle.properties (see gradle.properties.example).")
     }
 
+    // The owner's own key for the build that goes on his phone. It is made once by the
+    // build script and kept outside the source tree; every later build signed with it
+    // installs over the last one, so her notebook and the settings survive an update.
+    def personalKeystore = project.findProperty('PERSONAL_KEYSTORE')
+    def hasPersonalKey = personalKeystore != null && file(personalKeystore).exists() &&
+            project.hasProperty('PERSONAL_STORE_PASSWORD') && project.hasProperty('PERSONAL_KEY_ALIAS')
+
     signingConfigs {
+        if (hasPersonalKey) {
+            personal {
+                storeFile file(personalKeystore)
+                storePassword project.findProperty('PERSONAL_STORE_PASSWORD')
+                keyAlias project.findProperty('PERSONAL_KEY_ALIAS')
+                keyPassword project.findProperty('PERSONAL_KEY_PASSWORD') ?: project.findProperty('PERSONAL_STORE_PASSWORD')
+                enableV1Signing true
+                enableV2Signing true
+            }
+        }
         if (hasSigningConfig) {
             release {
                 storeFile file("${rootProject.projectDir}/opendroid-release.keystore")
@@ -56,7 +91,34 @@ android {
         }
     }
 
+    ndkVersion "27.2.12479018"
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
+        }
+    }
+    androidResources {
+        // Stored, not deflated: her voice's model is read out of the APK where it is, and
+        // Open JTalk's dictionary, the one part copied out (once), costs no time to unpack.
+        noCompress += ['onnx', 'dic', 'bin', 'def']
+    }
+
     buildTypes {
+        // The build for the owner's phone: the debug build's code, unshrunk, but not
+        // debuggable, so the chat and her notebook cannot be copied off the phone over
+        // USB with `run-as`. Signed with his own key, and only with it: without the key
+        // the build is refused (see the task graph check below), because `initWith debug`
+        // would otherwise sign it with the debug key of whatever machine builds it, and
+        // an APK signed that way can never be updated by one signed with his key.
+        personal {
+            initWith debug
+            debuggable false
+            if (hasPersonalKey) {
+                signingConfig signingConfigs.personal
+            }
+            matchingFallbacks = ['debug']
+        }
         release {
             minifyEnabled true
             shrinkResources = false
@@ -75,6 +137,20 @@ android {
     // CI (and other non-distribution builds) can opt out explicitly with
     // -PallowUnsignedRelease to compile-check release without signing.
     gradle.taskGraph.whenReady { graph ->
+        // The phone build is never signed with a stand-in key. Installed once with the
+        // wrong key, it can only be replaced by uninstalling, and that deletes her
+        // notebook, the chat, her pictures and every setting: backups are off on purpose.
+        def personalBuildRequested = graph.allTasks.any { t ->
+            t.project == project && t.name ==~ /(assemble|bundle|package|install)Personal.*/
+        }
+        if (personalBuildRequested && !hasPersonalKey) {
+            throw new GradleException(
+                "The phone build has no key of the owner's to be signed with. Build it through opendroid/build.sh, " +
+                "which makes the key once and keeps it, or set PERSONAL_KEYSTORE (a keystore file that exists), " +
+                "PERSONAL_STORE_PASSWORD and PERSONAL_KEY_ALIAS. Refusing to sign it with this machine's debug key: " +
+                "an APK signed that way cannot be updated later without uninstalling, which deletes everything she has kept."
+            )
+        }
         def releaseBuildRequested = graph.allTasks.any { t ->
             t.project == project && t.name ==~ /(assemble|bundle|package)Release.*/
         }
@@ -200,6 +276,10 @@ dependencies {
     // bump this build has not taken; 1.18.0 stays until compileSdk moves to 37.
     implementation 'androidx.core:core-ktx:1.18.0'
     implementation 'androidx.documentfile:documentfile:1.0.1'
+    // The EXIF note that says how a photo is turned (UprightImage, for her eyes and her
+    // pictures, on Android 8). Already in the APK through other libraries; named here
+    // because the app reads it itself.
+    implementation 'androidx.exifinterface:exifinterface:1.4.2'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
     implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
     implementation 'androidx.activity:activity-compose:1.13.0'
@@ -234,27 +314,19 @@ dependencies {
 
     // Networking
     // The OkHttp BOM is the single source of truth for every com.squareup.okhttp3
-    // module (including the ones Retrofit pulls in transitively), so okhttp,
-    // logging-interceptor and the MockWebServer test artifacts can never drift apart.
+    // module, so okhttp and the MockWebServer and okhttp-tls test artifacts can never
+    // drift apart.
     implementation platform('com.squareup.okhttp3:okhttp-bom:5.4.0')
     implementation 'com.squareup.okhttp3:okhttp'
-    implementation 'com.squareup.okhttp3:logging-interceptor'
-    implementation 'com.squareup.retrofit2:retrofit:3.0.0'
-    implementation 'com.squareup.retrofit2:converter-gson:3.0.0'
 
-    // Optional privileged execution through Shizuku/Sui. Root execution remains a runtime
-    // fallback when a su binary is available.
-    implementation 'dev.rikka.shizuku:api:13.1.5'
-    implementation 'dev.rikka.shizuku:provider:13.1.5'
+    // JSON for the model providers and her reading and eyes, which use Gson directly.
+    implementation 'com.google.code.gson:gson:2.13.2'
 
     // Serialization
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1'
 
-    // Coil Image Loading
-    implementation 'io.coil-kt:coil-compose:2.5.0'
-
-    // Lottie animations
-    implementation 'com.airbnb.android:lottie-compose:6.3.0'
+    // Readable text from the pages she reads on her own (MIT).
+    implementation 'org.jsoup:jsoup:1.18.3'
 
     // Google ML Kit GenAI Prompt API (Android AI Core)
     implementation 'com.google.mlkit:genai-prompt:1.0.0-beta2'

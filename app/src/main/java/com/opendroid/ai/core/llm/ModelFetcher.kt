@@ -59,7 +59,8 @@ class ModelFetcher @Inject constructor(
 
     suspend fun fetchModels(provider: String): ModelFetchOutcome = withContext(Dispatchers.IO) {
         val config = settingsRepository.llmConfig.first()
-        val apiKey = config.apiKeys[provider]?.takeIf { it.isNotBlank() }
+        // For a provider whose address he types, the key only goes to the host it was typed for.
+        val apiKey = config.apiKeyFor(provider, RouteClassifier.endpointOf(config, provider)).takeIf { it.isNotBlank() }
 
         try {
             when (ProviderCatalog.canonicalName(provider)) {
@@ -152,6 +153,7 @@ class ModelFetcher @Inject constructor(
                             "Set the Ollama server URL to load its installed models."
                         )
                     }
+                    plainHttpToStrangers(baseUrl, provider)?.let { return@withContext it }
                     val page = getJson(url = "$baseUrl/api/tags", headers = emptyMap())
                     ModelFetchOutcome.Success(ModelListParsers.ollama(page, provider))
                 }
@@ -163,6 +165,7 @@ class ModelFetcher @Inject constructor(
                             "Set the Copilot API endpoint to load its models."
                         )
                     }
+                    plainHttpToStrangers(baseUrl, provider)?.let { return@withContext it }
                     ModelFetchOutcome.Success(openAiStyle(modelsUrl(baseUrl), apiKey, provider))
                 }
 
@@ -174,6 +177,7 @@ class ModelFetcher @Inject constructor(
                         )
                     }
                     val baseUrl = UrlUtils.formatBaseUrl(customUrl, "")
+                    plainHttpToStrangers(baseUrl, provider)?.let { return@withContext it }
                     ModelFetchOutcome.Success(openAiStyle(customModelsUrl(baseUrl), apiKey, provider))
                 }
 
@@ -209,6 +213,22 @@ class ModelFetcher @Inject constructor(
     private fun needsKey(provider: String) = ModelFetchOutcome.NeedsCredentials(
         "Add an API key to load the models $provider currently serves."
     )
+
+    /**
+     * The same rule the chat gate applies, for the model list: plain http is only for a
+     * machine of the owner's own. To any other host the request, and the key that goes
+     * with it, would be readable on the way, so nothing is requested and the outcome says
+     * what to change. Null when [baseUrl] may be asked.
+     */
+    private fun plainHttpToStrangers(baseUrl: String, provider: String): ModelFetchOutcome? =
+        if (RouteClassifier.isCleartext(baseUrl) && !RouteClassifier.cleartextStaysHis(baseUrl)) {
+            ModelFetchOutcome.NeedsCredentials(
+                "Not asked: the address for $provider is plain http. Use an address that starts with " +
+                    "https://, or the address of a machine on your own network."
+            )
+        } else {
+            null
+        }
 
     /** `/v1/models` is the shape every OpenAI-compatible provider agrees on. */
     private fun openAiStyle(url: String, apiKey: String?, provider: String): List<AIModel> {

@@ -43,9 +43,11 @@ import com.opendroid.ai.data.models.resolvedOllamaTimeoutSeconds
 import com.opendroid.ai.core.llm.OnDeviceModelRegistry
 import com.opendroid.ai.core.llm.OnDeviceBackend
 import com.opendroid.ai.core.llm.ConnectionTestState
+import com.opendroid.ai.core.llm.RouteClassifier
 import com.opendroid.ai.core.llm.error.LLMError
+import com.opendroid.ai.core.llm.keyHostNote
+import com.opendroid.ai.core.llm.providers.OllamaProvider
 import com.opendroid.ai.core.security.ProviderCredentialRecoveryState
-import com.opendroid.ai.core.service.McpConfigRecoveryState
 import com.opendroid.ai.data.repository.ProviderCredentialPersistenceState
 import com.google.mlkit.genai.prompt.*
 import com.google.mlkit.genai.common.FeatureStatus
@@ -77,11 +79,16 @@ fun SettingsScreen(
     onNavigateToHelpCenter: () -> Unit = {},
     onNavigateToLicense: () -> Unit = {},
     onNavigateToAbout: () -> Unit = {},
-    onNavigateToAutoReply: () -> Unit = {},
     onNavigateToNotificationHistory: () -> Unit = {},
     onNavigateToPermissions: () -> Unit = {},
     onNavigateToCrashLog: () -> Unit = {},
     onNavigateToRoutines: () -> Unit = {},
+    onNavigateToPersonaCard: () -> Unit = {},
+    onNavigateToPersonaPictures: () -> Unit = {},
+    onNavigateToPictureModels: () -> Unit = {},
+    onNavigateToBrainTrial: () -> Unit = {},
+    onNavigateToHerPhone: () -> Unit = {},
+    onNavigateToReferenceSheets: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val config by viewModel.llmConfig.collectAsState()
@@ -91,8 +98,6 @@ fun SettingsScreen(
     val hfToken by viewModel.huggingFaceToken.collectAsState()
     val providerCredentialRecoveryState by viewModel.providerCredentialRecoveryState.collectAsState()
     val providerCredentialPersistenceState by viewModel.providerCredentialPersistenceState.collectAsState()
-    val mcpConfigRecoveryState by viewModel.mcpConfigRecoveryState.collectAsState()
-    val mcpResetFailed by viewModel.mcpResetFailed.collectAsState()
 
     val providers = listOf(
         "Google Gemini",
@@ -117,6 +122,8 @@ fun SettingsScreen(
     var planningSectionExpanded by remember { mutableStateOf(false) }
 
     var showAuthRequiredDialog by remember { mutableStateOf<String?>(null) }
+    // The on-device model whose details are shown (its Info button).
+    var modelInfoShown by remember { mutableStateOf<com.opendroid.ai.core.llm.OnDeviceModelSpec?>(null) }
     var licenseUrlForDialog by remember { mutableStateOf("") }
     var showCellularWarningDialog by remember { mutableStateOf<String?>(null) }
     var pendingCellularResumeModelId by remember { mutableStateOf<String?>(null) }
@@ -202,49 +209,8 @@ fun SettingsScreen(
                 }
             }
 
-            if (mcpConfigRecoveryState == McpConfigRecoveryState.SecretsMustBeReentered) {
-                item {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, Color(0xFFFF9800), RoundedCornerShape(12.dp)),
-                        colors = CardDefaults.cardColors(containerColor = CardBackground)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(
-                                text = "MCP SETUP MUST BE REDONE",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace,
-                                color = Color(0xFFFF9800)
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "The MCP access token and saved MCP servers cannot be read on " +
-                                    "this device, so MCP requests are refused. Resetting discards them; " +
-                                    "pair your MCP client and add your servers again afterwards.",
-                                fontSize = 12.sp,
-                                color = TextSecondary
-                            )
-                            if (mcpResetFailed) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "Reset failed. Try again.",
-                                    fontSize = 12.sp,
-                                    color = Color(0xFFFF9800)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(
-                                onClick = viewModel::resetMcpConfigForReentry,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF9800))
-                            ) {
-                                Text("Reset MCP setup", color = DarkBackground)
-                            }
-                        }
-                    }
-                }
-            }
+            // No card asks him to redo the MCP setup: the MCP server is off in this build, so
+            // nothing could pair with it again (BuildSwitchOffs).
 
             if (providerCredentialPersistenceState ==
                 ProviderCredentialPersistenceState.StorageUnavailable
@@ -676,6 +642,11 @@ fun SettingsScreen(
                                 fontSize = 10.sp,
                                 color = TextSecondary
                             )
+                            // What the address that is typed here shows of itself.
+                            RouteClassifier.addressNote("Ollama", config.ollamaUrl)?.let { note ->
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(text = note, fontSize = 10.sp, color = TextSecondary)
+                            }
                             Spacer(modifier = Modifier.height(12.dp))
                             // Local text so the field can be empty or half-typed; the
                             // view model clamps what it saves.
@@ -720,6 +691,13 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = "How long to wait for a reply (${OllamaTimeout.MIN_SECONDS}–${OllamaTimeout.MAX_SECONDS}s). Raise it if the first message after loading a model times out.",
+                                fontSize = 10.sp,
+                                color = TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            // Ollama cuts a prompt that does not fit, without a word.
+                            Text(
+                                text = OLLAMA_CONTEXT_HINT,
                                 fontSize = 10.sp,
                                 color = TextSecondary
                             )
@@ -1367,9 +1345,7 @@ fun SettingsScreen(
                                                     }
                                                     
                                                     Button(
-                                                        onClick = {
-                                                            // Info clicked (No-op or log details)
-                                                        },
+                                                        onClick = { modelInfoShown = spec },
                                                         colors = ButtonDefaults.buttonColors(containerColor = BorderColor),
                                                         modifier = Modifier.height(32.dp),
                                                         contentPadding = PaddingValues(horizontal = 8.dp)
@@ -1655,9 +1631,22 @@ fun SettingsScreen(
                                 fontSize = 10.sp,
                                 color = TextSecondary
                             )
+                            // What the address that is typed here shows of itself.
+                            RouteClassifier.addressNote(
+                                "Custom OpenAI Compatible",
+                                config.customEndpoints["Custom OpenAI Compatible"].orEmpty()
+                            )?.let { note ->
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(text = note, fontSize = 10.sp, color = TextSecondary)
+                            }
                         }
                     }
                 }
+            }
+
+            // Timeout and extra request options for hosted OpenAI-compatible providers
+            if (config.activeProvider in HOSTED_OPTION_PROVIDERS) {
+                item { HostedProviderOptionsCard(config, viewModel) }
             }
 
             // Provider API Keys Card
@@ -1704,6 +1693,10 @@ fun SettingsScreen(
                                         onValueChange = { viewModel.updateApiKey(providerName, it) },
                                         label = "$providerName API Key"
                                     )
+                                    // Where this key goes, for a provider whose address he types.
+                                    config.keyHostNote(providerName)?.let { note ->
+                                        Text(text = note, fontSize = 10.sp, color = TextSecondary)
+                                    }
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1794,16 +1787,31 @@ fun SettingsScreen(
                                     ),
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                                Text(
-                                    text = "If ElevenLabs key is not set, OpenDroid automatically falls back to native offline Android Text-to-Speech.",
-                                    fontSize = 10.sp,
-                                    color = TextSecondary
-                                )
+                                SpeechTuningFields(config, viewModel)
+                                // A key alone does not make it speak: what it is used for as things are set.
+                                ElevenLabsUseLine(config)
                             }
                         }
                     }
                 }
             }
+
+            // Privacy: what is never put into a prompt
+            item { PrivacyCard(config, viewModel) }
+
+            // Persona: who writes the chat replies and how she is woken
+            item { PersonaSettingsCard(config, viewModel, providers, onNavigateToPersonaCard, onNavigateToPersonaPictures, onNavigateToPictureModels, onTryBrain = onNavigateToBrainTrial, onMakeReferenceSheets = onNavigateToReferenceSheets) }
+            // Under her card and its "Try her brain": his phone as she lives in it, her Stop, her access and her setup.
+            item { HerPhoneRowCard(onNavigateToHerPhone) }
+
+            // Her own life: outings of her own, his number of calls on her own, her feeds
+            item { HerOwnLifeCard(config, viewModel) }
+
+            // Her mind as one stream: her budgets, speaking up, her memories of his words, being talked over
+            item { HerStreamCard(config, viewModel) }
+
+            // Her own senses: her brain that sees and hears, his trust in Venice's Private tier, the probes
+            item { HerSensesCard(config) }
 
             // Planning & Automation Preferences Card
             item {
@@ -2057,13 +2065,13 @@ fun SettingsScreen(
                 }
             }
 
-            // Auto-Reply Settings Card
+            // Auto-Reply Card: off in this build, so it only says so (BuildSwitchOffs). It opens
+            // nothing: there is nothing left to set.
             item {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, AccentPurple.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
-                        .clickable { onNavigateToAutoReply() },
+                        .border(1.dp, AccentPurple.copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
                     colors = CardDefaults.cardColors(containerColor = CardBackground)
                 ) {
                     Row(
@@ -2076,7 +2084,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "AUTO-REPLY SETTINGS",
+                                text = "AUTO-REPLY",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
@@ -2084,16 +2092,11 @@ fun SettingsScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Configure AI auto-reply for WhatsApp, SMS & Email.",
+                                text = com.opendroid.ai.data.models.BuildSwitchOffs.AUTO_REPLY_NOTICE,
                                 fontSize = 12.sp,
                                 color = TextSecondary
                             )
                         }
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowRight,
-                            contentDescription = "Go",
-                            tint = TextSecondary
-                        )
                     }
                 }
             }
@@ -2125,7 +2128,7 @@ fun SettingsScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "View captured notifications and auto-reply log.",
+                                text = "View captured notifications.",
                                 fontSize = 12.sp,
                                 color = TextSecondary
                             )
@@ -2212,7 +2215,7 @@ fun SettingsScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Detect repeated daily patterns & automate morning routines.",
+                                text = "Spots what you repeat each day and saves it as a routine you run with a tap or by asking.",
                                 fontSize = 12.sp,
                                 color = TextSecondary
                             )
@@ -2496,32 +2499,6 @@ fun SettingsScreen(
                     }
                 }
             }
-
-            // System integration info card
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, BorderColor, RoundedCornerShape(12.dp)),
-                    colors = CardDefaults.cardColors(containerColor = CardBackground)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "SYSTEM INTEGRATION PERMISSIONS",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            color = TextSecondary
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = "To allow OpenDroid to operate other applications autonomously (e.g. WhatsApp, Calendar), verify that the accessibility service 'OpenDroid' is active in Settings -> Accessibility -> Installed Services.",
-                            fontSize = 12.sp,
-                            color = TextSecondary
-                        )
-                    }
-                }
-            }
         }
     }
 
@@ -2550,6 +2527,28 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(onClick = { showAuthRequiredDialog = null }) {
                     Text("Cancel", color = TextSecondary)
+                }
+            },
+            containerColor = CardBackground,
+            titleContentColor = TextPrimary,
+            textContentColor = TextSecondary
+        )
+    }
+
+    modelInfoShown?.let { spec ->
+        AlertDialog(
+            onDismissRequest = { modelInfoShown = null },
+            title = { Text(spec.displayName, color = TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    onDeviceModelInfo(spec).forEach { line ->
+                        Text(text = line, fontSize = 12.sp, color = TextSecondary)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { modelInfoShown = null }) {
+                    Text("Close", color = TextPrimary)
                 }
             },
             containerColor = CardBackground,
@@ -2681,7 +2680,25 @@ fun SettingsScreen(
     }
 }
 
-private fun connectionStatusLabel(state: ConnectionTestState?): String = when (state) {
+/**
+ * What is said under the Ollama fields about the context the app asks for. The example
+ * is the largest size the app itself asks for: a smaller one that he fixes there would
+ * refuse a prompt of hers that the app would otherwise have sent (OllamaProvider.complete).
+ */
+internal val OLLAMA_CONTEXT_HINT: String =
+    "The app asks Ollama for a context that holds each prompt: " +
+        OllamaProvider.CONTEXT_STEPS.dropLast(1).joinToString(", ") + " or ${OllamaProvider.CONTEXT_STEPS.last()} " +
+        "tokens, and for one model never less than it asked before. This replaces a num_ctx set in the model's " +
+        "Modelfile. To fix the size for her replies, put {\"num_ctx\": ${OllamaProvider.MAX_CONTEXT}} into their " +
+        "extra request options. A prompt of hers is never cut to fit: one that needs more than the size you " +
+        "set, or more than ${OllamaProvider.MAX_CONTEXT} when you set none, is not sent."
+
+/**
+ * What a connection test came to. A request that was refused on the phone is said to be
+ * that: neither the key nor the network was tried, so "connection failed" would send him
+ * looking for a fault that is not there.
+ */
+internal fun connectionStatusLabel(state: ConnectionTestState?): String = when (state) {
     is ConnectionTestState.Testing -> "Testing…"
     is ConnectionTestState.Connected ->
         "Connected with ${state.model} · ${state.latencyMs} ms"
@@ -2691,13 +2708,50 @@ private fun connectionStatusLabel(state: ConnectionTestState?): String = when (s
         LLMError.QuotaExhausted -> "Quota exhausted"
         LLMError.RateLimited -> "Rate limited"
         LLMError.Network -> "Network error"
-        else -> "Connection failed"
+        LLMError.PrivateRouteRequired ->
+            "Not sent: \"Where a model may run\" under Privacy refuses the route of the model selected for " +
+                "this provider. The key and the network were not tried."
+        LLMError.PlainHttpRefused ->
+            "Not sent: the address is plain http, which is only for this phone or your own network. " +
+                "The key and the network were not tried."
+        LLMError.EncryptedModelOnPlainProvider ->
+            "Not sent: an e2ee- model is encrypted only by Custom OpenAI Compatible. The key and the network were not tried."
+        LLMError.EncryptedModelAtOtherAddress ->
+            "Not sent: an e2ee- model is only spoken to at api.venice.ai. The key and the network were not tried."
+        LLMError.AddressMissing -> "Not sent: no address is set for this provider."
+        // Every other failure by its own name, the same ones the benchmark shows.
+        else -> connectionFailureLabel(state.error)
     }
     is ConnectionTestState.ConfigMissing -> when (state.reason) {
         LLMError.AuthMissing -> "Key required"
+        LLMError.KeyForOtherAddress -> "Key belongs to another address"
         else -> "Configuration required"
     }
     else -> "Not tested"
+}
+
+/**
+ * What the Info button of an on-device model shows: what the catalog says of it, line by
+ * line. A line the catalog has nothing for is left out rather than shown empty.
+ */
+internal fun onDeviceModelInfo(spec: com.opendroid.ai.core.llm.OnDeviceModelSpec): List<String> = buildList {
+    add("${spec.family}, ${spec.sizeLabel}")
+    add("Backend: " + if (spec.backend == OnDeviceBackend.AI_CORE) "Android AI Core" else "LiteRT-LM")
+    if (spec.backend == OnDeviceBackend.LITERT_LM) add("File: ${spec.modelFilename}")
+    if (spec.expectedSize > 0) add("Download size: ${formatBytes(spec.expectedSize)}")
+    add("Context: ${spec.contextWindow} tokens, prompt and reply together")
+    if (spec.modelPath.isNotBlank()) add("From: ${spec.modelPath}")
+    if (spec.sha256.isNotBlank()) add("SHA-256: ${spec.sha256}")
+    add(
+        when {
+            spec.backend != OnDeviceBackend.LITERT_LM -> "Runs on the phone's own AI Core; nothing to download here."
+            !spec.isManagedDownloadAvailable -> "No checked download in the app: import the file yourself."
+            spec.authRequired -> "Gated download: needs a Hugging Face token."
+            else -> "Public download: no token needed."
+        }
+    )
+    if (spec.licenseUrl.isNotBlank()) add("Licence: ${spec.licenseUrl}")
+    add("Needs Android API ${spec.minSdk} or newer.")
 }
 
 private fun formatBytes(bytes: Long): String {

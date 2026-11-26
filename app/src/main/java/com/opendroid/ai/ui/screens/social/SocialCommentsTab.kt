@@ -34,7 +34,9 @@ fun SocialCommentsTab(
     onReplyToComment: (String, String) -> Unit,
     onIgnoreComment: (String) -> Unit,
     onResolveInterruptedReply: (String, Boolean) -> Unit,
-    onGenerateSuggestedReply: (SocialComment, (SuggestedReply) -> Unit) -> Unit
+    onGenerateSuggestedReply: (SocialComment, (SuggestedReply) -> Unit) -> Unit,
+    // While she is on no reply is drafted for him: he writes his own.
+    writersOff: Boolean = false
 ) {
     val theme = AppTheme.colors
     var showOnlyUnanswered by remember { mutableStateOf(true) }
@@ -154,7 +156,8 @@ fun SocialCommentsTab(
                     onReply = { text -> onReplyToComment(comment.id, text) },
                     onIgnore = { onIgnoreComment(comment.id) },
                     onResolveInterrupted = { wasSent -> onResolveInterruptedReply(comment.id, wasSent) },
-                    onGenerateReply = { callback -> onGenerateSuggestedReply(comment, callback) }
+                    onGenerateReply = { callback -> onGenerateSuggestedReply(comment, callback) },
+                    writersOff = writersOff
                 )
             }
         }
@@ -167,13 +170,15 @@ private fun CommentReviewCard(
     onReply: (String) -> Unit,
     onIgnore: () -> Unit,
     onResolveInterrupted: (Boolean) -> Unit,
-    onGenerateReply: ((SuggestedReply) -> Unit) -> Unit
+    onGenerateReply: ((SuggestedReply) -> Unit) -> Unit,
+    writersOff: Boolean
 ) {
     val theme = AppTheme.colors
     val timeFormatted = SimpleDateFormat("MMM d, HH:mm", LocalConfiguration.current.locales[0]).format(Date(comment.timestamp))
 
-    var replyText by remember(comment.id) {
-        mutableStateOf(comment.suggestedReply ?: "")
+    // Keyed on writersOff too: a card drawn before she was known to be on starts again empty.
+    var replyText by remember(comment.id, writersOff) {
+        mutableStateOf(CommentReplyBox.startingText(comment, writersOff))
     }
     var isGeneratingReply by remember { mutableStateOf(false) }
     val isPending = comment.replyStatus != CommentReplyStatus.REPLIED &&
@@ -221,7 +226,7 @@ private fun CommentReviewCard(
                     )
                 }
 
-                CommentStatusBadge(comment.replyStatus)
+                CommentStatusBadge(CommentReplyBox.shownStatus(comment.replyStatus, writersOff))
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -308,10 +313,12 @@ private fun CommentReviewCard(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = theme.accentCyan, modifier = Modifier.size(13.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Grounded AI Reply Draft", color = theme.accentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(if (writersOff) "Your Reply" else "Grounded AI Reply Draft", color = theme.accentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
 
-                            if (isGeneratingReply) {
+                            if (writersOff) {
+                                // Nothing drafts a reply while she is on, so there is nothing to regenerate.
+                            } else if (isGeneratingReply) {
                                 CircularProgressIndicator(modifier = Modifier.size(14.dp), color = theme.accentCyan, strokeWidth = 1.5.dp)
                             } else {
                                 Text(
@@ -334,7 +341,7 @@ private fun CommentReviewCard(
                         OutlinedTextField(
                             value = replyText,
                             onValueChange = { replyText = it },
-                            placeholder = { Text("Tap Regenerate or type custom reply...", fontSize = 11.sp) },
+                            placeholder = { Text(if (writersOff) "Type your reply..." else "Tap Regenerate or type custom reply...", fontSize = 11.sp) },
                             modifier = Modifier.fillMaxWidth(),
                             maxLines = 4,
                             colors = OutlinedTextFieldDefaults.colors(
@@ -346,11 +353,15 @@ private fun CommentReviewCard(
                         )
 
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            "Grounded strictly in verified OpenDroid facts. Anti-hallucination active.",
-                            color = theme.textSecondary,
-                            fontSize = 9.sp
-                        )
+                        if (writersOff) {
+                            WritersOffNotice()
+                        } else {
+                            Text(
+                                "Grounded strictly in verified OpenDroid facts. Anti-hallucination active.",
+                                color = theme.textSecondary,
+                                fontSize = 9.sp
+                            )
+                        }
                     }
                 }
 
@@ -386,6 +397,25 @@ private fun CommentReviewCard(
             }
         }
     }
+}
+
+/**
+ * What a comment card offers him to send. The reply engine's draft (`suggestedReply`) is
+ * a tool's words: stored by "draft replies to my comments" or a Regenerate tap while she
+ * was off, or by an earlier build. While she is on, replies are written by him or by her,
+ * so that draft is not put in the box under "Your Reply", where one tap would post it on
+ * his account as his own; the box starts empty, and a comment the engine drafted for
+ * reads as waiting, not as suggested. With her off the card is stock.
+ */
+internal object CommentReplyBox {
+
+    /** The text the reply box starts with. */
+    fun startingText(comment: SocialComment, writersOff: Boolean): String =
+        if (writersOff) "" else comment.suggestedReply.orEmpty()
+
+    /** The status the card's badge shows: a stored draft is not offered while she is on. */
+    fun shownStatus(status: CommentReplyStatus, writersOff: Boolean): CommentReplyStatus =
+        if (writersOff && status == CommentReplyStatus.SUGGESTED) CommentReplyStatus.NONE else status
 }
 
 @Composable

@@ -18,7 +18,6 @@ open class SocialRepository @Inject constructor(
     private val interactionDao: SocialInteractionDao,
     private val analyticsDao: SocialAnalyticsDao,
     private val campaignDao: SocialCampaignDao,
-    private val ruleDao: SocialAutomationRuleDao,
     private val auditDao: SocialAuditLogDao
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -67,9 +66,6 @@ open class SocialRepository @Inject constructor(
     suspend fun getPostsByStatus(status: PostStatus): List<SocialPost> =
         postDao.getPostsByStatus(status.name).map { it.toDomain() }
 
-    suspend fun getDueScheduledPosts(currentTime: Long): List<SocialPost> =
-        postDao.getDueScheduledPosts(currentTime).map { it.toDomain() }
-
     fun getPostsByPlatformFlow(platform: SocialPlatform): Flow<List<SocialPost>> =
         postDao.getPostsByPlatformFlow(platform.id).map { list -> list.map { it.toDomain() } }
 
@@ -99,15 +95,6 @@ open class SocialRepository @Inject constructor(
         publishedTime: Long?,
         errorMessage: String?
     ): Boolean = postDao.resolveInterruptedPublish(id, status.name, publishedTime, errorMessage) == 1
-
-    suspend fun approvePost(id: String, approvedBy: String, immediatePublish: Boolean = false) {
-        val nextStatus = if (immediatePublish) PostStatus.PUBLISHED else PostStatus.SCHEDULED
-        postDao.approvePost(id, nextStatus.name, approvedBy, System.currentTimeMillis())
-    }
-
-    suspend fun reschedulePost(id: String, newTime: Long) {
-        postDao.reschedulePost(id, newTime)
-    }
 
     suspend fun cancelPost(id: String) {
         postDao.cancelPost(id)
@@ -235,26 +222,6 @@ open class SocialRepository @Inject constructor(
 
     suspend fun deleteCampaign(id: String) {
         campaignDao.deleteById(id)
-    }
-
-    // ── AUTOMATION RULES ─────────────────────────────────────────────────────
-
-    fun getAllRulesFlow(): Flow<List<SocialAutomationRule>> =
-        ruleDao.getAllRulesFlow().map { list -> list.map { it.toDomain() } }
-
-    suspend fun getActiveRules(): List<SocialAutomationRule> =
-        ruleDao.getActiveRules().map { it.toDomain() }
-
-    suspend fun saveRule(rule: SocialAutomationRule) {
-        ruleDao.insertOrUpdate(rule.toEntity())
-    }
-
-    suspend fun setRuleEnabled(id: String, enabled: Boolean) {
-        ruleDao.setEnabled(id, enabled)
-    }
-
-    suspend fun deleteRule(id: String) {
-        ruleDao.deleteById(id)
     }
 
     // ── AUDIT LOGS ───────────────────────────────────────────────────────────
@@ -504,34 +471,6 @@ open class SocialRepository @Inject constructor(
         notes = notes,
         createdAt = createdAt,
         updatedAt = updatedAt
-    )
-
-    private fun SocialAutomationRuleEntity.toDomain(): SocialAutomationRule = SocialAutomationRule(
-        id = id,
-        name = name,
-        isEnabled = isEnabled,
-        platform = platform?.let { SocialPlatform.fromId(it) },
-        triggerType = triggerType,
-        keywords = runCatching { json.decodeFromString<List<String>>(keywordsJson) }.getOrDefault(emptyList()),
-        actionType = actionType,
-        replyTemplate = replyTemplate,
-        confidenceThreshold = confidenceThreshold,
-        requireHumanApproval = requireHumanApproval,
-        createdAt = createdAt
-    )
-
-    private fun SocialAutomationRule.toEntity(): SocialAutomationRuleEntity = SocialAutomationRuleEntity(
-        id = id,
-        name = name,
-        isEnabled = isEnabled,
-        platform = platform?.id,
-        triggerType = triggerType,
-        keywordsJson = json.encodeToString(keywords),
-        actionType = actionType,
-        replyTemplate = replyTemplate,
-        confidenceThreshold = confidenceThreshold,
-        requireHumanApproval = requireHumanApproval,
-        createdAt = createdAt
     )
 
     private fun SocialAuditLogEntity.toDomain(): SocialAuditEntry = SocialAuditEntry(

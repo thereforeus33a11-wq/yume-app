@@ -101,7 +101,7 @@ fun SocialCalendarTab(
                     ) {
                         Text("Schedule Horizon", color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         val totalScheduled = posts.count { it.status == PostStatus.SCHEDULED }
-                        Text("$totalScheduled total queued", color = theme.accentCyan, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text("$totalScheduled ${if (totalScheduled == 1) "reminder" else "reminders"} set", color = theme.accentCyan, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -187,7 +187,7 @@ fun SocialCalendarTab(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            "Tap 'Schedule Post' to queue content for this date.",
+                            "Schedule a post to be reminded on this date. Nothing is posted until you tap Publish.",
                             color = theme.textSecondary,
                             fontSize = 12.sp
                         )
@@ -350,7 +350,7 @@ private fun ScheduledPostCard(
                             .background(theme.accentCyan.copy(alpha = 0.15f))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text("AUTO PUBLISH", color = theme.accentCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        Text("REMINDER SET", color = theme.accentCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

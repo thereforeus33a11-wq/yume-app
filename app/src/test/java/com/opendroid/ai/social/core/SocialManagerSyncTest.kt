@@ -74,7 +74,6 @@ class SocialManagerSyncTest {
             database.socialInteractionDao(),
             database.socialAnalyticsDao(),
             database.socialCampaignDao(),
-            database.socialAutomationRuleDao(),
             database.socialAuditLogDao()
         )
         val client = OkHttpClient.Builder().addInterceptor(fakePlatform).build()
@@ -235,12 +234,22 @@ class SocialManagerSyncTest {
     @Test
     fun `a user publishing an unapproved draft is logged as the user`() = runBlocking {
         saveAccount("tg", SocialPlatform.TELEGRAM)
-        val draft = manager.createDraft("tg", SocialPlatform.TELEGRAM, "hello")
+        val draft = manager.createDraft("tg", SocialPlatform.TELEGRAM, "hello", actor = "USER")
         assertNull(draft.approvedBy)
 
         assertTrue(manager.publishPost(draft.id, actor = "USER").isSuccess)
 
         assertEquals(listOf("USER"), audit("PUBLISHED_POST").map { it.actor })
+    }
+
+    @Test
+    fun `a draft is logged as written by whoever wrote it`() = runBlocking {
+        saveAccount("tg", SocialPlatform.TELEGRAM)
+        manager.createDraft("tg", SocialPlatform.TELEGRAM, "mine", actor = "USER")
+        manager.createDraft("tg", SocialPlatform.TELEGRAM, "hers", actor = "YUME")
+
+        assertEquals(listOf("USER", "YUME"), audit("DRAFTED_POST").map { it.actor }.sorted())
+        assertFalse(audit("DRAFTED_POST").any { it.actor == "OPENDROID_AI" })
     }
 
     // ── ANALYTICS ────────────────────────────────────────────────────────────

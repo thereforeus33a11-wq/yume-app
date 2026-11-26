@@ -6,16 +6,46 @@ import android.util.Log
 import androidx.core.net.toUri
 import com.opendroid.ai.actions.base.Action
 import com.opendroid.ai.actions.base.ActionResult
+import com.opendroid.ai.data.repository.SettingsRepository
+import kotlinx.coroutines.flow.first
 import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * What an action that only opens a page or a search on his screen reports: that it opened
+ * it, and that nothing was read. Whoever reports it (the stock wording, or her line about
+ * the result) then cannot claim results the phone never saw.
+ */
+internal fun openedOnScreen(what: String, notDone: String = "nothing was read"): String = "Opened $what on your screen; $notDone."
+
+/** The weather at [location] in a few words, as the weather site puts it. */
+private fun askWeatherSite(location: String): String {
+    val url = java.net.URL("https://wttr.in/${URLEncoder.encode(location, "UTF-8")}?format=%C,+%t")
+    val connection = url.openConnection() as java.net.HttpURLConnection
+    connection.connectTimeout = 3000
+    connection.readTimeout = 3000
+    return connection.inputStream.bufferedReader().use { it.readText().trim() }
+}
+
+/**
+ * [privateMode] says whether the owner's own details are kept on the phone. It defaults
+ * to the cautious answer, so anything built without settings behaves as if it were on.
+ * [weatherSite] asks the weather site about a place; it is replaced in tests, which must
+ * not reach the site.
+ */
 @Singleton
-class InformationActions @Inject constructor() {
+class InformationActions internal constructor(
+    private val privateMode: suspend () -> Boolean = { true },
+    private val weatherSite: (String) -> String = ::askWeatherSite
+) {
+
+    @Inject
+    constructor(settingsRepository: SettingsRepository) : this({ settingsRepository.llmConfig.first().privateMode })
 
     fun getActions(): List<Action> = listOf(
         WebSearchAction(),
-        GetWeatherAction(),
+        GetWeatherAction(privateMode, weatherSite),
         GetNewsAction(),
         CalculateAction(),
         TranslateAction(),
@@ -37,7 +67,7 @@ class InformationActions @Inject constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
-                ActionResult(true, "Here's what I found for '$query'!", null)
+                ActionResult(true, openedOnScreen("a web search for '$query'"), null)
             } catch (e: Exception) {
                 Log.e("WebSearch", "Search failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't search right now. Try again?")
@@ -45,13 +75,25 @@ class InformationActions @Inject constructor() {
         }
     }
 
-    private class GetWeatherAction : Action {
+    private class GetWeatherAction(
+        private val privateMode: suspend () -> Boolean,
+        private val weatherSite: (String) -> String
+    ) : Action {
         override val name: String = "GET_WEATHER"
         override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
             var location = params["location"]
 
             // If no location provided or it's a generic placeholder, try to resolve from device
             if (location == null || location == "current location" || location.isBlank()) {
+                // Resolving it means reading where the phone is and handing that to the
+                // geocoder, the weather site and a web search. In private mode his position
+                // stays on the phone: he is asked for a place, and only what he names is sent.
+                if (privateMode()) {
+                    return ActionResult.NeedsInput(
+                        "Which city do you want the weather for?",
+                        metadata = mapOf("param" to "location")
+                    )
+                }
                 try {
                     val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
                     val hasLocationPermission = context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
@@ -90,13 +132,10 @@ class InformationActions @Inject constructor() {
 
             return try {
                 val weatherCondition = try {
-                    val url = java.net.URL("https://wttr.in/${URLEncoder.encode(location, "UTF-8")}?format=%C,+%t")
-                    val connection = url.openConnection() as java.net.HttpURLConnection
-                    connection.connectTimeout = 3000
-                    connection.readTimeout = 3000
-                    connection.inputStream.bufferedReader().use { it.readText().trim() }
+                    weatherSite(location)
                 } catch (e: Exception) {
-                    Log.e("GetWeather", "Failed to fetch weather from wttr.in: ${e.message}")
+                    // The failure's message can quote the address asked for, which ends in the place.
+                    Log.e("GetWeather", "Failed to fetch weather from wttr.in: ${e.javaClass.simpleName}")
                     "Unknown"
                 }
 
@@ -109,7 +148,7 @@ class InformationActions @Inject constructor() {
                 val resultMsg = if (weatherCondition != "Unknown") {
                     "The current weather in $location is $weatherCondition. Opened search for details."
                 } else {
-                    "Here's the weather for $location! Opened search for details."
+                    "The weather site did not answer for $location. " + openedOnScreen("a search for its weather")
                 }
                 ActionResult(true, resultMsg, null)
             } catch (e: Exception) {
@@ -129,7 +168,7 @@ class InformationActions @Inject constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
-                ActionResult(true, "Here's the latest on '$topic'!", null)
+                ActionResult(true, openedOnScreen("a news search for '$topic'"), null)
             } catch (e: Exception) {
                 Log.e("GetNews", "News failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't fetch the news right now.")
@@ -151,7 +190,7 @@ class InformationActions @Inject constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
-                ActionResult(false, "Hmm, I couldn't calculate that directly. Let me Google it for you.", e.localizedMessage, true)
+                ActionResult(false, "That could not be calculated directly, so a Google search for it was opened.", e.localizedMessage, true)
             }
         }
 
@@ -259,7 +298,7 @@ class InformationActions @Inject constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
-                ActionResult(true, "Opening Google Translate for you!", null)
+                ActionResult(true, openedOnScreen("Google Translate with the text"), null)
             } catch (e: Exception) {
                 Log.e("Translate", "Translation failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't open the translator right now.")
@@ -277,7 +316,7 @@ class InformationActions @Inject constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
-                ActionResult(true, "Here's the definition of '$word'!", null)
+                ActionResult(true, openedOnScreen("a search for the meaning of '$word'"), null)
             } catch (e: Exception) {
                 Log.e("DefineWord", "Definition failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't look that up right now.")
@@ -297,7 +336,7 @@ class InformationActions @Inject constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
-                ActionResult(true, "Converting $value $from to $to for you!", null)
+                ActionResult(true, openedOnScreen("a search that converts $value $from to $to"), null)
             } catch (e: Exception) {
                 Log.e("ConvertUnits", "Conversion failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't convert those units right now.")
@@ -317,7 +356,7 @@ class InformationActions @Inject constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
-                ActionResult(true, "Converting $amount $from to $to for you!", null)
+                ActionResult(true, openedOnScreen("a search that converts $amount $from to $to"), null)
             } catch (e: Exception) {
                 Log.e("CurrencyConvert", "Currency failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't convert the currency right now.")
@@ -335,7 +374,7 @@ class InformationActions @Inject constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
-                ActionResult(true, "Here's the stock info for $symbol!", null)
+                ActionResult(true, openedOnScreen("a search for the stock $symbol"), null)
             } catch (e: Exception) {
                 Log.e("CheckStock", "Stock check failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't look up that stock right now.")
@@ -352,7 +391,7 @@ class InformationActions @Inject constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
-                ActionResult(true, "Opening that page for you!", null)
+                ActionResult(true, openedOnScreen("that page", "nothing was read or summarized"), null)
             } catch (e: Exception) {
                 Log.e("SummarizeUrl", "URL failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't open that link right now.")
@@ -370,7 +409,7 @@ class InformationActions @Inject constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
-                ActionResult(true, "Let me check that for you!", null)
+                ActionResult(true, openedOnScreen("a search about that claim", "nothing was read or checked"), null)
             } catch (e: Exception) {
                 Log.e("FactCheck", "Fact check failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't check that right now.")

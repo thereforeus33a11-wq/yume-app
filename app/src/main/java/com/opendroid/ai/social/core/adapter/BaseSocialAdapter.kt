@@ -16,10 +16,16 @@ abstract class BaseSocialAdapter(
 ) {
     protected val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
+    /**
+     * A sandbox account's token. Its sends only pretend to go out, so it counts as one in debug
+     * builds only: in the build he installs such a token is sent to the site like any other and
+     * is refused there, so nothing is ever recorded as sent that was not.
+     */
     protected fun isSandboxToken(token: String): Boolean =
-        token.startsWith("sandbox_") || token.startsWith("mock_") || token == "test_token"
+        com.opendroid.ai.BuildConfig.DEBUG &&
+            (token.startsWith("sandbox_") || token.startsWith("mock_") || token == "test_token")
 
-    /** Platforms with no inbox reply call yet. Sandbox accounts still get a simulated success. */
+    /** Platforms with no inbox reply call yet. Sandbox accounts (debug builds) still get a simulated success. */
     open suspend fun replyToInteraction(
         credentials: SocialCredentials,
         interaction: SocialInteraction,

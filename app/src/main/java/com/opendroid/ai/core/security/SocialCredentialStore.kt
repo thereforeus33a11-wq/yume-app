@@ -72,7 +72,8 @@ class AndroidSocialCredentialStore @Inject constructor(
                         channelOrTargetId = payload.channelOrTargetId
                     )
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed to parse decrypted credentials for $accountId", e)
+                    // The parser's message can quote its input, which here is the decrypted credential.
+                    Log.e(TAG, "Failed to parse decrypted credentials for $accountId: ${e.javaClass.simpleName}")
                     null
                 }
             }

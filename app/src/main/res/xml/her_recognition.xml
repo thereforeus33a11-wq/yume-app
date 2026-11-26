@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The recogniser her seat brings: Android's own on-device recogniser, relayed to the app that asked (HerRecognitionService). -->
+<recognition-service xmlns:android="http://schemas.android.com/apk/res/android" />

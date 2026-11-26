@@ -1,5 +1,7 @@
 package com.opendroid.ai.social.core.ai
 
+import com.opendroid.ai.core.agent.HerPresence
+import com.opendroid.ai.core.llm.LLMProvider
 import com.opendroid.ai.core.llm.LLMProviderFactory
 import com.opendroid.ai.core.llm.LLMRequest
 import com.opendroid.ai.data.models.ChatMessage
@@ -28,11 +30,27 @@ data class GeneratedPlatformContent(
     val characterCount: Int
 )
 
+/**
+ * Writes a social post from a topic, and rewrites one (shorter, longer, in another tone,
+ * with a call to action, in another language), with a stock prompt on the main model.
+ *
+ * While she is on ([HerPresence]) it writes nothing: every call here except removing
+ * hashtags throws [SocialWriterRefused] before any model is called or any fixed text is
+ * used, because posts are then written by him or by her ([SocialWriters]).
+ */
 @Singleton
-class SocialContentComposer @Inject constructor(
-    private val llmProviderFactory: LLMProviderFactory,
-    private val memoryRepository: MemoryRepository
+class SocialContentComposer internal constructor(
+    private val activeProvider: suspend () -> LLMProvider,
+    private val memoryRepository: MemoryRepository,
+    private val herPresence: HerPresence
 ) {
+
+    @Inject
+    constructor(
+        llmProviderFactory: LLMProviderFactory,
+        memoryRepository: MemoryRepository,
+        herPresence: HerPresence
+    ) : this({ llmProviderFactory.getActiveProvider() }, memoryRepository, herPresence)
 
     suspend fun generateContentForPlatform(
         topic: String,
@@ -40,6 +58,7 @@ class SocialContentComposer @Inject constructor(
         tone: Tone = Tone.PROFESSIONAL,
         contentType: ContentType = ContentType.ANNOUNCEMENT
     ): GeneratedPlatformContent = withContext(Dispatchers.Default) {
+        SocialWriters.refuseWhileSheIsOn(herPresence)
         val styleMemory = memoryRepository.getMemoriesByType(MemoryType.SEMANTIC)
             .find { it.key == "social_preferred_writing_style" }?.value
         val brandMemory = memoryRepository.getMemoriesByType(MemoryType.SEMANTIC)
@@ -75,7 +94,7 @@ class SocialContentComposer @Inject constructor(
         """.trimIndent()
 
         val generatedText = try {
-            val provider = llmProviderFactory.getActiveProvider()
+            val provider = activeProvider()
             val response = provider.complete(
                 LLMRequest(
                     systemPrompt = "You are a professional social media content creator specializing in tech and AI.",
@@ -104,6 +123,7 @@ class SocialContentComposer @Inject constructor(
     }
 
     suspend fun shorten(content: String, platform: SocialPlatform): String = withContext(Dispatchers.Default) {
+        SocialWriters.refuseWhileSheIsOn(herPresence)
         val prompt = "Shorten the following ${platform.displayName} post while preserving its key message, hook, and CTA. Make it more concise:\n\n$content"
         callLlmOrFallback(prompt) {
             content.lines().filter { it.isNotBlank() }.take(3).joinToString("\n")
@@ -111,6 +131,7 @@ class SocialContentComposer @Inject constructor(
     }
 
     suspend fun expand(content: String, platform: SocialPlatform): String = withContext(Dispatchers.Default) {
+        SocialWriters.refuseWhileSheIsOn(herPresence)
         val prompt = "Expand the following ${platform.displayName} post with more detail, context, and persuasive depth without adding fluff:\n\n$content"
         callLlmOrFallback(prompt) {
             "$content\n\nKey Highlights:\n• Autonomous execution\n• Privacy-first on-device architecture\n• Open source and customizable\n\nWhat feature would you like to see next?"
@@ -118,6 +139,7 @@ class SocialContentComposer @Inject constructor(
     }
 
     suspend fun changeTone(content: String, targetTone: Tone, platform: SocialPlatform): String = withContext(Dispatchers.Default) {
+        SocialWriters.refuseWhileSheIsOn(herPresence)
         val prompt = "Rewrite the following ${platform.displayName} post to have a distinctly ${targetTone.name} tone:\n\n$content"
         callLlmOrFallback(prompt) {
             when (targetTone) {
@@ -131,6 +153,7 @@ class SocialContentComposer @Inject constructor(
     }
 
     suspend fun addCta(content: String, ctaType: String, platform: SocialPlatform): String {
+        SocialWriters.refuseWhileSheIsOn(herPresence)
         val cta = when (ctaType.lowercase()) {
             "download" -> "\n\n👉 Try OpenDroid today: https://github.com/JMAN730/opendroid"
             "feedback" -> "\n\n💬 Drop your thoughts and suggestions below!"
@@ -140,18 +163,20 @@ class SocialContentComposer @Inject constructor(
         return if (content.contains(cta.trim())) content else content + cta
     }
 
+    /** Takes the hashtags out of [content]. It writes nothing, so it runs whether she is on or not. */
     fun removeHashtags(content: String): String {
         return content.replace(Regex("#\\w+"), "").replace(Regex(" +"), " ").trim()
     }
 
     suspend fun translate(content: String, targetLanguage: String): String = withContext(Dispatchers.Default) {
+        SocialWriters.refuseWhileSheIsOn(herPresence)
         val prompt = "Translate the following social media post into $targetLanguage accurately, maintaining social media formatting and tone:\n\n$content"
         callLlmOrFallback(prompt) { content }
     }
 
     private suspend fun callLlmOrFallback(prompt: String, fallback: () -> String): String {
         return try {
-            val provider = llmProviderFactory.getActiveProvider()
+            val provider = activeProvider()
             val response = provider.complete(
                 LLMRequest(
                     systemPrompt = "You are a professional social media content editor.",

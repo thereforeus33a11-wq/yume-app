@@ -1,5 +1,7 @@
 package com.opendroid.ai.social.core.ai
 
+import com.opendroid.ai.core.agent.HerPresence
+import com.opendroid.ai.core.llm.LLMProvider
 import com.opendroid.ai.core.llm.LLMProviderFactory
 import com.opendroid.ai.core.llm.LLMRequest
 import com.opendroid.ai.data.models.ChatMessage
@@ -21,11 +23,25 @@ data class PlannedCampaignResult(
     val targetGoals: List<String>
 )
 
+/**
+ * Writes a campaign (a strategy and four to six scheduled post drafts) with a stock prompt
+ * on the main model, or from fixed templates when the model cannot be reached.
+ *
+ * While she is on ([HerPresence]) it writes nothing: [generateCampaignPlan] throws
+ * [SocialWriterRefused] before any model is called or any template is used, because posts
+ * are then written by him or by her ([SocialWriters]).
+ */
 @Singleton
-class SocialCampaignGenerator @Inject constructor(
-    private val llmProviderFactory: LLMProviderFactory,
-    private val composer: SocialContentComposer
+class SocialCampaignGenerator internal constructor(
+    private val activeProvider: suspend () -> LLMProvider,
+    private val herPresence: HerPresence
 ) {
+
+    @Inject
+    constructor(
+        llmProviderFactory: LLMProviderFactory,
+        herPresence: HerPresence
+    ) : this({ llmProviderFactory.getActiveProvider() }, herPresence)
 
     suspend fun generateCampaignPlan(
         name: String,
@@ -33,6 +49,7 @@ class SocialCampaignGenerator @Inject constructor(
         durationDays: Int = 7,
         platforms: List<SocialPlatform> = listOf(SocialPlatform.X, SocialPlatform.LINKEDIN, SocialPlatform.INSTAGRAM, SocialPlatform.TELEGRAM)
     ): PlannedCampaignResult = withContext(Dispatchers.Default) {
+        SocialWriters.refuseWhileSheIsOn(herPresence)
         val now = System.currentTimeMillis()
         val dayMillis = 86400_000L
         val endDate = now + (durationDays * dayMillis)
@@ -72,7 +89,7 @@ class SocialCampaignGenerator @Inject constructor(
         """.trimIndent()
 
         try {
-            val provider = llmProviderFactory.getActiveProvider()
+            val provider = activeProvider()
             val response = provider.complete(
                 LLMRequest(
                     systemPrompt = "You are an expert tech campaign strategist.",

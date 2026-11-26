@@ -34,8 +34,8 @@ class FinanceActionsTest {
 
         assertEquals(
             ActionResult.UserActionRequired(
-                "I opened Google Pay with \u20B9500 to alice@okaxis. " +
-                    "Confirm and enter your UPI PIN there; I can't see whether it went through."
+                "Opened Google Pay with \u20B9500 to alice@okaxis. " +
+                    "Confirm and enter your UPI PIN there; the phone cannot see whether it went through."
             ),
             result
         )
@@ -57,7 +57,7 @@ class FinanceActionsTest {
         val result = payUpi(context, app = "phonepe")
 
         assertTrue(result is ActionResult.UserActionRequired)
-        assertTrue(result.error!!.startsWith("I opened PhonePe with \u20B9100 to alice@upi."))
+        assertTrue(result.error!!.startsWith("Opened PhonePe with \u20B9100 to alice@upi."))
         assertEquals(PHONEPE_PACKAGE, context.startedIntent?.`package`)
     }
 
@@ -68,7 +68,7 @@ class FinanceActionsTest {
         val result = payUpi(context, app = "paytm")
 
         assertTrue(result is ActionResult.UserActionRequired)
-        assertTrue(result.error!!.startsWith("I opened Paytm with \u20B9100 to alice@upi."))
+        assertTrue(result.error!!.startsWith("Opened Paytm with \u20B9100 to alice@upi."))
         assertEquals(PAYTM_PACKAGE, context.startedIntent?.`package`)
     }
 
@@ -195,6 +195,18 @@ class FinanceActionsTest {
     }
 
     @Test
+    fun `a payment without a note carries no words of the app's to the payee`() = runBlocking {
+        val context = recordingContext(GPAY_PACKAGE)
+
+        paymentAction().execute(mapOf("to" to "alice@upi", "amount" to "100", "app" to "gpay"), context)
+
+        val uri = context.startedIntent?.data
+        assertEquals("alice@upi", uri?.getQueryParameter("pa"))
+        assertNull(uri?.getQueryParameter("tn"))
+        assertFalse(uri.toString().contains("OpenDroid"))
+    }
+
+    @Test
     fun `PAY_UPI schema stops offering contact names as recipients`() {
         val definition = ActionSchema.getAction("PAY_UPI")!!
         val to = definition.params.single { it.name == "to" }
@@ -234,8 +246,8 @@ class FinanceActionsTest {
 
         assertEquals(
             ActionResult.UserActionRequired(
-                "PhonePe isn't installed, so I opened your default payment app with \u20B9100 to alice@upi. " +
-                    "Confirm and enter your UPI PIN there; I can't see whether it went through."
+                "PhonePe isn't installed, so your default payment app was opened with \u20B9100 to alice@upi. " +
+                    "Confirm and enter your UPI PIN there; the phone cannot see whether it went through."
             ),
             result
         )
@@ -244,7 +256,7 @@ class FinanceActionsTest {
         val uri = context.startedIntent?.data
         assertEquals("alice@upi", uri?.getQueryParameter("pa"))
         assertEquals("100", uri?.getQueryParameter("am"))
-        assertEquals("Sent via OpenDroid", uri?.getQueryParameter("tn"))
+        assertEquals("Dinner", uri?.getQueryParameter("tn"))
     }
 
     @Test
@@ -267,7 +279,7 @@ class FinanceActionsTest {
         assertTrue(result.success)
         assertEquals(GPAY_PACKAGE, context.startedIntent?.component?.packageName)
         assertEquals(
-            "I opened Google Pay — you'll need to check your balance there with your PIN.",
+            "Opened Google Pay: check your balance there with your PIN.",
             result.data
         )
     }
@@ -281,7 +293,7 @@ class FinanceActionsTest {
         assertTrue(result.success)
         assertEquals(GPAY_PACKAGE, context.startedIntent?.component?.packageName)
         assertEquals(
-            "I opened Google Pay — you'll need to check your balance there with your PIN.",
+            "Opened Google Pay: check your balance there with your PIN.",
             result.data
         )
     }
@@ -295,7 +307,7 @@ class FinanceActionsTest {
         assertTrue(result.success)
         assertEquals(PHONEPE_PACKAGE, context.startedIntent?.component?.packageName)
         assertEquals(
-            "I opened PhonePe — you'll need to check your balance there with your PIN.",
+            "Opened PhonePe: check your balance there with your PIN.",
             result.data
         )
     }
@@ -309,7 +321,7 @@ class FinanceActionsTest {
         assertTrue(result.success)
         assertEquals(PAYTM_PACKAGE, context.startedIntent?.component?.packageName)
         assertEquals(
-            "I opened Paytm — you'll need to check your balance there with your PIN.",
+            "Opened Paytm: check your balance there with your PIN.",
             result.data
         )
     }
@@ -427,7 +439,7 @@ class FinanceActionsTest {
         app: String = "gpay",
         to: String = "alice@upi",
         amount: String = "100",
-        note: String = "Sent via OpenDroid"
+        note: String = "Dinner"
     ) = paymentAction().execute(
         mapOf("to" to to, "amount" to amount, "note" to note, "app" to app),
         context

@@ -108,12 +108,11 @@ object WhatsAppAutomator {
             val rootNode = service.rootInActiveWindow ?: continue
             val nodes = rootNode.findAccessibilityNodeInfosByViewId(id)
             for (node in nodes) {
-                val text = node.text?.toString() ?: ""
                 val empty = isInputEmpty(node)
                 node.recycle()
                 if (!empty) {
                     // Input field still has text — message likely wasn't sent
-                    Log.w("WhatsAppAutomator", "Post-send check: input field still has text '$text', message may not have been sent")
+                    Log.w("WhatsAppAutomator", "Post-send check: input field still has text, message may not have been sent")
                     return false
                 }
             }

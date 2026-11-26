@@ -53,7 +53,7 @@ class ProposedPlanApprovalTest {
         val state = MutableStateFlow<AgentState>(AgentState.PlanProposed(plan()))
 
         assertTrue(claimProposedPlan(state, "p1"))
-        assertEquals(AgentState.Thinking, state.value)
+        assertEquals(AgentState.Thinking(com.opendroid.ai.core.agent.PhoneWork.STARTING_APPROVED), state.value)
         assertFalse(claimProposedPlan(state, "p1"))
     }
 
@@ -69,7 +69,7 @@ class ProposedPlanApprovalTest {
 
     @Test
     fun `a failure while running an approved plan fails the plan instead of escaping`() = runBlocking {
-        val state = MutableStateFlow<AgentState>(AgentState.Thinking)
+        val state = MutableStateFlow<AgentState>(AgentState.Thinking())
         var planFailed = false
 
         runApprovedPlan(state, failPlan = { planFailed = true }) {
@@ -82,7 +82,7 @@ class ProposedPlanApprovalTest {
 
     @Test
     fun `the error still shows when failing the plan throws too`() = runBlocking {
-        val state = MutableStateFlow<AgentState>(AgentState.Thinking)
+        val state = MutableStateFlow<AgentState>(AgentState.Thinking())
 
         runApprovedPlan(state, failPlan = { error("still closed") }) {
             throw IllegalStateException("database is closed")
@@ -93,7 +93,7 @@ class ProposedPlanApprovalTest {
 
     @Test
     fun `a cancel while running an approved plan is not reported as a failure`() = runBlocking {
-        val state = MutableStateFlow<AgentState>(AgentState.Thinking)
+        val state = MutableStateFlow<AgentState>(AgentState.Thinking())
         var planFailed = false
 
         try {
@@ -105,6 +105,6 @@ class ProposedPlanApprovalTest {
         }
 
         assertFalse(planFailed)
-        assertEquals(AgentState.Thinking, state.value)
+        assertEquals(AgentState.Thinking(), state.value)
     }
 }

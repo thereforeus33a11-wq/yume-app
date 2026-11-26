@@ -219,13 +219,6 @@ object ActionSchema {
             category = ActionCategory.SYSTEM
         ),
         ActionDefinition(
-            name = "RECORD_SCREEN",
-            description = "Records the screen for a duration",
-            params = listOf(ParamDefinition("duration", ParamType.STRING, false, "Duration in seconds", defaultValue = "30")),
-            examples = listOf("record screen", "screen record"),
-            category = ActionCategory.SYSTEM
-        ),
-        ActionDefinition(
             name = "INSTALL_APP",
             description = "Opens Play Store to install an app",
             params = listOf(ParamDefinition("appName", ParamType.STRING, true, "App name to install")),
@@ -1007,7 +1000,10 @@ object ActionSchema {
         ),
         ActionDefinition(
             name = "SCHEDULE_MACRO",
-            description = "Schedules a macro to run at specific times",
+            // Macros do not run on a timer in this build: this action only says so, so that a
+            // request for a timed macro is answered honestly instead of running the macro now.
+            description = "Macros cannot run on a timer in this build: this action changes nothing and always " +
+                "refuses, saying how to run the macro instead. Plan it only to answer a request to run a macro at a time",
             params = listOf(
                 ParamDefinition("macroName", ParamType.STRING, true, "Macro name"),
                 ParamDefinition("cronExpression", ParamType.STRING, true, "Cron schedule expression")
@@ -1034,7 +1030,7 @@ object ActionSchema {
         ),
         ActionDefinition(
             name = "RUN_ROUTINE",
-            description = "Runs an automated habit routine (e.g. morning routine, evening wrap-up)",
+            description = "Runs a saved habit routine now (e.g. morning routine, evening wrap-up)",
             params = listOf(
                 ParamDefinition("routineName", ParamType.STRING, false, "Name of the routine (e.g. Morning Routine)"),
                 ParamDefinition("routineId", ParamType.STRING, false, "ID of the routine")
@@ -1044,10 +1040,13 @@ object ActionSchema {
         ),
         ActionDefinition(
             name = "GET_MORNING_BRIEFING",
-            description = "Provides a morning briefing summarizing meetings, calendar, notifications, and tasks",
+            description = "Reads today's events from his calendar and his latest notifications",
             params = listOf(
-                ParamDefinition("section", ParamType.STRING, false, "Section to summarize (full, schedule, notifications)", defaultValue = "full"),
-                ParamDefinition("speak", ParamType.BOOLEAN, false, "Whether to read briefing aloud", defaultValue = true)
+                ParamDefinition(
+                    "section", ParamType.STRING, false,
+                    "What to read: full (calendar and notifications), schedule (calendar only), notifications, or evening (tomorrow's calendar and notifications)",
+                    defaultValue = "full"
+                )
             ),
             examples = listOf("give me my morning briefing", "morning briefing", "summarize today's meetings and notifications", "what's my schedule today"),
             category = ActionCategory.PRODUCTIVITY
@@ -1063,12 +1062,12 @@ object ActionSchema {
         ),
         ActionDefinition(
             name = "APPROVE_ROUTINE",
-            description = "Approves a detected habit routine and converts it into active automation",
+            description = "Saves a detected habit routine, so that it can be run on request. It does not run by itself",
             params = listOf(
                 ParamDefinition("routineName", ParamType.STRING, false, "Name of the routine to approve"),
                 ParamDefinition("routineId", ParamType.STRING, false, "ID of the routine")
             ),
-            examples = listOf("approve morning routine", "automate this routine", "yes automate it"),
+            examples = listOf("approve morning routine", "save this routine", "yes save it"),
             category = ActionCategory.MACRO
         ),
 
@@ -1242,6 +1241,25 @@ object ActionSchema {
             examples = listOf("wait 2 seconds", "wait for the app to load", "pause for a moment"),
             category = ActionCategory.ADVANCED
         ),
+        ActionDefinition(
+            name = "LIST_SHORTCUTS",
+            description = "Lists the shortcuts an installed app offers (for example \"New note\", \"Scan\", \"Message\" a person), by their labels. " +
+                "Works while this app is the phone's digital assistant.",
+            params = listOf(ParamDefinition("app", ParamType.STRING, true, "The app's name as the phone shows it")),
+            examples = listOf("what shortcuts does keep have", "list the shortcuts of samsung notes"),
+            category = ActionCategory.ADVANCED
+        ),
+        ActionDefinition(
+            name = "OPEN_SHORTCUT",
+            description = "Starts one of an installed app's shortcuts, named by its label (see LIST_SHORTCUTS). " +
+                "Works while this app is the phone's digital assistant.",
+            params = listOf(
+                ParamDefinition("app", ParamType.STRING, true, "The app's name as the phone shows it"),
+                ParamDefinition("shortcut", ParamType.STRING, true, "The shortcut's label, or the start of it")
+            ),
+            examples = listOf("start a new note in keep", "open the scan shortcut of google drive"),
+            category = ActionCategory.ADVANCED
+        ),
 
         // ── AGENT ───────────────────────────────────────
 
@@ -1276,8 +1294,29 @@ object ActionSchema {
             category = ActionCategory.NOTIFICATION
         ),
         ActionDefinition(
+            name = "REPLY_NOTIFICATION",
+            description = "Answers a notification that is on the phone now through its own reply button. " +
+                "The notification is named by the short id the phone gave it (n1, n2, ...).",
+            params = listOf(
+                ParamDefinition("id", ParamType.STRING, true, "The notification's id, for example n3"),
+                ParamDefinition("text", ParamType.STRING, true, "The words of the answer, exactly")
+            ),
+            examples = listOf("reply to notification n3 saying on my way", "answer n2: thanks"),
+            category = ActionCategory.NOTIFICATION
+        ),
+        ActionDefinition(
+            name = "CLEAR_NOTIFICATION",
+            description = "Clears a notification that is on the phone now, named by its short id (n1, n2, ...).",
+            params = listOf(ParamDefinition("id", ParamType.STRING, true, "The notification's id, for example n3")),
+            examples = listOf("clear notification n4", "dismiss n2"),
+            category = ActionCategory.NOTIFICATION
+        ),
+        ActionDefinition(
             name = "AUTO_REPLY_TOGGLE",
-            description = "Enables or disables auto-reply for messages",
+            // Auto-reply is off in this build: nothing answers messages for the owner, and this
+            // action only says so. The description tells the planner not to offer it.
+            description = "Auto-reply is off in this build: nothing answers messages for the owner, " +
+                "so this action changes nothing and always refuses. Do not plan it",
             params = listOf(
                 ParamDefinition("state", ParamType.ENUM, false, "Turn on or off", listOf("on", "off"), defaultValue = "on"),
                 ParamDefinition("app", ParamType.STRING, false, "Specific app (whatsapp, telegram, discord, sms, email), or all for the global switch. Leave out for the global switch")
@@ -1315,7 +1354,9 @@ object ActionSchema {
             name = "SOCIAL_CREATE_POST",
             description = "Creates and drafts a platform-adapted social media post",
             params = listOf(
-                ParamDefinition("topic", ParamType.STRING, true, "Topic or announcement to write about"),
+                // Saved verbatim as the draft when given; the composer writes from the topic only without it.
+                ParamDefinition("content", ParamType.STRING, false, "The exact words of the post"),
+                ParamDefinition("topic", ParamType.STRING, false, "Topic or announcement to write about, when no content is given"),
                 ParamDefinition("platform", ParamType.STRING, false, "Target platform (X, Instagram, LinkedIn, Telegram, Discord, Facebook, YouTube)", defaultValue = "X"),
                 ParamDefinition("tone", ParamType.ENUM, false, "Tone of the post", listOf("professional", "casual", "excited", "technical", "minimal"), defaultValue = "professional")
             ),
@@ -1327,7 +1368,8 @@ object ActionSchema {
         ),
         ActionDefinition(
             name = "SOCIAL_SCHEDULE_POST",
-            description = "Schedules a drafted post for future publication",
+            description = "Sets a reminder to publish a drafted post at a later time. It does not publish: " +
+                "the post goes out only when he taps Publish",
             params = listOf(
                 ParamDefinition("postId", ParamType.STRING, true, "ID of the post to schedule"),
                 ParamDefinition("hours", ParamType.INT, false, "Hours from now to schedule (default: 24)", defaultValue = 24)
@@ -1364,7 +1406,7 @@ object ActionSchema {
         ),
         ActionDefinition(
             name = "SOCIAL_CREATE_REPORT",
-            description = "Generates an executive weekly social media report with AI insights and recommendations",
+            description = "Reports the last seven days of his social accounts, counted: posts, reach, engagement, followers, comments, replies and the top post",
             params = emptyList(),
             examples = listOf("create a weekly social report", "generate social report", "export social performance"),
             category = ActionCategory.SOCIAL
@@ -1383,6 +1425,30 @@ object ActionSchema {
                 "plan a social media campaign"
             ),
             category = ActionCategory.SOCIAL
+        ),
+
+        // ── HER PICTURES ────────────────────────────────
+
+        ActionDefinition(
+            name = "MAKE_SELF_PICTURE",
+            description = "Makes a new picture of the persona herself: drawn new in her look and matched to her own pictures on the phone " +
+                "so it keeps her face and look, age-checked, and kept with her pictures. 'description' says what is different " +
+                "(pose, place, clothes, framing); 'from' names, by its caption, one of his own pictures of her or one of her reference pictures (an original or a master) " +
+                "to make a small change to that picture instead; a picture a model made, hers included, is never changed, so ask for a new picture for it; " +
+                "'views' (front, back, left, right, or all) makes a full-body reference of her from those sides instead, one picture per side.",
+            params = listOf(
+                ParamDefinition("description", ParamType.STRING, false, "What the new picture shows that is different (needed unless views is given)"),
+                ParamDefinition("from", ParamType.STRING, false, "Words from the caption of the picture to change a little: an original or a master, never one a model made"),
+                ParamDefinition("views", ParamType.STRING, false, "For a full-body reference: front, back, left, right, or all")
+            ),
+            examples = listOf(
+                "make a picture of yourself on a rooftop at night",
+                "draw yourself sitting on the curb",
+                "make a full-body reference of yourself from the front, back and both sides"
+            ),
+            category = ActionCategory.MEDIA,
+            // It costs money on his Venice account and sends one of her pictures out: never run unasked.
+            neverAutoApprove = true
         )
     )
 
@@ -1422,6 +1488,44 @@ object ActionSchema {
     /** Check if action should never be auto-approved (moves money or irreversible) */
     fun isNeverAutoApprove(actionName: String): Boolean =
         ALL_ACTIONS.firstOrNull { it.name == actionName }?.neverAutoApprove ?: false
+
+    /**
+     * Actions whose result is the owner's private data rather than a note that something
+     * was done: what his notifications, messages, mail, clipboard, screen, calendar, files,
+     * saved memory, contacts and app list hold, and what was worked out from them or from
+     * where he is. VERIFY_CONTACT is a registered action without a schema entry.
+     */
+    private val PERSONAL_DATA_ACTIONS = setOf(
+        "READ_NOTIFICATIONS", "READ_MESSAGES", "READ_EMAILS", "SOCIAL_CHECK_INBOX",
+        "GET_CLIPBOARD", "GET_SCREEN_TEXT", "ANALYZE_SCREENSHOT", "READ_AND_REMEMBER_SCREEN",
+        "LIST_CALENDAR_TODAY", "LIST_CALENDAR_WEEK",
+        "READ_FILE", "LIST_FILES",
+        "RECALL_MEMORY", "READ_NOTES", "QUERY_KNOWLEDGE_GRAPH",
+        "VERIFY_CONTACT", "LIST_INSTALLED_APPS",
+        "GET_MORNING_BRIEFING", "DETECT_ROUTINES", "GET_WEATHER"
+    )
+
+    /**
+     * True when the result of [canonicalAction] holds the owner's private data. Such a
+     * result is shown to him and may be read by a model on a private route; it is kept out
+     * of anything sent to a model whose host could read it. Takes the dispatcher's
+     * canonical name, since a plan may spell an action in many ways.
+     */
+    fun readsPersonalData(canonicalAction: String): Boolean =
+        canonicalAction.trim().uppercase() in PERSONAL_DATA_ACTIONS
+
+    /**
+     * Actions that look a contact up by name. When the contact comes from a pick he saved
+     * earlier, their result opens with who that is ([SavedPickNotice]): a name and part
+     * of a number from his contacts, in a result that otherwise only says what was done.
+     */
+    private val CONTACT_NAMING_ACTIONS = setOf(
+        "MAKE_CALL", "MAKE_VIDEO_CALL", "SEND_SMS", "SEND_WHATSAPP", "SEND_TELEGRAM"
+    )
+
+    /** True when the result of [canonicalAction] can name the contact a saved pick stands for. */
+    fun resultNamesContact(canonicalAction: String): Boolean =
+        canonicalAction.trim().uppercase() in CONTACT_NAMING_ACTIONS
 
     /**
      * Build strict schema text for LLM prompt.

@@ -1,6 +1,7 @@
 package com.opendroid.ai.data.db.dao
 
 import androidx.room.*
+import com.opendroid.ai.core.persona.PersonaNotes
 import com.opendroid.ai.data.db.entities.MemoryEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -34,7 +35,13 @@ interface MemoryDao {
     @Query("DELETE FROM memories WHERE `key` = :key")
     suspend fun deleteMemory(key: String)
 
-    @Query("DELETE FROM memories WHERE type = :type")
+    /**
+     * Deletes the rows of one type, except the persona's notebook. Her notes are stored
+     * as rows of this table, but they are hers and not the assistant's memory of that
+     * type: wiping a category on the Memory screen must not take them with it. The
+     * notebook is emptied only by its own action.
+     */
+    @Query("DELETE FROM memories WHERE type = :type AND `key` NOT LIKE '" + PersonaNotes.KEY_PREFIX + "%'")
     suspend fun clearMemoryByType(type: String)
 
     @Query("""DELETE FROM memories 

@@ -1,0 +1,8 @@
+data: {"id":"chatcmpl-7f3a","object":"chat.completion.chunk","created":1763700000,"model":"xiaomi-mimo-v2-6-flash","choices":[{"index":0,"delta":{"role":"assistant","content":""},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"chatcmpl-7f3a","object":"chat.completion.chunk","created":1763700000,"model":"xiaomi-mimo-v2-6-flash","choices":[{"index":0,"delta":{"content":"so i was "},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"chatcmpl-7f3a","object":"chat.completion.chunk","created":1763700000,"model":"xiaomi-mimo-v2-6-flash","choices":[{"index":0,"delta":{"content":"thinking"},"logprobs":null,"finish_reason":null}]}
+
+data: {"error":{"message":"Upstream model failed","type":"server_error","code":502}}
+

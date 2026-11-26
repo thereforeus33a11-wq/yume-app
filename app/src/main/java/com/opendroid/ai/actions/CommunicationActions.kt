@@ -21,6 +21,7 @@ import com.opendroid.ai.actions.base.ActionResult
 import com.opendroid.ai.core.agent.Contact
 import com.opendroid.ai.core.agent.ContactResolution
 import com.opendroid.ai.core.agent.ContactResolver
+import com.opendroid.ai.core.agent.SavedPickNotice
 import com.opendroid.ai.core.agent.maskPhone
 import com.opendroid.ai.core.util.DeviceCapabilities
 import com.opendroid.ai.core.util.SmsSendOutcome
@@ -177,7 +178,7 @@ class CommunicationActions internal constructor(
      */
     private fun ActionResult.namingSavedPick(contact: Contact): ActionResult {
         if (contact.source != "memory") return this
-        val notice = "Using ${contact.name} (${maskPhone(contact.phoneNumber)}). "
+        val notice = SavedPickNotice.of(contact.name, maskPhone(contact.phoneNumber))
         return when (this) {
             is ActionResult.Success -> copy(dataMap = dataMap + ("message" to notice + data.orEmpty()))
             is ActionResult.Failure -> copy(errorMsg = notice + errorMsg)
@@ -203,7 +204,7 @@ class CommunicationActions internal constructor(
                     .namingSavedPick(resolved.contact)
                 is ContactResolution.Ambiguous -> buildContactPickerResult(contact, resolved.matches, "MAKE_CALL")
                 is ContactResolution.NotFound -> ActionResult.NeedsInput(
-                    question = "I couldn't find '$contact' in your contacts. What's their number?",
+                    question = "'$contact' is not in your contacts. What's their number?",
                     metadata = mapOf("param" to "contact")
                 )
             }
@@ -226,7 +227,7 @@ class CommunicationActions internal constructor(
                     mapOf("message" to message)
                 )
                 is ContactResolution.NotFound -> ActionResult.NeedsInput(
-                    question = "I couldn't find '$contact'. What's their WhatsApp number?",
+                    question = "'$contact' was not found. What's their WhatsApp number?",
                     metadata = mapOf("param" to "contact")
                 )
             }
@@ -273,7 +274,7 @@ class CommunicationActions internal constructor(
                     mapOf("message" to message)
                 )
                 is ContactResolution.NotFound -> ActionResult.NeedsInput(
-                    question = "I couldn't find '$contact' in your contacts. What's their phone number or Telegram @username?",
+                    question = "'$contact' is not in your contacts. What's their phone number or Telegram @username?",
                     metadata = mapOf("param" to "contact")
                 )
             }
@@ -347,7 +348,7 @@ class CommunicationActions internal constructor(
                     mapOf("message" to message)
                 )
                 is ContactResolution.NotFound -> ActionResult.NeedsInput(
-                    question = "I couldn't find '$contact'. What's their phone number?",
+                    question = "'$contact' was not found. What's their phone number?",
                     metadata = mapOf("param" to "contact")
                 )
             }
@@ -398,7 +399,7 @@ class CommunicationActions internal constructor(
                     // Verification says input field still has text — send didn't work.
                     // The message is still in WhatsApp, so a fallback must not send it again.
                     return ActionResult.UserActionRequired(
-                        "I tapped send but the message is still in the WhatsApp input field. Please send it manually."
+                        "Send was tapped, but the message is still in the WhatsApp input field. Send it by hand."
                     )
                 }
             }
@@ -406,7 +407,7 @@ class CommunicationActions internal constructor(
             // No accessibility service or couldn't click send — chat is open with message pre-filled.
             // Not a plain Failure: a fallback SEND_SMS would duplicate it once the user taps Send.
             ActionResult.UserActionRequired(
-                "I've opened the chat with $contactLabel on WhatsApp with your message ready. Review it and tap Send; sending was not verified."
+                "Opened the chat with $contactLabel on WhatsApp with your message ready. Review it and tap Send; sending was not verified."
             )
         } catch (e: Exception) {
             Log.e("SendWhatsApp", "WhatsApp failed: ${e.localizedMessage}")
@@ -533,7 +534,7 @@ class CommunicationActions internal constructor(
                             SmsSendOutcome.SENT -> ActionResult(true, "Text sent to $contactLabel!", null)
                             SmsSendOutcome.FAILED -> ActionResult(false, null, "The text to $contactLabel didn't send. Check that the phone has service and try again.")
                             SmsSendOutcome.PARTLY_FAILED -> ActionResult(false, null, "Part of the text to $contactLabel failed, so some of it may already have gone through. Check your messages before sending it again.")
-                            SmsSendOutcome.UNCONFIRMED -> ActionResult(false, null, "I couldn't confirm the text to $contactLabel went through. Check your messages before sending it again.")
+                            SmsSendOutcome.UNCONFIRMED -> ActionResult(false, null, "The text to $contactLabel could not be confirmed as sent. Check your messages before sending it again.")
                         }
                     }
                 } catch (_: Exception) {
@@ -567,7 +568,7 @@ class CommunicationActions internal constructor(
             // Couldn't auto-send — the composer is open with the text in it.
             // Not a plain Failure: a fallback SEND_WHATSAPP would duplicate it once the user taps Send.
             ActionResult.UserActionRequired(
-                "I've opened your message to $contactLabel but couldn't tap send automatically. Review it and tap Send; sending was not verified."
+                "Opened your message to $contactLabel, but send could not be tapped automatically. Review it and tap Send; sending was not verified."
             )
         } catch (e: Exception) {
             try {
@@ -660,7 +661,7 @@ class CommunicationActions internal constructor(
                     .namingSavedPick(resolved.contact)
                 is ContactResolution.Ambiguous -> buildContactPickerResult(contact, resolved.matches, "MAKE_VIDEO_CALL")
                 is ContactResolution.NotFound -> ActionResult.NeedsInput(
-                    question = "I couldn't find '$contact' in your contacts. What's their number?",
+                    question = "'$contact' is not in your contacts. What's their number?",
                     metadata = mapOf("param" to "contact")
                 )
             }

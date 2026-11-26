@@ -70,12 +70,16 @@ class CalendarActions @Inject constructor(
 
         fun unreadTimeNote(text: String, moment: EventMoment?): String? =
             if (text.isNotBlank() && moment == null) {
-                "I couldn't read the time '$text', so set it in the editor."
+                "The time '$text' could not be read, so set it in the editor."
             } else {
                 null
             }
 
         /** Writing to the calendar directly needs WRITE_CALENDAR, which the app deliberately doesn't declare. */
+        /**
+         * The calendar editor, filled in. A blank [description] is left out: the app adds no
+         * words of its own to an event, which goes to everyone invited to it.
+         */
         fun calendarInsertIntent(
             title: String,
             description: String,
@@ -84,7 +88,7 @@ class CalendarActions @Inject constructor(
         ): Intent = Intent(Intent.ACTION_INSERT).apply {
             data = CalendarContract.Events.CONTENT_URI
             putExtra(CalendarContract.Events.TITLE, title)
-            putExtra(CalendarContract.Events.DESCRIPTION, description)
+            if (description.isNotBlank()) putExtra(CalendarContract.Events.DESCRIPTION, description)
             if (moment != null) {
                 // Calendar editors read all-day times as UTC, so local midnight east of UTC would land on the day before.
                 val begin = if (moment.hasTime) moment.begin else moment.begin.toLocalDate().atStartOfDay(ZoneOffset.UTC)
@@ -128,7 +132,7 @@ class CalendarActions @Inject constructor(
 
             val intent = calendarInsertIntent(
                 title = title,
-                description = params["description"] ?: "Created by OpenDroid",
+                description = params["description"].orEmpty(),
                 moment = moment,
                 durationSeconds = durationSeconds ?: DEFAULT_EVENT_SECONDS
             ).apply {
@@ -147,9 +151,9 @@ class CalendarActions @Inject constructor(
             val notes = listOfNotNull(
                 unreadTimeNote(dateTimeText, moment),
                 durationText?.takeIf { durationSeconds == null && moment?.hasTime == true }
-                    ?.let { "I couldn't read the duration '$it', so I used one hour." }
+                    ?.let { "The duration '$it' could not be read, so one hour was used." }
             )
-            return openCalendarEditor(context, intent, "I opened the calendar with '$title'; please review it and save to add the event.", notes)
+            return openCalendarEditor(context, intent, "Opened the calendar with '$title': review it and save to add the event.", notes)
         }
     }
 
@@ -171,7 +175,7 @@ class CalendarActions @Inject constructor(
             val repeat = params["repeat"].orEmpty()
             val days = EventTimeParser.parseAlarmDays(repeat)
                 ?: return ActionResult(false, null,
-                    "I couldn't read the repeat schedule '$repeat', so no alarm was set. Please use daily, weekdays, weekends, or day names.")
+                    "The repeat schedule '$repeat' could not be read, so no alarm was set. Please use daily, weekdays, weekends, or day names.")
 
             // Try Method 1: AlarmClock Intent (most reliable)
             val method1 = tryAlarmClockIntent(hour, minute, days, label, context)
@@ -242,7 +246,7 @@ class CalendarActions @Inject constructor(
                     context.startActivity(clockIntent)
                     val timeFormatted = formatTime(hour, minute, days)
                     ActionResult(true,
-                        "I opened the Clock app — please set your alarm for $timeFormatted there.", null)
+                        "Opened the Clock app: set your alarm for $timeFormatted there.", null)
                 } else {
                     null
                 }
@@ -374,7 +378,7 @@ class CalendarActions @Inject constructor(
 
             val intent = calendarInsertIntent(
                 title = title,
-                description = params["description"] ?: "Created by OpenDroid",
+                description = params["description"].orEmpty(),
                 moment = moment,
                 durationSeconds = DEFAULT_EVENT_SECONDS
             ).apply {
@@ -384,9 +388,9 @@ class CalendarActions @Inject constructor(
             val notes = listOfNotNull(
                 unreadTimeNote(dateTimeText, moment),
                 repeatText?.takeIf { repeat == null }
-                    ?.let { "I couldn't read the repeat schedule '$it', so set it in the editor." }
+                    ?.let { "The repeat schedule '$it' could not be read, so set it in the editor." }
             )
-            return openCalendarEditor(context, intent, "I opened the calendar with your reminder '$title'; please review it and save to set it.", notes)
+            return openCalendarEditor(context, intent, "Opened the calendar with your reminder '$title': review it and save to set it.", notes)
         }
     }
 
@@ -400,14 +404,14 @@ class CalendarActions @Inject constructor(
                 params["description"],
                 params["priority"]?.let { "Priority: $it" },
                 params["list"]?.let { "List: $it" }
-            ).filter { it.isNotBlank() }.joinToString("\n").ifEmpty { "Created by OpenDroid" }
+            ).filter { it.isNotBlank() }.joinToString("\n")
 
             // There is no task store in the app, so the task lives in the calendar once the user saves it.
             val intent = calendarInsertIntent(title, description, moment, DEFAULT_EVENT_SECONDS)
             return openCalendarEditor(
                 context,
                 intent,
-                "I opened the calendar with the task '$title'; please review it and save to add it.",
+                "Opened the calendar with the task '$title': review it and save to add it.",
                 listOfNotNull(unreadTimeNote(dueText, moment))
             )
         }
@@ -457,6 +461,7 @@ class CalendarActions @Inject constructor(
         override val name: String = "READ_AND_REMEMBER_SCREEN"
         override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
             val topic = params["topic"] ?: params["query"] ?: "important information"
+            com.opendroid.ai.accessibility.GenericAppAutomator.ownScreenRefusal()?.let { return ActionResult(false, null, it) }
 
             return try {
                 val extractedInfo = visionEngine.get().extractAndStructureScreenInfo(topic)
@@ -480,7 +485,7 @@ class CalendarActions @Inject constructor(
                     )
                 )
 
-                val confirmation = "I've read the screen and saved this to your notes:\n\n$extractedInfo"
+                val confirmation = "Read the screen and saved this to your notes:\n\n$extractedInfo"
                 ActionResult.Success(
                     dataMap = mapOf(
                         "message" to confirmation,
@@ -512,13 +517,13 @@ class CalendarActions @Inject constructor(
                 }
 
                 if (matches.isEmpty()) {
-                    return ActionResult(true, "I don't have any saved information or notes about '$query'.", null)
+                    return ActionResult(true, "No saved information or notes about '$query'.", null)
                 }
 
                 val formatted = matches.sortedByDescending { it.timestamp }.take(5).joinToString("\n\n---\n\n") { memory ->
                     memory.value
                 }
-                ActionResult(true, "Here is what I found about '$query':\n\n$formatted", null)
+                ActionResult(true, "Found about '$query':\n\n$formatted", null)
             } catch (e: Exception) {
                 Log.e("RecallMemory", "Failed to recall memory: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't retrieve memory right now.")
@@ -549,7 +554,7 @@ class CalendarActions @Inject constructor(
                     return ActionResult(true, "No knowledge graph entries found matching your query.", null)
                 }
 
-                val sb = StringBuilder("Here is what I found in your Personal Knowledge Graph:\n\n")
+                val sb = StringBuilder("Found in your Personal Knowledge Graph:\n\n")
                 val grouped = matched.groupBy { it.tier }
                 for ((tier, nodes) in grouped) {
                     sb.append("== Level: ${tier.name} ==\n")

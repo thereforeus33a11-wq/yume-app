@@ -114,21 +114,13 @@ class CrashLogRedactorTest {
     // --- Applied at capture time, not at share time ---------------------------
 
     @Test
-    fun `formatter redacts the exception message`() {
-        val message = CrashReportFormatter.messageOf(
-            IllegalStateException("OpenAI request failed: Code 401 - sk-proj-Ab1Cd2Ef3Gh4Ij5")
-        )
-        assertFalse(message!!.contains("sk-proj-Ab1Cd2Ef3Gh4Ij5"))
-        assertTrue(message.contains(CrashLogRedactor.REDACTED))
-    }
-
-    @Test
-    fun `formatter redacts the stack trace`() {
+    fun `the formatter writes no exception message, so no secret in one reaches the record`() {
         val trace = CrashReportFormatter.stackTraceOf(
-            IllegalStateException("failed for key=AIzaSyD-1234567890abcdefg")
+            IllegalStateException("OpenAI request failed: Code 401 - sk-proj-Ab1Cd2Ef3Gh4Ij5, failed for key=AIzaSyD-1234567890abcdefg")
         )
+        assertFalse(trace.contains("sk-proj-Ab1Cd2Ef3Gh4Ij5"))
         assertFalse(trace.contains("AIzaSyD-1234567890abcdefg"))
-        assertTrue(trace.contains(CrashLogRedactor.REDACTED))
+        assertFalse(trace.contains("OpenAI request failed"))
     }
 
     @Test
@@ -161,7 +153,7 @@ class CrashLogRedactorTest {
         )
 
         val stored = recorded.single()
-        assertFalse(stored.message!!.contains("AIzaSyD-1234567890abcdefg"))
+        assertEquals(null, stored.message)
         assertFalse(stored.stackTrace.contains("AIzaSyD-1234567890abcdefg"))
     }
 }

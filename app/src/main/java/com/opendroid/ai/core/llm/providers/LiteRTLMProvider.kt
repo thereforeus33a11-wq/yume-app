@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.opendroid.ai.core.llm.*
+import com.opendroid.ai.core.llm.error.LLMErrorMapper
 import com.opendroid.ai.data.models.ChatMessage
 import com.opendroid.ai.data.models.selectedModelFor
 import com.opendroid.ai.data.repository.SettingsRepository
@@ -55,6 +56,9 @@ class LiteRTLMProvider @Inject constructor(
     override val name: String = "LiteRT-LM (On-device)"
     override val availableModels: List<String>
         get() = OnDeviceModelRegistry.liteRTOnly.map { it.id }
+
+    /** The engine hands text on as it is decoded. */
+    override val streamsLive: Boolean = true
 
     /**
      * Resolves the model spec for the currently selected model.
@@ -136,7 +140,8 @@ class LiteRTLMProvider @Inject constructor(
                     request.tools?.map { ToolDefinition(it.name, it.description, it.parameters) }
                         ?: emptyList(),
                     spec,
-                    request.maxTokens
+                    request.maxTokens,
+                    persona = request.persona
                 )
 
                 val outputText = invokeLiteRTInference(modelPath, spec, prompt, request.maxTokens, request.temperature)
@@ -158,6 +163,8 @@ class LiteRTLMProvider @Inject constructor(
 
     override fun streamComplete(request: LLMRequest): Flow<String> = flow {
         val modelId = request.model?.takeIf { it.isNotBlank() } ?: ProviderCatalog.defaultModel(name)
+        // A failure of whoever reads this stream is theirs and is passed back untouched.
+        var readerFailure: Throwable? = null
         try {
             val spec = resolveModelSpec(modelId)
             checkSdkCompatibility(spec)
@@ -170,15 +177,30 @@ class LiteRTLMProvider @Inject constructor(
                 request.tools?.map { ToolDefinition(it.name, it.description, it.parameters) }
                     ?: emptyList(),
                 spec,
-                request.maxTokens
+                request.maxTokens,
+                persona = request.persona
             )
 
-            emitAll(engineHost.stream(modelPath, spec, prompt, request.maxTokens, request.temperature))
+            engineHost.stream(
+                modelPath, spec, prompt, request.maxTokens, request.temperature,
+                // A reply that was stopped at the length limit is kept and marked as cut off.
+                onCutOff = { request.outcome?.finishReason = FinishReason.LENGTH }
+            ).collect { chunk ->
+                try {
+                    emit(chunk)
+                } catch (e: Throwable) {
+                    readerFailure = e
+                    throw e
+                }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            val spec = resolveModelSpec(modelId)
-            emit("Error (LiteRT-LM): ${handleThrowable(e, spec).localizedMessage}")
+            if (e === readerFailure) throw e
+            // Thrown, never handed on as text: text in this stream is the reply, and an
+            // error sentence in it would be stored, shown and spoken as what was said.
+            val spec = runCatching { resolveModelSpec(modelId) }.getOrNull()
+            throw if (spec != null) handleThrowable(e, spec) else e
         }
     }
 
@@ -392,10 +414,17 @@ class LiteRTLMProvider @Inject constructor(
         messages: List<ChatMessage>,
         tools: List<ToolDefinition>,
         spec: OnDeviceModelSpec? = null,
-        requestedMaxTokens: Int = 512
+        requestedMaxTokens: Int = 512,
+        persona: Boolean = false
     ): String {
         val window = spec?.contextWindow ?: 2048
         val minOutput = minOf(requestedMaxTokens, 512).coerceAtLeast(PromptBudget.MIN_OUTPUT_TOKENS)
+
+        // Her card and notes are never cut to fit a small model: half a card is another
+        // character, and the rules about what is true come after it. It fails instead.
+        if (persona && !PromptBudget.systemPromptFits(systemPrompt, window)) {
+            throw LLMErrorMapper.promptTooLarge(name, spec?.id.orEmpty())
+        }
 
         val sbHeader = StringBuilder()
         val trimmedSystemPrompt = PromptBudget.trimSystemPrompt(systemPrompt, window)

@@ -158,7 +158,7 @@ fun CrashLogScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        "Crashes are captured automatically and kept on this device.",
+                        CRASH_LOG_KEEPS,
                         fontSize = 13.sp,
                         color = themeColors.textSecondary.copy(alpha = 0.6f)
                     )
@@ -230,17 +230,7 @@ private fun CrashCard(
                 )
             }
 
-            if (!crash.message.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = crash.message,
-                    fontSize = 13.sp,
-                    color = themeColors.textPrimary,
-                    maxLines = if (expanded) Int.MAX_VALUE else 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
+            // A record holds no message (I8): the kind of error, and where in the app's code it happened.
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "v${crash.device.appVersionName} · Android ${crash.device.androidRelease} · " +
@@ -297,3 +287,8 @@ private fun CrashCard(
         }
     }
 }
+
+/** What a crash record keeps, for his screen. */
+internal const val CRASH_LOG_KEEPS =
+    "Crashes are captured automatically and kept on this device: the kind of error and where in the app's code it happened, " +
+        "as class names and line numbers. Never an error's message, nor anything she or you said."

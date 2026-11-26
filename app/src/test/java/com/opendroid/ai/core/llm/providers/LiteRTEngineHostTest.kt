@@ -210,6 +210,22 @@ class LiteRTEngineHostTest {
     }
 
     @Test
+    fun `a stream that was stopped at the output cap says so, one that ended by itself does not`() = runBlocking(Dispatchers.Default) {
+        var cutOff = 0
+
+        // The model would go on for a long time; the host stops it at the cap.
+        val long = LiteRTEngineHost(FakeRuntime(tokens = 100_000, tokenDelayMs = 0)::open)
+        val stopped = long.stream(PATH, spec, PROMPT, 16, 0.5f, onCutOff = { cutOff++ }).toList()
+        assertTrue(stopped.isNotEmpty())
+        assertEquals(1, cutOff)
+
+        // The model ends after a few words, well inside the cap.
+        val short = LiteRTEngineHost(FakeRuntime(tokens = 3, tokenDelayMs = 0)::open)
+        assertEquals(listOf("tok ", "tok ", "tok "), short.stream(PATH, spec, PROMPT, 500, 0.5f, onCutOff = { cutOff++ }).toList())
+        assertEquals("a reply that ended by itself is not cut off", 1, cutOff)
+    }
+
+    @Test
     fun `cancelling a stream ends its session and frees the engine`() = runBlocking(Dispatchers.Default) {
         val runtime = FakeRuntime(tokens = 100_000)
         val host = LiteRTEngineHost(runtime::open)

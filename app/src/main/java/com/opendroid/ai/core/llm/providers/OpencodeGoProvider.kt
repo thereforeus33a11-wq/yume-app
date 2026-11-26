@@ -3,6 +3,7 @@ package com.opendroid.ai.core.llm.providers
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.opendroid.ai.BuildConfig
+import com.opendroid.ai.core.llm.FinishReason
 import com.opendroid.ai.core.llm.LLMProvider
 import com.opendroid.ai.core.llm.LLMRequest
 import com.opendroid.ai.core.llm.LLMResponse
@@ -106,7 +107,13 @@ class OpencodeGoProvider @Inject constructor(
                     ?.get("content")
                     ?.takeIf { it.isJsonPrimitive }
                     ?.asString
-                    ?: throw LLMErrorMapper.malformed(name, selectedModel)
+                    // A filter stop that came without content is the host declining, not an
+                    // unreadable answer: it goes on empty, with its reason.
+                    ?: if (FinishReason.isFilter(ProviderResponseParser.openAiFinishReason(jsonResponse))) {
+                        ""
+                    } else {
+                        throw LLMErrorMapper.malformed(name, selectedModel)
+                    }
 
                 val usageElement = jsonResponse.get("usage")
                 val usage = when {
@@ -128,7 +135,8 @@ class OpencodeGoProvider @Inject constructor(
                     tokensUsed = tokensUsed,
                     model = selectedModel,
                     provider = name,
-                    latencyMs = System.currentTimeMillis() - startTime
+                    latencyMs = System.currentTimeMillis() - startTime,
+                    finishReason = ProviderResponseParser.openAiFinishReason(jsonResponse)
                 )
             }
         }

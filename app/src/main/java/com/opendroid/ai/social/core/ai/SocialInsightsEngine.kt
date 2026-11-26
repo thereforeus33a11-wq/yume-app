@@ -10,6 +10,12 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * What the counted numbers show: how announcements did against other posts, the best post, and
+ * the platform with the most reach. Each insight holds only the numbers and what follows from
+ * them; there is no advice, no guessed cause and no confidence score, and when there is nothing
+ * to count there is no insight at all.
+ */
 @Singleton
 class SocialInsightsEngine @Inject constructor(
     private val socialRepository: SocialRepository
@@ -22,8 +28,9 @@ class SocialInsightsEngine @Inject constructor(
         val recentSnapshots = socialRepository.getSnapshotsSince(sevenDaysAgo)
 
         val insights = mutableListOf<SocialInsight>()
+        val percent = { value: Float -> String.format(Locale.getDefault(), "%.1f", value) }
 
-        // 1. Post Type Performance Analysis
+        // 1. Announcements against the other posts
         if (posts.size >= 2) {
             val announcementPosts = posts.filter { it.contentType.name == "ANNOUNCEMENT" || it.contentType.name == "PRODUCT_UPDATE" }
             val otherPosts = posts.filter { it.contentType.name != "ANNOUNCEMENT" && it.contentType.name != "PRODUCT_UPDATE" }
@@ -36,62 +43,42 @@ class SocialInsightsEngine @Inject constructor(
                 insights.add(
                     SocialInsight(
                         id = UUID.randomUUID().toString(),
-                        observedData = "Announcement posts averaged ${String.format(Locale.getDefault(), "%.1f", avgAnnouncementEngage)}% engagement vs ${String.format(Locale.getDefault(), "%.1f", avgOtherEngage)}% for general posts across ${posts.size} published posts.",
-                        calculatedInsight = "Product and feature announcements generated $diffPercent% higher engagement rate than generic updates.",
-                        aiRecommendation = "Focus your content schedule on product milestone announcements and developer release notes.",
-                        category = "CONTENT_STRATEGY",
-                        confidence = 0.92f
+                        observedData = "Announcement posts averaged ${percent(avgAnnouncementEngage)}% engagement vs ${percent(avgOtherEngage)}% for your other posts, across ${posts.size} published posts.",
+                        calculatedInsight = "Announcements got $diffPercent% more engagement than your other posts.",
+                        category = "CONTENT_STRATEGY"
                     )
                 )
             }
         }
 
-        // 2. Top Performing Post Insight
-        val topPosts = socialRepository.getTopPerformingPosts(1)
-        if (topPosts.isNotEmpty()) {
-            val top = topPosts.first()
+        // 2. The best post
+        val top = socialRepository.getTopPerformingPosts(1).firstOrNull()
+        if (top != null) {
             insights.add(
                 SocialInsight(
                     id = UUID.randomUUID().toString(),
-                    observedData = "Top post '${top.content.take(45)}...' on ${top.platform.displayName} achieved ${top.likesCount} likes, ${top.commentsCount} comments, and ${top.reach} reach.",
-                    calculatedInsight = "High-reach performance was driven by clear developer focus and actionable hashtags.",
-                    aiRecommendation = "Replicate this formatting and schedule similar posts during weekday mornings.",
-                    category = "TOP_POST",
-                    confidence = 0.88f
+                    observedData = "Top post '${top.content.take(45)}...' on ${top.platform.displayName}: ${top.likesCount} likes, ${top.commentsCount} comments, ${top.reach} reach.",
+                    calculatedInsight = null,
+                    category = "TOP_POST"
                 )
             )
         }
 
-        // 3. Platform Growth Insight
+        // 3. The platform with the most reach this week
         if (recentSnapshots.isNotEmpty()) {
-            val byPlatform = recentSnapshots.groupBy { it.platform }
-            val bestPlatform = byPlatform.maxByOrNull { entry -> entry.value.sumOf { it.reach ?: 0 } }
+            val bestPlatform = recentSnapshots.groupBy { it.platform }
+                .maxByOrNull { entry -> entry.value.sumOf { it.reach ?: 0 } }
             if (bestPlatform != null) {
                 val totalReach = bestPlatform.value.sumOf { it.reach ?: 0 }
                 insights.add(
                     SocialInsight(
                         id = UUID.randomUUID().toString(),
-                        observedData = "${bestPlatform.key.displayName} generated $totalReach reach in the last 7 days.",
-                        calculatedInsight = "${bestPlatform.key.displayName} is your highest-reach distribution channel this week.",
-                        aiRecommendation = "Allocate higher posting frequency to ${bestPlatform.key.displayName} to maximize audience acquisition.",
-                        category = "PLATFORM_AUDIENCE",
-                        confidence = 0.90f
+                        observedData = "${bestPlatform.key.displayName} had $totalReach reach in the last 7 days.",
+                        calculatedInsight = "${bestPlatform.key.displayName} had the most reach of your platforms this week.",
+                        category = "PLATFORM_AUDIENCE"
                     )
                 )
             }
-        }
-
-        if (insights.isEmpty()) {
-            insights.add(
-                SocialInsight(
-                    id = UUID.randomUUID().toString(),
-                    observedData = "OpenDroid AI Social Media Center is initialized and monitoring your accounts.",
-                    calculatedInsight = "Historical baseline data is currently accumulating.",
-                    aiRecommendation = "Publish 3-5 posts and connect your primary accounts to unlock personalized deep performance correlations.",
-                    category = "BASELINE",
-                    confidence = 1.0f
-                )
-            )
         }
 
         insights

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Her seat as the phone's digital assistant (OS2, ALIVE 4.1): her session, the recogniser Android asks of an assistant,
+     the screen he hands her when he calls her up, and the lock screen. -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="com.opendroid.ai.core.assistant.HerSessionService"
+    android:recognitionService="com.opendroid.ai.core.assistant.HerRecognitionService"
+    android:settingsActivity="com.opendroid.ai.MainActivity"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="true"
+    android:supportsLocalInteraction="false" />

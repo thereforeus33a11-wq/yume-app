@@ -125,9 +125,9 @@ private class RadioToggleAction(
         return ActionResult.UserActionRequired(
             if (targetOn != null) {
                 val stateWord = stateWord(targetOn)
-                "Couldn't turn $label $stateWord directly. I opened $opened; please turn it $stateWord there."
+                "Couldn't turn $label $stateWord directly. Opened $opened: turn it $stateWord there."
             } else {
-                "Couldn't read the $label state, so I opened $opened; please switch it there."
+                "Couldn't read the $label state, so $opened was opened: switch it there."
             }
         )
     }

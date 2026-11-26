@@ -105,7 +105,7 @@ class FoodShoppingActions @Inject constructor() {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     context.startActivity(browserIntent)
-                    ActionResult(true, "Amazon isn't installed, but I opened the search in your browser!", null, true)
+                    ActionResult(true, "Amazon isn't installed, so the search was opened in your browser.", null, true)
                 }
             } catch (e: Exception) {
                 Log.e("SearchAmazon", "Amazon failed: ${e.localizedMessage}")
@@ -133,7 +133,7 @@ class FoodShoppingActions @Inject constructor() {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     context.startActivity(browserIntent)
-                    ActionResult(true, "Flipkart isn't installed, but I opened it in your browser!", null, true)
+                    ActionResult(true, "Flipkart isn't installed, so it was opened in your browser.", null, true)
                 }
             } catch (e: Exception) {
                 Log.e("SearchFlipkart", "Flipkart failed: ${e.localizedMessage}")

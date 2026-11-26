@@ -165,6 +165,9 @@ internal fun Response.toSafeProviderException(
         request.messages.forEach { message ->
             add(message.text)
             message.imageBase64?.let(::add)
+            message.moreImagesBase64.forEach(::add)
+            message.audioBase64?.let(::add)
+            message.audioClips.forEach { add(it.base64) }
         }
     }
     val rawBody = try {

@@ -110,7 +110,7 @@ fun SocialOverviewTab(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "AI SOCIAL INSIGHTS",
+                                text = "WHAT THE NUMBERS SHOW",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = theme.accentCyan,
@@ -118,7 +118,7 @@ fun SocialOverviewTab(
                             )
                         }
                         Text(
-                            text = "Grounded Analysis",
+                            text = "Counted only",
                             fontSize = 10.sp,
                             color = theme.textSecondary
                         )
@@ -126,37 +126,26 @@ fun SocialOverviewTab(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
+                    // Only counted numbers and what follows from them: no advice and no guessed causes.
                     val topInsight = insights.firstOrNull()
                     if (topInsight != null) {
-                        Text(
-                            text = "💡 ${topInsight.calculatedInsight}",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = theme.textPrimary
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        topInsight.calculatedInsight?.let { calculated ->
+                            Text(
+                                text = "💡 $calculated",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = theme.textPrimary
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
                         Text(
                             text = "Observed: ${topInsight.observedData}",
                             fontSize = 12.sp,
                             color = theme.textSecondary
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Box(
-                            modifier = Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(theme.surface)
-                                .padding(10.dp)
-                        ) {
-                            Text(
-                                text = "👉 Recommendation: ${topInsight.aiRecommendation}",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = theme.textPrimary
-                            )
-                        }
                     } else {
                         Text(
-                            text = "Analyzing historical records... Connect accounts to generate tailored strategies.",
+                            text = "Nothing to count yet. Numbers show here once a connected account has published posts or reach.",
                             fontSize = 12.sp,
                             color = theme.textSecondary
                         )

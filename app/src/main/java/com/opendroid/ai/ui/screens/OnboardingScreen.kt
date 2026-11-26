@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.opendroid.ai.ui.theme.*
 import com.opendroid.ai.ui.viewmodel.OnboardingViewModel
+import com.opendroid.ai.ui.viewmodel.PersonaPresenceViewModel
 
 enum class OnboardingStage {
     INTRODUCTION,
@@ -38,9 +39,17 @@ enum class OnboardingStage {
 @Composable
 fun OnboardingScreen(
     onFinished: () -> Unit,
-    viewModel: OnboardingViewModel = hiltViewModel()
+    viewModel: OnboardingViewModel = hiltViewModel(),
+    presence: PersonaPresenceViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    // The stock wording greets him as an assistant that will serve him. With the persona
+    // on that would be said under her name, so the set-up is worded neutrally instead:
+    // it names what is asked for and promises nothing in anyone's voice. A build that
+    // runs as stock (no card, or the switch off) keeps the stock wording. Until it is
+    // known which of the two this is, the screen is held back: null here.
+    val personaActive by presence.active.collectAsState()
+    val wording = onboardingWordingFor(personaActive)
 
     var stage by remember { mutableStateOf(OnboardingStage.INTRODUCTION) }
     var showError by remember { mutableStateOf(false) }
@@ -57,7 +66,7 @@ fun OnboardingScreen(
             TopAppBar(
                 title = {
                     val titleText = when (stage) {
-                        OnboardingStage.INTRODUCTION -> "About You"
+                        OnboardingStage.INTRODUCTION -> wording?.introTitle.orEmpty()
                         OnboardingStage.PERMISSION_PROMPT -> "Permissions"
                         OnboardingStage.PERMISSIONS -> "Grant Permissions"
                     }
@@ -68,6 +77,11 @@ fun OnboardingScreen(
         },
         containerColor = DarkBackground
     ) { padding ->
+        if (wording == null) {
+            // A moment at most: the settings and the card are read once, on start.
+            Box(modifier = Modifier.fillMaxSize().padding(padding))
+            return@Scaffold
+        }
         when (stage) {
             OnboardingStage.INTRODUCTION -> {
                 IntroductionPanel(
@@ -78,6 +92,7 @@ fun OnboardingScreen(
                     showError = showError,
                     profileMustBeReentered = uiState.profileMustBeReentered,
                     storageError = uiState.storageError,
+                    wording = wording,
                     onContinue = {
                         if (uiState.name.isBlank() || uiState.dateOfBirth.isBlank()) {
                             showError = true
@@ -94,7 +109,8 @@ fun OnboardingScreen(
                     onContinue = {
                         stage = OnboardingStage.PERMISSIONS
                     },
-                    modifier = Modifier.padding(padding)
+                    modifier = Modifier.padding(padding),
+                    wording = wording
                 )
             }
             OnboardingStage.PERMISSIONS -> {
@@ -105,6 +121,66 @@ fun OnboardingScreen(
             }
         }
     }
+}
+
+/**
+ * The words of the set-up screens. [avatar] is whether the stock robot picture is shown;
+ * [heading] and [intro] open the first screen, [permissionsLead] is the highlighted line
+ * of the second one and null when there is none.
+ */
+internal data class OnboardingWording(
+    val avatar: Boolean,
+    val introTitle: String,
+    val heading: String,
+    val intro: String,
+    val nameLabel: String,
+    val birthdayLabel: String,
+    val continueLabel: String,
+    val permissionsHeading: String,
+    val permissionsLead: String?,
+    val permissionsBody: String
+)
+
+/**
+ * The set-up wording for what is known about who talks: the neutral one when she does,
+ * the stock one when the app runs as stock, and none while that is not known yet. The
+ * screen waits for it, so a build that runs as stock never opens with her wording and
+ * she never opens with the stock greeting.
+ */
+internal fun onboardingWordingFor(personaActive: Boolean?): OnboardingWording? =
+    personaActive?.let { onboardingWording(neutral = it) }
+
+/**
+ * The stock wording, or with [neutral] wording that only says what is being set up. The
+ * neutral text speaks for nobody: no greeting, no "I", nothing about serving.
+ */
+internal fun onboardingWording(neutral: Boolean): OnboardingWording = if (neutral) {
+    OnboardingWording(
+        avatar = false,
+        introTitle = "Set up",
+        heading = "Set up",
+        intro = "Your name and your date of birth. Both are stored encrypted on this phone.",
+        nameLabel = "Your name",
+        birthdayLabel = "Your date of birth",
+        continueLabel = "Continue",
+        permissionsHeading = "Permissions the app needs",
+        permissionsLead = null,
+        permissionsBody = "To use the phone (open apps, set alarms, send messages, read the screen) the app needs " +
+            "some standard Android permissions. Each one is asked for on the next screen."
+    )
+} else {
+    OnboardingWording(
+        avatar = true,
+        introTitle = "About You",
+        heading = "Hello! I am OpenDroid",
+        intro = "Your open autonomous device assistant. Please introduce yourself so I can serve you personally.",
+        nameLabel = "What should I call you?",
+        birthdayLabel = "When is your birthday?",
+        continueLabel = "Let's Go",
+        permissionsHeading = "Permissions Setup",
+        permissionsLead = "Let's give me permission so I can serve you well",
+        permissionsBody = "To allow me to interact with your device, run commands, list files, and operate system features, some standard Android permissions are required."
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,7 +194,8 @@ private fun IntroductionPanel(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
     profileMustBeReentered: Boolean = false,
-    storageError: Boolean = false
+    storageError: Boolean = false,
+    wording: OnboardingWording = onboardingWording(neutral = false)
 ) {
     Column(
         modifier = modifier
@@ -127,25 +204,27 @@ private fun IntroductionPanel(
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .size(130.dp)
-                .clip(CircleShape)
-                .background(CardBackground)
-                .border(2.5.dp, Brush.horizontalGradient(listOf(TextPrimary.copy(alpha = 0.4f), AccentCyan)), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painterResource(id = com.opendroid.ai.R.drawable.bot),
-                contentDescription = "OpenDroid Bot Avatar",
-                modifier = Modifier.size(120.dp)
-            )
+        if (wording.avatar) {
+            Box(
+                modifier = Modifier
+                    .size(130.dp)
+                    .clip(CircleShape)
+                    .background(CardBackground)
+                    .border(2.5.dp, Brush.horizontalGradient(listOf(TextPrimary.copy(alpha = 0.4f), AccentCyan)), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = com.opendroid.ai.R.drawable.bot),
+                    contentDescription = "OpenDroid Bot Avatar",
+                    modifier = Modifier.size(120.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-
         Text(
-            text = "Hello! I am OpenDroid",
+            text = wording.heading,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = TextPrimary
@@ -154,7 +233,7 @@ private fun IntroductionPanel(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "Your open autonomous device assistant. Please introduce yourself so I can serve you personally.",
+            text = wording.intro,
             fontSize = 14.sp,
             color = TextSecondary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -177,7 +256,7 @@ private fun IntroductionPanel(
         OutlinedTextField(
             value = name,
             onValueChange = onNameChange,
-            label = { Text("What should I call you?", color = TextSecondary) },
+            label = { Text(wording.nameLabel, color = TextSecondary) },
             placeholder = { Text("Enter your name", color = TextSecondary.copy(alpha = 0.6f)) },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = AccentCyan,
@@ -200,7 +279,7 @@ private fun IntroductionPanel(
         OutlinedTextField(
             value = dob,
             onValueChange = onDobChange,
-            label = { Text("When is your birthday?", color = TextSecondary) },
+            label = { Text(wording.birthdayLabel, color = TextSecondary) },
             placeholder = { Text("e.g. MM/DD/YYYY", color = TextSecondary.copy(alpha = 0.6f)) },
             trailingIcon = {
                 IconButton(onClick = { showDatePicker = true }) {
@@ -282,7 +361,7 @@ private fun IntroductionPanel(
             colors = ButtonDefaults.buttonColors(containerColor = TextPrimary, contentColor = DarkBackground),
             shape = RoundedCornerShape(8.dp)
         ) {
-            Text("Let's Go", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(wording.continueLabel, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 }
@@ -305,9 +384,10 @@ private fun formatUtcMillisAsDob(millis: Long): String {
 }
 
 @Composable
-fun PermissionPromptPanel(
+internal fun PermissionPromptPanel(
     onContinue: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    wording: OnboardingWording = onboardingWording(neutral = false)
 ) {
     Column(
         modifier = modifier
@@ -317,25 +397,27 @@ fun PermissionPromptPanel(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(130.dp)
-                .clip(CircleShape)
-                .background(CardBackground)
-                .border(3.dp, Brush.horizontalGradient(listOf(AccentCyan, AccentPurple)), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painterResource(id = com.opendroid.ai.R.drawable.bot),
-                contentDescription = "OpenDroid Bot Avatar",
-                modifier = Modifier.size(120.dp)
-            )
+        if (wording.avatar) {
+            Box(
+                modifier = Modifier
+                    .size(130.dp)
+                    .clip(CircleShape)
+                    .background(CardBackground)
+                    .border(3.dp, Brush.horizontalGradient(listOf(AccentCyan, AccentPurple)), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = com.opendroid.ai.R.drawable.bot),
+                    contentDescription = "OpenDroid Bot Avatar",
+                    modifier = Modifier.size(120.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-
         Text(
-            text = "Permissions Setup",
+            text = wording.permissionsHeading,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = TextPrimary
@@ -343,18 +425,20 @@ fun PermissionPromptPanel(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text(
-            text = "Let's give me permission so I can serve you well",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = AccentCyan,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
+        wording.permissionsLead?.let { lead ->
+            Text(
+                text = lead,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AccentCyan,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
 
-        Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         Text(
-            text = "To allow me to interact with your device, run commands, list files, and operate system features, some standard Android permissions are required.",
+            text = wording.permissionsBody,
             fontSize = 14.sp,
             color = TextSecondary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center

@@ -48,9 +48,6 @@ interface SocialPostDao {
     @Query("SELECT * FROM social_posts WHERE status = :status ORDER BY createdAt DESC")
     suspend fun getPostsByStatus(status: String): List<SocialPostEntity>
 
-    @Query("SELECT * FROM social_posts WHERE status = 'SCHEDULED' AND scheduledPublishTime <= :currentTime ORDER BY scheduledPublishTime ASC")
-    suspend fun getDueScheduledPosts(currentTime: Long): List<SocialPostEntity>
-
     @Query("SELECT * FROM social_posts WHERE platform = :platform ORDER BY createdAt DESC")
     fun getPostsByPlatformFlow(platform: String): Flow<List<SocialPostEntity>>
 
@@ -71,12 +68,6 @@ interface SocialPostDao {
 
     @Query("UPDATE social_posts SET status = :status, publishedTime = :publishedTime, errorMessage = :errorMessage, updatedAt = :updatedAt WHERE id = :id AND status = 'PUBLISHING'")
     suspend fun resolveInterruptedPublish(id: String, status: String, publishedTime: Long?, errorMessage: String?, updatedAt: Long = System.currentTimeMillis()): Int
-
-    @Query("UPDATE social_posts SET status = :status, approvedBy = :approvedBy, approvedAt = :approvedAt, updatedAt = :updatedAt WHERE id = :id")
-    suspend fun approvePost(id: String, status: String, approvedBy: String, approvedAt: Long, updatedAt: Long = System.currentTimeMillis())
-
-    @Query("UPDATE social_posts SET scheduledPublishTime = :newTime, status = 'SCHEDULED', updatedAt = :updatedAt WHERE id = :id")
-    suspend fun reschedulePost(id: String, newTime: Long, updatedAt: Long = System.currentTimeMillis())
 
     @Query("UPDATE social_posts SET status = 'CANCELLED', updatedAt = :updatedAt WHERE id = :id")
     suspend fun cancelPost(id: String, updatedAt: Long = System.currentTimeMillis())
@@ -209,27 +200,6 @@ interface SocialCampaignDao {
     suspend fun updateStatus(id: String, status: String, updatedAt: Long = System.currentTimeMillis())
 
     @Query("DELETE FROM social_campaigns WHERE id = :id")
-    suspend fun deleteById(id: String)
-}
-
-@Dao
-interface SocialAutomationRuleDao {
-    @Query("SELECT * FROM social_automation_rules ORDER BY createdAt DESC")
-    fun getAllRulesFlow(): Flow<List<SocialAutomationRuleEntity>>
-
-    @Query("SELECT * FROM social_automation_rules WHERE isEnabled = 1 ORDER BY createdAt DESC")
-    suspend fun getActiveRules(): List<SocialAutomationRuleEntity>
-
-    @Query("SELECT * FROM social_automation_rules WHERE id = :id")
-    suspend fun getRuleById(id: String): SocialAutomationRuleEntity?
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertOrUpdate(rule: SocialAutomationRuleEntity)
-
-    @Query("UPDATE social_automation_rules SET isEnabled = :enabled WHERE id = :id")
-    suspend fun setEnabled(id: String, enabled: Boolean)
-
-    @Query("DELETE FROM social_automation_rules WHERE id = :id")
     suspend fun deleteById(id: String)
 }
 

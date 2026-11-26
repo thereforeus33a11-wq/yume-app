@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.opendroid.ai.core.llm.LLMProvider
 import com.opendroid.ai.core.llm.LLMRequest
 import com.opendroid.ai.core.llm.ProviderRequestConfig
+import com.opendroid.ai.core.llm.WrappedLLMProvider
 import com.opendroid.ai.core.llm.error.LLMError
 import com.opendroid.ai.core.llm.error.LLMErrorMapper
 import com.opendroid.ai.core.llm.error.LLMException
@@ -12,6 +13,8 @@ import com.opendroid.ai.core.security.ProviderCredentialId
 import com.opendroid.ai.core.security.ProviderCredentialRecoveryState
 import com.opendroid.ai.core.security.ProviderCredentialStore
 import com.opendroid.ai.data.models.ChatMessage
+import com.opendroid.ai.data.models.LLMConfig
+import com.opendroid.ai.data.models.RoutePolicy
 import com.opendroid.ai.data.repository.SettingsRepository
 import com.opendroid.ai.di.AppModule
 import java.io.IOException
@@ -147,6 +150,279 @@ class ProviderResponseParsingNetworkTest {
 
             assertEquals(provider.name, "I can't help with that.", response.content)
         }
+    }
+
+    @Test
+    fun `openai family marks a refusal as one and carries the reason a reply stopped`() = runBlocking {
+        openAiFamily.forEach { provider ->
+            server.enqueue(
+                okResponse(
+                    """{"choices":[{"message":{"content":null,"refusal":"I can't help with that."},"finish_reason":"stop"}]}"""
+                )
+            )
+            val refused = provider.complete(familyRequest())
+            assertEquals(provider.name, true, refused.refused)
+
+            server.enqueue(okResponse("""{"choices":[{"message":{"content":"and then he"},"finish_reason":"length"}]}"""))
+            val cut = provider.complete(familyRequest())
+            assertEquals(provider.name, "and then he", cut.content)
+            assertEquals(provider.name, "length", cut.finishReason)
+            assertFalse(provider.name, cut.refused)
+
+            server.enqueue(okResponse("""{"choices":[{"message":{"content":"half a"},"finish_reason":"content_filter"}]}"""))
+            assertEquals(provider.name, "content_filter", provider.complete(familyRequest()).finishReason)
+
+            // An answer beside an empty refusal field is an answer.
+            server.enqueue(okResponse("""{"choices":[{"message":{"content":"pong","refusal":null}}]}"""))
+            val plain = provider.complete(familyRequest())
+            assertFalse(provider.name, plain.refused)
+            assertEquals(provider.name, null, plain.finishReason)
+        }
+    }
+
+    @Test
+    fun `openai family hands on a reply that stopped at the length limit without content, with its reason`() = runBlocking {
+        val shapes = listOf(
+            // The limit went into reasoning, which these servers keep beside the answer.
+            """{"choices":[{"message":{"role":"assistant","content":null,"reasoning_content":"he wants"},"finish_reason":"length"}]}""",
+            """{"choices":[{"message":{"role":"assistant","content":""},"finish_reason":"length"}]}""",
+            """{"choices":[{"message":{"role":"assistant"},"finish_reason":"length"}]}"""
+        )
+        openAiFamily.forEach { provider ->
+            shapes.forEach { body ->
+                server.enqueue(okResponse(body))
+
+                val stopped = provider.complete(familyRequest())
+
+                // Not a malformed answer: the gate reports it as the limit having been reached.
+                assertEquals("${provider.name}: $body", "", stopped.content)
+                assertEquals("${provider.name}: $body", "length", stopped.finishReason)
+            }
+        }
+    }
+
+    @Test
+    fun `openai family hands on a filter stop that came without content, with its reason`() = runBlocking {
+        val shapes = listOf(
+            """{"choices":[{"message":{"role":"assistant","content":null},"finish_reason":"content_filter"}]}""",
+            """{"choices":[{"message":{"role":"assistant"},"finish_reason":"content_filter"}]}""",
+            """{"choices":[{"finish_reason":"content_filter"}]}"""
+        )
+        openAiFamily.forEach { provider ->
+            shapes.forEach { body ->
+                server.enqueue(okResponse(body))
+
+                val stopped = provider.complete(familyRequest())
+
+                // Not a malformed answer: the one place that knows whose reply this is
+                // turns it into the host's refusal, or into no reply at all.
+                assertEquals("${provider.name}: $body", "", stopped.content)
+                assertEquals("${provider.name}: $body", "content_filter", stopped.finishReason)
+                assertFalse("${provider.name}: $body", stopped.refused)
+            }
+            // Any other reason beside no content is still an answer that cannot be read.
+            // (The length limit is not one of them: see the test above.)
+            assertMalformed(
+                provider.name,
+                provider,
+                """{"choices":[{"message":{"content":null},"finish_reason":"stop"}]}""",
+                familyRequest()
+            )
+        }
+    }
+
+    @Test
+    fun `behind the gate a filter stop without content is the host's refusal for her and no reply for anyone else`() {
+        val body = """{"choices":[{"message":{"content":null},"finish_reason":"content_filter"}]}"""
+        val gate = WrappedLLMProvider(
+            delegate = OpenAIProvider(client, settings),
+            configProvider = { LLMConfig(routePolicy = RoutePolicy.ANY, apiKeys = mapOf("OpenAI" to "sk-test-0123456789abcdef")) }
+        )
+        fun errorOf(request: LLMRequest): LLMError {
+            server.enqueue(okResponse(body))
+            return assertThrows(LLMException::class.java) { runBlocking { gate.complete(request) } }.error
+        }
+
+        assertEquals(LLMError.ProviderRefused, errorOf(familyRequest().copy(persona = true)))
+        assertEquals(LLMError.MalformedResponse, errorOf(familyRequest()))
+    }
+
+    @Test
+    fun `claude reports a length stop and a refusal stop in the common words`() = runBlocking {
+        val provider = ClaudeProvider(client, settings)
+        for ((stopReason, expected) in listOf("max_tokens" to "length", "refusal" to "content_filter", "end_turn" to "stop")) {
+            server.enqueue(okResponse("""{"content":[{"type":"text","text":"hello"}],"stop_reason":"$stopReason"}"""))
+            assertEquals(stopReason, expected, provider.complete(claudeRequest()).finishReason)
+        }
+        server.enqueue(okResponse("""{"content":[{"type":"text","text":"hello"}]}"""))
+        assertEquals(null, provider.complete(claudeRequest()).finishReason)
+    }
+
+    // ── Gemini ───────────────────────────────────────────────────────────────────────
+
+    private val geminiReply = """{"candidates":[{"content":{"parts":[{"text":"mm. "},{"text":"what"}]},"finishReason":"STOP"}],"usageMetadata":{"totalTokenCount":9}}"""
+
+    private fun geminiRequest(persona: Boolean) = newRequest(model = "gemini-2.5-flash").copy(persona = persona)
+
+    @Test
+    fun `gemini leaves its adjustable filters off for her requests and only for those`() = runBlocking {
+        val provider = GeminiProvider(client, settings)
+
+        server.enqueue(okResponse(geminiReply))
+        val reply = provider.complete(geminiRequest(persona = true))
+        assertEquals("mm. what", reply.content)
+        assertEquals(9, reply.tokensUsed)
+        val hers = com.google.gson.JsonParser.parseString(server.takeRequest().body?.utf8().orEmpty()).asJsonObject
+        val safety = hers.getAsJsonArray("safetySettings").map { it.asJsonObject }
+        assertEquals(GeminiProvider.HARM_CATEGORIES.toSet(), safety.map { it.get("category").asString }.toSet())
+        assertEquals(5, safety.size)
+        assertEquals(setOf("BLOCK_NONE"), safety.map { it.get("threshold").asString }.toSet())
+
+        server.enqueue(okResponse(geminiReply))
+        provider.complete(geminiRequest(persona = false))
+        assertFalse(
+            "the stock assistant is sent as stock sends it",
+            server.takeRequest().body?.utf8().orEmpty().contains("safetySettings")
+        )
+    }
+
+    @Test
+    fun `a block by gemini is said to be one for her, and is a typed failure for stock instead of a crash`() {
+        val provider = GeminiProvider(client, settings)
+        val blocked = listOf(
+            """{"promptFeedback":{"blockReason":"PROHIBITED_CONTENT"}}""",
+            """{"promptFeedback":{"blockReason":"SAFETY","safetyRatings":[]},"candidates":[]}""",
+            """{"candidates":[{"finishReason":"SAFETY"}]}""",
+            """{"candidates":[{"content":{"parts":[{"text":"half a"}]},"finishReason":"PROHIBITED_CONTENT"}]}""",
+            """{"candidates":[{"content":{},"finishReason":"RECITATION"}]}"""
+        )
+        for (body in blocked) {
+            server.enqueue(okResponse(body))
+            val hers = assertThrows(body, LLMException::class.java) {
+                runBlocking { provider.complete(geminiRequest(persona = true)) }
+            }
+            assertEquals(body, LLMError.ProviderRefused, hers.error)
+            assertFalse(body, hers.retryable)
+
+            assertMalformed("stock: $body", provider, body, geminiRequest(persona = false))
+        }
+        // No candidates and no block is simply an answer that cannot be read.
+        for (body in listOf("""{"candidates":[]}""", """{}""", """{"candidates":[{"content":{"parts":[]}}]}""", "not json")) {
+            assertMalformed("hers: $body", provider, body, geminiRequest(persona = true))
+        }
+    }
+
+    @Test
+    fun `gemini has no canned answer for any model id, not for her and not for a plan`() {
+        val provider = GeminiProvider(client, settings)
+        assertFalse(provider.availableModels.contains("gemini-nano"))
+        // Stock answered this id itself: a fixed sentence for talk, a fixed web search for a plan.
+        for (request in listOf(
+            newRequest(model = "gemini-nano").copy(persona = true),
+            newRequest(model = "gemini-nano"),
+            newRequest(model = " gemini-nano ").copy(systemPrompt = "Answer in JSON.")
+        )) {
+            val failure = assertThrows(LLMException::class.java) { runBlocking { provider.complete(request) } }
+            assertEquals(LLMError.ModelUnavailable, failure.error)
+            assertFalse(failure.retryable)
+            val streamed = assertThrows(LLMException::class.java) {
+                runBlocking { provider.streamComplete(request).collect { } }
+            }
+            assertEquals(LLMError.ModelUnavailable, streamed.error)
+        }
+        assertEquals("nothing is asked of any server for it", 0, server.requestCount)
+        assertFalse("no key, no provider", runBlocking { provider.isAvailable() })
+    }
+
+    @Test
+    fun `gemini reports a reply that ran into its length limit`() = runBlocking {
+        val provider = GeminiProvider(client, settings)
+        server.enqueue(okResponse("""{"candidates":[{"content":{"parts":[{"text":"and then he"}]},"finishReason":"MAX_TOKENS"}]}"""))
+        val cut = provider.complete(geminiRequest(persona = true))
+        assertEquals("and then he", cut.content)
+        assertEquals("length", cut.finishReason)
+
+        server.enqueue(okResponse(geminiReply))
+        assertEquals(null, provider.complete(geminiRequest(persona = true)).finishReason)
+    }
+
+    // ── The limit spent before any answer, on the providers that are read by hand ────
+
+    /** What [provider] hands on for [body], and what the gate in front of it then reports. */
+    private fun limitSpent(provider: LLMProvider, body: String, request: LLMRequest, config: LLMConfig) {
+        server.enqueue(okResponse(body))
+        val stopped = runBlocking { provider.complete(request) }
+        // Not a malformed answer and not a failed request: empty, with its reason.
+        assertEquals("${provider.name}: $body", "", stopped.content)
+        assertEquals("${provider.name}: $body", "length", stopped.finishReason)
+
+        val gate = WrappedLLMProvider(delegate = provider, configProvider = { config })
+        for (asked in listOf(request, request.copy(persona = true))) {
+            server.enqueue(okResponse(body))
+            val failure = assertThrows(LLMException::class.java) { runBlocking { gate.complete(asked) } }
+            assertEquals("${provider.name}: $body", LLMError.ReplyLimitReached, failure.error)
+        }
+    }
+
+    @Test
+    fun `gemini that spent its limit thinking is told as the limit, not as an unreadable answer`() {
+        val provider = GeminiProvider(client, settings)
+        val config = LLMConfig(routePolicy = RoutePolicy.ANY, apiKeys = mapOf(provider.name to "sk-test-0123456789abcdef"))
+        for (body in listOf(
+            // A thinking model: the candidate has no text part at all, or no parts.
+            """{"candidates":[{"content":{"role":"model"},"finishReason":"MAX_TOKENS"}],"usageMetadata":{"totalTokenCount":1200,"thoughtsTokenCount":1190}}""",
+            """{"candidates":[{"content":{"parts":[]},"finishReason":"MAX_TOKENS"}]}""",
+            """{"candidates":[{"finishReason":"MAX_TOKENS"}]}"""
+        )) {
+            limitSpent(provider, body, geminiRequest(persona = false), config)
+        }
+        // Without that reason an answer with no text is still one that cannot be read.
+        assertMalformed("Gemini", provider, """{"candidates":[{"content":{"role":"model"},"finishReason":"STOP"}]}""", geminiRequest(persona = false))
+    }
+
+    @Test
+    fun `claude that spent its limit thinking is told as the limit, and a refusal without text as one`() {
+        val provider = ClaudeProvider(client, settings)
+        val config = LLMConfig(routePolicy = RoutePolicy.ANY, apiKeys = mapOf(provider.name to "sk-test-0123456789abcdef"))
+        for (body in listOf(
+            """{"content":[{"type":"thinking","thinking":"he wants","signature":"s"}],"stop_reason":"max_tokens"}""",
+            """{"content":[],"stop_reason":"max_tokens"}"""
+        )) {
+            limitSpent(provider, body, claudeRequest(), config)
+        }
+
+        // Declined before a word was written: the host's refusal for her, no reply for anyone else.
+        val declined = """{"content":[],"stop_reason":"refusal"}"""
+        server.enqueue(okResponse(declined))
+        val stopped = runBlocking { provider.complete(claudeRequest()) }
+        assertEquals("", stopped.content)
+        assertEquals("content_filter", stopped.finishReason)
+        val gate = WrappedLLMProvider(delegate = provider, configProvider = { config })
+        server.enqueue(okResponse(declined))
+        assertEquals(
+            LLMError.ProviderRefused,
+            assertThrows(LLMException::class.java) { runBlocking { gate.complete(claudeRequest().copy(persona = true)) } }.error
+        )
+        server.enqueue(okResponse(declined))
+        assertEquals(
+            LLMError.MalformedResponse,
+            assertThrows(LLMException::class.java) { runBlocking { gate.complete(claudeRequest()) } }.error
+        )
+    }
+
+    @Test
+    fun `the copilot relay that spent its limit reasoning is told as the limit, not as a failed request`() {
+        val provider = CopilotProvider(client, settings)
+        val config = LLMConfig(routePolicy = RoutePolicy.ANY, copilotUrl = "${loopback}v1")
+        for (body in listOf(
+            """{"choices":[{"message":{"role":"assistant","content":null},"finish_reason":"length"}]}""",
+            """{"choices":[{"message":{"role":"assistant"},"finish_reason":"length"}]}"""
+        )) {
+            limitSpent(provider, body, familyRequest(), config)
+        }
+        // With words in it, a reply that reached the limit is still a reply.
+        server.enqueue(okResponse("""{"choices":[{"message":{"content":"and then he"},"finish_reason":"length"}]}"""))
+        assertEquals("and then he", runBlocking { provider.complete(familyRequest()) }.content)
     }
 
     @Test

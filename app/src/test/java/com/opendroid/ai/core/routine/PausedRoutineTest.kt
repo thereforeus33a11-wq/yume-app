@@ -101,6 +101,18 @@ class PausedRoutineTest {
         assertEquals(STEPS_JSON, stored.suggestedStepsJson)
     }
 
+    @Test
+    fun `a routine he switched off does not run`() = runBlocking {
+        insertApprovedRoutine()
+        engine.toggleRoutine(ROUTINE_ID, false)
+
+        // The engine's executor is not used here: a paused routine is refused before any step.
+        val result = engine.executeRoutine(ROUTINE_ID, ApplicationProvider.getApplicationContext())
+
+        assertFalse(result.success)
+        assertEquals("Routine 'My Morning' is switched off. Switch it on in Routines to run it.", result.error)
+    }
+
     private suspend fun insertApprovedRoutine() {
         database.macroDao().insertMacro(
             MacroEntity(

@@ -41,7 +41,6 @@ import com.opendroid.ai.core.memory.graph.KnowledgeCategory
 import com.opendroid.ai.core.memory.graph.KnowledgeNode
 import com.opendroid.ai.core.memory.graph.MemoryTier
 import com.opendroid.ai.data.models.ChatMessage
-import com.opendroid.ai.data.models.Macro
 import com.opendroid.ai.data.models.Memory
 import com.opendroid.ai.data.models.MemoryType
 import com.opendroid.ai.ui.theme.*
@@ -54,9 +53,50 @@ enum class MemoryScreenTab(val title: String) {
     GROWTH_GRAPH("GROWTH GRAPH"),
     SEMANTIC("LONG-TERM"),
     WORKING("TEMPORARY"),
-    EPISODIC("EPISODIC"),
-    PROCEDURAL("MACROS")
+    EPISODIC("EPISODIC")
 }
+
+/** What he is asked before a wipe of one tab of Memory, naming what goes. */
+internal data class MemoryWipeQuestion(val title: String, val text: String, val confirm: String)
+
+/**
+ * The question in front of "Wipe Category" for [tab]. Nothing is wiped until he says yes,
+ * and nothing wiped can be brought back.
+ */
+internal fun memoryWipeQuestion(tab: MemoryScreenTab): MemoryWipeQuestion = when (tab) {
+    MemoryScreenTab.GROWTH_GRAPH -> MemoryWipeQuestion(
+        title = "Delete the learned patterns?",
+        text = "Every pattern the growth graph has learned from how you use the phone is deleted. The facts you " +
+            "saved and your secrets stay. This cannot be undone.",
+        confirm = "Delete patterns"
+    )
+    MemoryScreenTab.SEMANTIC -> MemoryWipeQuestion(
+        title = "Delete all saved facts and the growth graph?",
+        text = "Everything on LONG-TERM is deleted, and the whole growth graph with it: the facts you saved, the " +
+            "patterns it learned, the entries of your secrets, and what the app learned from your contacts and " +
+            "notifications. Her own notebook stays. This cannot be undone.",
+        confirm = "Delete all facts"
+    )
+    MemoryScreenTab.WORKING -> MemoryWipeQuestion(
+        title = "Clear temporary memory?",
+        text = "What the app holds for the task at hand is cleared: its working notes and the state of the phone " +
+            "it keeps for it. Saved facts and chats stay.",
+        confirm = "Clear"
+    )
+    MemoryScreenTab.EPISODIC -> MemoryWipeQuestion(
+        title = "Delete every chat?",
+        text = "Every conversation in the chat history is deleted, not only the one open now. This cannot be undone.",
+        confirm = "Delete every chat"
+    )
+}
+
+/**
+ * Said once the chat history of every chat is wiped. With her switched on, what her
+ * notebook has not read of it is kept for her next notebook pass (PersonaEngine.keepUnread).
+ */
+internal const val CHAT_HISTORY_WIPED_NOTICE =
+    "Chat history wiped. If she is switched on, what the two of you said that her notebook has not read yet " +
+        "is kept on this phone until a notebook pass of hers has read it."
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,9 +104,12 @@ fun MemoryScreen(
     viewModel: MemoryViewModel,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     var selectedTab by remember { mutableStateOf(MemoryScreenTab.GROWTH_GRAPH) }
     var searchQuery by remember { mutableStateOf("") }
     var isAddingFact by remember { mutableStateOf(false) }
+    // The tab whose wipe he has asked for and not yet confirmed.
+    var wipeAsked by remember { mutableStateOf<MemoryScreenTab?>(null) }
     
     var newKey by remember { mutableStateOf("") }
     var newValue by remember { mutableStateOf("") }
@@ -85,15 +128,8 @@ fun MemoryScreen(
                     )
                 },
                 actions = {
-                    TextButton(onClick = {
-                        when (selectedTab) {
-                            MemoryScreenTab.GROWTH_GRAPH -> viewModel.clearMemoryTier(MemoryTier.LEARNED_PATTERN)
-                            MemoryScreenTab.SEMANTIC -> viewModel.clearMemories(MemoryType.SEMANTIC)
-                            MemoryScreenTab.WORKING -> viewModel.clearMemories(MemoryType.WORKING)
-                            MemoryScreenTab.EPISODIC -> viewModel.clearMemories(MemoryType.EPISODIC)
-                            MemoryScreenTab.PROCEDURAL -> viewModel.clearMemories(MemoryType.PROCEDURAL)
-                        }
-                    }) {
+                    // Asks first: a wipe cannot be undone.
+                    TextButton(onClick = { wipeAsked = selectedTab }) {
                         Text("Wipe Category", color = AccentRed, fontSize = 12.sp)
                     }
                 },
@@ -103,6 +139,34 @@ fun MemoryScreen(
         containerColor = DarkBackground,
         modifier = modifier
     ) { padding ->
+        wipeAsked?.let { tab ->
+            val question = memoryWipeQuestion(tab)
+            AlertDialog(
+                onDismissRequest = { wipeAsked = null },
+                title = { Text(question.title, color = TextPrimary) },
+                text = { Text(question.text, color = TextSecondary) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        wipeAsked = null
+                        when (tab) {
+                            MemoryScreenTab.GROWTH_GRAPH -> viewModel.clearMemoryTier(MemoryTier.LEARNED_PATTERN)
+                            MemoryScreenTab.SEMANTIC -> viewModel.clearMemories(MemoryType.SEMANTIC)
+                            MemoryScreenTab.WORKING -> viewModel.clearMemories(MemoryType.WORKING)
+                            MemoryScreenTab.EPISODIC -> {
+                                viewModel.clearMemories(MemoryType.EPISODIC)
+                                android.widget.Toast.makeText(context, CHAT_HISTORY_WIPED_NOTICE, android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }) {
+                        Text(question.confirm, color = AccentRed)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { wipeAsked = null }) { Text("Cancel", color = TextSecondary) }
+                },
+                containerColor = CardBackground
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -152,7 +216,6 @@ fun MemoryScreen(
                             val hint = when (selectedTab) {
                                 MemoryScreenTab.GROWTH_GRAPH -> "Search Knowledge Graph..."
                                 MemoryScreenTab.EPISODIC -> "Search conversation logs..."
-                                MemoryScreenTab.PROCEDURAL -> "Search macros..."
                                 else -> "Search facts..."
                             }
                             Text(hint, color = TextSecondary, fontSize = 13.sp)
@@ -206,9 +269,6 @@ fun MemoryScreen(
                             newValue = newValue,
                             onNewValueChange = { newValue = it }
                         )
-                    }
-                    MemoryScreenTab.PROCEDURAL -> {
-                        ProceduralMemoryView(viewModel = viewModel, searchQuery = searchQuery)
                     }
                 }
             }
@@ -746,123 +806,6 @@ fun MemoryItemCard(
 }
 
 @Composable
-fun ProceduralMemoryView(viewModel: MemoryViewModel, searchQuery: String) {
-    val macros by viewModel.macrosList.collectAsState()
-
-    val filteredMacros = macros.filter {
-        it.name.contains(searchQuery, ignoreCase = true) ||
-        it.trigger.contains(searchQuery, ignoreCase = true)
-    }
-
-    if (filteredMacros.isNotEmpty()) {
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            items(filteredMacros) { macro ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, BorderColor, RoundedCornerShape(12.dp)),
-                    colors = CardDefaults.cardColors(containerColor = CardBackground)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = macro.name.uppercase(),
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AccentCyan,
-                                    fontFamily = FontFamily.Monospace
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Surface(
-                                    color = if (macro.isSystem) AccentCyan.copy(alpha = 0.15f) else TextSecondary.copy(alpha = 0.1f),
-                                    shape = RoundedCornerShape(4.dp)
-                                ) {
-                                    Text(
-                                        text = if (macro.isSystem) "SYSTEM" else "USER",
-                                        fontSize = 8.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = if (macro.isSystem) AccentCyan else TextSecondary,
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Trigger: \"${macro.trigger}\"",
-                                fontSize = 12.sp,
-                                color = TextPrimary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "PROCEDURAL ACTIONS:",
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = AccentCyan,
-                                fontFamily = FontFamily.Monospace
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            macro.steps.forEachIndexed { index, step ->
-                                Row(
-                                    modifier = Modifier.padding(vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "  → ",
-                                        fontSize = 11.sp,
-                                        color = AccentCyan,
-                                        fontFamily = FontFamily.Monospace
-                                    )
-                                    Text(
-                                        text = step.description,
-                                        fontSize = 11.sp,
-                                        color = TextSecondary
-                                    )
-                                }
-                            }
-                        }
-                        
-                        if (!macro.isSystem) {
-                            IconButton(onClick = { viewModel.deleteMacro(macro.id) }) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = "Delete Macro",
-                                    tint = AccentRed.copy(alpha = 0.8f)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    } else {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "No custom macros or procedures registered.",
-                color = TextSecondary,
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace
-            )
-        }
-    }
-}
-
-@Composable
 fun KnowledgeGraphView(
     viewModel: MemoryViewModel,
     searchQuery: String
@@ -874,7 +817,6 @@ fun KnowledgeGraphView(
     var addIsSensitive by remember { mutableStateOf(false) }
     var newLabel by remember { mutableStateOf("") }
     var newSummary by remember { mutableStateOf("") }
-    var newCategory by remember { mutableStateOf(KnowledgeCategory.USER_PREFERENCE) }
 
     val allNodes = graph.nodes.values.toList()
     val filteredNodes = allNodes.filter { node ->
@@ -1036,7 +978,7 @@ fun KnowledgeGraphView(
                         }
                     }
                     Text(
-                        text = if (addIsSensitive) "ADD LEVEL 4 ENCRYPTED SECRET" else "ADD LEVEL 2 LONG-TERM KNOWLEDGE",
+                        text = if (addIsSensitive) "ADD LEVEL 4 ENCRYPTED SECRET" else "ADD LONG-TERM FACT (LISTED UNDER LONG-TERM)",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
@@ -1047,7 +989,7 @@ fun KnowledgeGraphView(
                         FilterChip(
                             selected = !addIsSensitive,
                             onClick = { addIsSensitive = false },
-                            label = { Text("🧠 Long-Term Memory", fontSize = 11.sp) }
+                            label = { Text("🧠 Long-Term Fact", fontSize = 11.sp) }
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         FilterChip(
@@ -1122,7 +1064,9 @@ fun KnowledgeGraphView(
                                     if (addIsSensitive) {
                                         viewModel.recordSensitiveData(newLabel, newSummary, newLabel)
                                     } else {
-                                        viewModel.recordExplicitKnowledge(newLabel, newSummary, newCategory)
+                                        // One store of facts about him: the same as LONG-TERM's Save Fact,
+                                        // listed there, and given to her as what the app has stored about him.
+                                        viewModel.storeFact(newLabel, newSummary, MemoryType.SEMANTIC)
                                     }
                                     newLabel = ""
                                     newSummary = ""

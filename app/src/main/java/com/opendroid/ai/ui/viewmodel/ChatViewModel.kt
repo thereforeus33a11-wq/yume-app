@@ -7,6 +7,8 @@ import com.opendroid.ai.core.agent.AgentState
 import com.opendroid.ai.core.agent.ChatAgent
 import com.opendroid.ai.core.agent.ChatErrorPrimaryAction
 import com.opendroid.ai.core.agent.ChatErrorUiState
+import com.opendroid.ai.core.agent.isHerCommandRow
+import com.opendroid.ai.core.agent.ownerRowBadge
 import com.opendroid.ai.core.agent.primaryAction
 import com.opendroid.ai.data.models.AutoMode
 import com.opendroid.ai.data.models.ChatMessage
@@ -142,9 +144,10 @@ class ChatViewModel @Inject constructor(
      * switched away from it.
      */
     val runningSessionId: StateFlow<String?> = combine(
-        agentState, agentLoop.activeTaskSessionId, agentLoop.proposedPlanSessionId
-    ) { state, activeTaskSessionId, proposedPlanSessionId ->
-        if (state is AgentState.Thinking || state is AgentState.ExecutingPlan) {
+        agentState, agentLoop.activeTaskSessionId, agentLoop.proposedPlanSessionId, llmConfig
+    ) { state, activeTaskSessionId, proposedPlanSessionId, config ->
+        // With her on only the phone's own work marks a chat as running: never a reply of hers.
+        if (com.opendroid.ai.core.agent.PhoneSignals.running(state, hers = config.personaEnabled)) {
             sessionOf(state, activeTaskSessionId, proposedPlanSessionId)
         } else {
             null
@@ -165,8 +168,75 @@ class ChatViewModel @Inject constructor(
         agentLoop.processQuery(query, context, sessionId)
     }
 
+    /**
+     * His message with a picture he picked for her ([uri]): the picture is read and made ready
+     * on the phone ([com.opendroid.ai.core.life.eyes.EyesImage]: scaled down, JPEG again, its
+     * metadata gone), in memory only, and goes with his words to her reply after the age check.
+     * Nothing of it is stored (I6). [problem] is told why when the picture cannot be taken.
+     */
+    fun sendPicture(query: String, uri: android.net.Uri, context: Context, problem: (String) -> Unit) {
+        val sessionId = sessions.value.firstOrNull { it.isCurrent }?.id
+        viewModelScope.launch {
+            val picture = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { pictureFrom(context, uri) }
+            if (picture == null) {
+                problem(PICTURE_NOT_TAKEN)
+                return@launch
+            }
+            agentLoop.processPicture(query, picture, context, sessionId)
+        }
+    }
+
+    /** The picture at [uri], made ready and as base64, or null when it cannot be read or is no picture. */
+    private fun pictureFrom(context: Context, uri: android.net.Uri): String? {
+        val bytes = try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(64 * 1024)
+                var total = 0
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    total += read
+                    if (total > MAX_PICTURE_BYTES) return null
+                    out.write(buffer, 0, read)
+                }
+                buffer.fill(0)
+                out.toByteArray()
+            }
+        } catch (e: Exception) {
+            null
+        } ?: return null
+        return try {
+            when (val prepared = com.opendroid.ai.core.life.eyes.EyesImage.prepare(bytes)) {
+                is com.opendroid.ai.core.life.eyes.EyesImage.Prepared.Jpeg -> try {
+                    java.util.Base64.getEncoder().encodeToString(prepared.bytes)
+                } finally {
+                    prepared.bytes.fill(0)
+                }
+                is com.opendroid.ai.core.life.eyes.EyesImage.Prepared.Skipped -> null
+            }
+        } finally {
+            bytes.fill(0)
+        }
+    }
+
     /** Id of the contact picker message the agent is waiting on; only its card is active. */
     val pendingContactPickerMessageId: StateFlow<String?> = agentLoop.pendingContactPickerMessageId
+
+    /**
+     * True while the app is waiting, in the chat on screen, for the answer to a question
+     * it asked in the middle of a plan. The next message sent here is taken as that
+     * answer, so the input says so.
+     */
+    val waitingForAnswer: StateFlow<Boolean> = combine(
+        agentLoop.waitingForAnswerSessionId, sessions
+    ) { waitingSessionId, sessionList ->
+        waitingSessionId != null && waitingSessionId == sessionList.firstOrNull { it.isCurrent }?.id
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
 
     fun selectContact(pickerMessageId: String, contact: Map<String, String>, context: Context) {
         val sessionId = sessions.value.firstOrNull { it.isCurrent }?.id
@@ -179,16 +249,44 @@ class ChatViewModel @Inject constructor(
      * or swallow the resend), deletes that message and every message after it in the
      * current session so the conversation visibly rewinds, then sends the edited text
      * as a fresh query.
+     *
+     * One task is not cancelled first ([EditStop.AFTER_THE_REWIND]): the plan whose
+     * question the edited message had answered. Its command and its trace stand before
+     * the rewind and stay, so it must leave the row that says it was stopped, and that
+     * row belongs after the rewind and before the re-sent message. The loop writes the
+     * row of a task cancelled here only once the task has unwound: asked for before the
+     * rewind it can be written first and deleted with the rows it follows, and asked for
+     * after it the row can land behind the re-sent message. So the plan is left to the
+     * re-sent message, which stops it the way any new message stops a plan: the loop
+     * then puts the plan on record before it stores the message. Only a plan that is
+     * waiting for another answer of his is cancelled by hand, once the rewind is over:
+     * the re-sent text would otherwise be taken for that answer.
      */
     fun editAndResend(messageId: String, newText: String, context: Context) {
         if (newText.isBlank()) return
-        agentLoop.cancelCurrentTask()
+        val stop = editStop(messageId)
+        if (stop != EditStop.AFTER_THE_REWIND) agentLoop.cancelCurrentTask(record = stop == EditStop.WITH_A_ROW)
         viewModelScope.launch {
             val sessionId = conversationRepository.ensureCurrentSessionId()
             conversationRepository.deleteMessageAndAfter(sessionId, messageId)
+            if (stop == EditStop.AFTER_THE_REWIND && agentLoop.waitingForAnswerSessionId.value == sessionId) {
+                agentLoop.cancelCurrentTask(record = true)
+            }
             agentLoop.processQuery(newText, context, sessionId)
         }
     }
+
+    /** How the edit of [messageId] stops the task in flight, as things stand right now. */
+    private fun editStop(messageId: String): EditStop = editStop(
+        taskSessionId = sessionOf(
+            agentLoop.agentState.value,
+            agentLoop.activeTaskSessionId.value,
+            agentLoop.proposedPlanSessionId.value
+        ),
+        currentSessionId = sessions.value.firstOrNull { it.isCurrent }?.id,
+        rows = conversationHistory.value,
+        messageId = messageId
+    )
 
     fun approvePlan(context: Context, planId: String, grants: Set<String> = emptySet()) {
         agentLoop.approveProposedPlan(context, planId, grants)
@@ -289,7 +387,11 @@ class ChatViewModel @Inject constructor(
             agentLoop.proposedPlanSessionId.value
         )
         if (owner == sessionId) {
-            agentLoop.cancelCurrentTask()
+            // The chat is being emptied or deleted. A row saying that its plan was
+            // stopped is written only once the cancelled task has unwound, which is
+            // after the clear: it would be the one row left in an emptied chat, or a row
+            // under a chat that no longer exists.
+            agentLoop.cancelCurrentTask(record = false)
         }
     }
 
@@ -301,3 +403,70 @@ class ChatViewModel @Inject constructor(
         agentLoop.cancelCurrentTask()
     }
 }
+
+// The badges a message of his is stored under when it answers a question the app asked:
+// a plain answer, a secret, a contact he tapped. Asked of the function that stamps them.
+private val OWNER_ANSWER_BADGES = setOf(
+    ownerRowBadge(answersPendingQuestion = true, secret = false, tapped = false),
+    ownerRowBadge(answersPendingQuestion = true, secret = true, tapped = false),
+    ownerRowBadge(answersPendingQuestion = true, secret = false, tapped = true)
+)
+
+private fun ChatMessage.isOwnersAnswer(): Boolean =
+    sender == ChatMessage.Sender.USER && modelBadge in OWNER_ANSWER_BADGES
+
+/**
+ * True when the row [messageId] in [rows] is an answer of his to a question a plan asked
+ * and nothing after it could have started another task: no message of his that is not
+ * an answer, and no command of hers, which she can give without his writing first. The
+ * plan in flight is then the one that asked, and its command and its trace stand before
+ * that answer.
+ */
+internal fun answersThePlanInFlight(rows: List<ChatMessage>, messageId: String): Boolean {
+    val at = rows.indexOfFirst { it.id == messageId }
+    if (at < 0 || !rows[at].isOwnersAnswer()) return false
+    return rows.drop(at + 1).none {
+        (it.sender == ChatMessage.Sender.USER && !it.isOwnersAnswer()) || isHerCommandRow(it.modelBadge)
+    }
+}
+
+/** How an edit stops the task in flight, by what becomes of the rows of that task's plan. */
+internal enum class EditStop {
+    /** Its rows stand after the edited message and are rewound with it: stopped at once, and no row about it. */
+    WITHOUT_A_ROW,
+
+    /** It is in another chat, which the edit does not touch: stopped at once, with the row that says so. */
+    WITH_A_ROW,
+
+    /**
+     * Its command and its trace stay in the chat that is rewound, before the edited
+     * message: stopped only once the rewind is over, so that its row is not rewound too.
+     */
+    AFTER_THE_REWIND
+}
+
+/**
+ * How the edit of the row [messageId] stops the task in flight. The plan it stops gets no
+ * row when its rows stand after the edited message: they are rewound with it, and a row
+ * written behind the rewind would be about nothing the chat still shows. It gets one when
+ * they stay: the task is pinned to another chat ([taskSessionId] is not
+ * [currentSessionId]), or the edited message is his answer to a question the plan asked
+ * ([answersThePlanInFlight] over [rows], the rows of the chat on screen). Without the
+ * row that chat would show a plan that started and nothing after it.
+ */
+internal fun editStop(
+    taskSessionId: String?,
+    currentSessionId: String?,
+    rows: List<ChatMessage>,
+    messageId: String
+): EditStop = when {
+    taskSessionId != null && taskSessionId != currentSessionId -> EditStop.WITH_A_ROW
+    answersThePlanInFlight(rows, messageId) -> EditStop.AFTER_THE_REWIND
+    else -> EditStop.WITHOUT_A_ROW
+}
+
+/** Said under the input when a picture he picked could not be read. */
+internal const val PICTURE_NOT_TAKEN = "That picture could not be read on the phone, so nothing was sent."
+
+/** The largest picture file the chat reads, before it is made smaller. */
+private const val MAX_PICTURE_BYTES = 40 * 1024 * 1024

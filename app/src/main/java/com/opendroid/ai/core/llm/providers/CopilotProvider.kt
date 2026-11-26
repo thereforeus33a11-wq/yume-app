@@ -70,7 +70,8 @@ class CopilotProvider @Inject constructor(
             .url(endpoint)
             .post(bodyJson.toRequestBody(mediaType))
 
-        val apiKey = request.providerConfig?.apiKey?.takeIf { it.isNotBlank() } ?: config.apiKeys[name]
+        // The key the gate allowed for this address, which can be none; see CustomOpenAIProvider.
+        val apiKey = (request.providerConfig?.apiKey ?: config.apiKeyFor(name, config.copilotUrl)).takeIf { it.isNotBlank() }
         if (!apiKey.isNullOrBlank()) {
             requestBuilder.header("Authorization", "Bearer $apiKey")
         }
@@ -91,7 +92,18 @@ class CopilotProvider @Inject constructor(
             val jsonResponse = gson.fromJson(responseBody, JsonObject::class.java)
             val choices = jsonResponse.getAsJsonArray("choices")
             val messageObj = choices[0].asJsonObject.getAsJsonObject("message")
-            val content = messageObj.get("content").asString
+            val finishReason = ProviderResponseParser.openAiFinishReason(jsonResponse)
+            val contentElement = messageObj?.get("content")
+            // A filter stop that came without content is the host declining, and a stop
+            // at the length limit without content is a model that was still reasoning.
+            // Neither is an unreadable answer: it goes on empty, with its reason.
+            val content = if ((contentElement == null || contentElement.isJsonNull) &&
+                (FinishReason.isFilter(finishReason) || FinishReason.isLength(finishReason))
+            ) {
+                ""
+            } else {
+                messageObj.get("content").asString
+            }
 
             val usage = jsonResponse.getAsJsonObject("usage")
             val tokensUsed = usage?.get("total_tokens")?.asInt ?: 0
@@ -101,7 +113,8 @@ class CopilotProvider @Inject constructor(
                 tokensUsed = tokensUsed,
                 model = selectedModel,
                 provider = name,
-                latencyMs = System.currentTimeMillis() - startTime
+                latencyMs = System.currentTimeMillis() - startTime,
+                finishReason = finishReason
             )
         }
         } // withContext

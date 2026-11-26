@@ -79,7 +79,8 @@ open class ContactResolver @Inject constructor(
     open suspend fun resolveWithDisambiguation(input: String): ContactResolution {
         val query = input.trim()
 
-        Log.d(TAG, "── Contact Resolution for: '$query' ──")
+        // Names and numbers stay out of the log: counts and outcomes only.
+        Log.d(TAG, "── Contact Resolution (${query.length} chars) ──")
 
         // STEP 1: Is it already a phone number?
         if (isPhoneNumber(query)) {
@@ -107,7 +108,7 @@ open class ContactResolver @Inject constructor(
         if (savedPick != null) {
             val current = currentNumberFor(savedPick)
             if (current != null) {
-                Log.d(TAG, "  → Memory preference: ${current.name}")
+                Log.d(TAG, "  → Memory preference")
                 return ContactResolution.Found(current)
             }
             Log.d(TAG, "  → Dropping stale memory preference")
@@ -117,8 +118,7 @@ open class ContactResolver @Inject constructor(
         // STEP 3: Get ALL matching contacts
         val allMatches = findAllMatches(query)
 
-        Log.d(TAG, "  Found ${allMatches.size} matches:")
-        allMatches.forEach { c -> Log.d(TAG, "    - ${c.name} (${c.phoneNumber}) score=${c.matchScore}") }
+        Log.d(TAG, "  Found ${allMatches.size} matches, scores ${allMatches.map { it.matchScore }}")
 
         return when {
             // No matches found
@@ -127,7 +127,7 @@ open class ContactResolver @Inject constructor(
 
             // Exactly one match → use it
             allMatches.size == 1 -> {
-                Log.d(TAG, "  → Single match: ${allMatches.first().name}")
+                Log.d(TAG, "  → Single match")
                 ContactResolution.Found(allMatches.first())
             }
 
@@ -139,7 +139,7 @@ open class ContactResolver @Inject constructor(
                 val distinctExactNames = exactMatches.map { it.name.lowercase().trim() }.distinct()
 
                 if (exactMatches.isNotEmpty() && distinctExactNames.size == 1) {
-                    Log.d(TAG, "  → Found exact match, bypassing partial matches: ${exactMatches.first().name}")
+                    Log.d(TAG, "  → Found exact match, bypassing partial matches")
                     ContactResolution.Found(exactMatches.first())
                 } else {
                     // Multiple matches — check if they are all the SAME person
@@ -148,7 +148,7 @@ open class ContactResolver @Inject constructor(
 
                     if (distinctNames.size == 1) {
                         // All matches are the same person — pick the highest-scored one
-                        Log.d(TAG, "  → All same name, using highest score: ${allMatches.first().name}")
+                        Log.d(TAG, "  → All same name, using highest score")
                         ContactResolution.Found(allMatches.first())
                     } else {
                         // Multiple DIFFERENT people matched → ALWAYS show picker

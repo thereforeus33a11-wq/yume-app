@@ -30,7 +30,9 @@ import java.util.*
 fun SocialCampaignsTab(
     campaigns: List<SocialCampaign>,
     isGenerating: Boolean,
-    onCreateCampaign: (String, String, Int, List<SocialPlatform>) -> Unit
+    onCreateCampaign: (String, String, Int, List<SocialPlatform>) -> Unit,
+    // While she is on the campaign generator writes nothing.
+    writersOff: Boolean = false
 ) {
     val theme = AppTheme.colors
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -52,7 +54,7 @@ fun SocialCampaignsTab(
                     Text("Multi-day coordinated cross-platform campaigns", color = theme.textSecondary, fontSize = 11.sp)
                 }
 
-                Button(
+                if (!writersOff) Button(
                     onClick = { showCreateDialog = true },
                     colors = ButtonDefaults.buttonColors(containerColor = theme.accentCyan),
                     shape = RoundedCornerShape(16.dp),
@@ -63,6 +65,10 @@ fun SocialCampaignsTab(
                     Text("New Campaign", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
+        }
+
+        if (writersOff) {
+            item { WritersOffNotice() }
         }
 
         // ── 2. CAMPAIGNS LIST ────────────────────────────────────────
@@ -100,7 +106,7 @@ fun SocialCampaignsTab(
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(
+                        if (!writersOff) Button(
                             onClick = { showCreateDialog = true },
                             colors = ButtonDefaults.buttonColors(containerColor = theme.accentCyan),
                             shape = RoundedCornerShape(12.dp)
@@ -120,7 +126,7 @@ fun SocialCampaignsTab(
     }
 
     // ── CREATE CAMPAIGN WIZARD DIALOG ────────────────────────────────
-    if (showCreateDialog) {
+    if (showCreateDialog && !writersOff) {
         CreateCampaignDialog(
             isGenerating = isGenerating,
             onDismiss = { showCreateDialog = false },

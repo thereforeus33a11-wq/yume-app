@@ -77,7 +77,9 @@ class MistralProvider @Inject constructor(
                 tokensUsed = completion.tokensUsed,
                 model = selectedModel,
                 provider = name,
-                latencyMs = System.currentTimeMillis() - startTime
+                latencyMs = System.currentTimeMillis() - startTime,
+                finishReason = completion.finishReason,
+                refused = completion.refused
             )
         }
         } // withContext

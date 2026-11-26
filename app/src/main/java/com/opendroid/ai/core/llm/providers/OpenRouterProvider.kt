@@ -51,6 +51,11 @@ class OpenRouterProvider @Inject constructor(
         if (request.responseFormat == ResponseFormat.JSON) {
             requestBodyMap["response_format"] = mapOf("type" to "json_object")
         }
+        OpenAiCompatExtras.mergeExtraBody(
+            requestBodyMap,
+            config.extraBodyParams[name], request.extraBodyOverride,
+            requestKeepsOwnSampling = request.keepsOwnSampling
+        )
 
         val bodyJson = gson.toJson(requestBodyMap)
         val httpRequest = Request.Builder()
@@ -62,27 +67,30 @@ class OpenRouterProvider @Inject constructor(
             .build()
 
         return withContext(Dispatchers.IO) {
-        client.newCall(httpRequest).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw response.toSafeProviderException(
-                    provider = ProviderErrorDetail.Provider.OPENROUTER,
-                    request = request,
-                    knownSecrets = listOf(apiKey)
+            // Cancelling ends the call instead of waiting out the timeout.
+            OpenAiCompatExtras.httpClientFor(client, config).cancellable(httpRequest) { response ->
+                if (!response.isSuccessful) {
+                    throw response.toSafeProviderException(
+                        provider = ProviderErrorDetail.Provider.OPENROUTER,
+                        request = request,
+                        knownSecrets = listOf(apiKey)
+                    )
+                }
+                val responseBody = response.body.string()
+                if (responseBody.isBlank()) throw IOException("Empty response body from OpenRouter")
+                val completion = ProviderResponseParser.openAiChatCompletion(responseBody, name, selectedModel)
+
+                LLMResponse(
+                    content = completion.content,
+                    tokensUsed = completion.tokensUsed,
+                    model = selectedModel,
+                    provider = name,
+                    latencyMs = System.currentTimeMillis() - startTime,
+                    finishReason = completion.finishReason,
+                    refused = completion.refused
                 )
             }
-            val responseBody = response.body.string()
-            if (responseBody.isBlank()) throw IOException("Empty response body from OpenRouter")
-            val completion = ProviderResponseParser.openAiChatCompletion(responseBody, name, selectedModel)
-
-            LLMResponse(
-                content = completion.content,
-                tokensUsed = completion.tokensUsed,
-                model = selectedModel,
-                provider = name,
-                latencyMs = System.currentTimeMillis() - startTime
-            )
         }
-        } // withContext
     }
 
     override fun streamComplete(request: LLMRequest): Flow<String> = flow {

@@ -4,9 +4,16 @@
     These rules are defense-in-depth for tooling that still reads them:
     conversations, memories, notifications and settings (incl. API keys)
     must never leave the device via backup.
+
+    The whole files directory is excluded as well, not only the settings
+    store inside it: the persona's edited card and anything else written
+    there later stays on the phone. So is external storage (agent
+    workspace, background photos, downloaded model files).
 -->
 <full-backup-content>
     <exclude domain="sharedpref" path="."/>
     <exclude domain="database" path="."/>
     <exclude domain="file" path="datastore/"/>
+    <exclude domain="file" path="."/>
+    <exclude domain="external" path="."/>
 </full-backup-content>

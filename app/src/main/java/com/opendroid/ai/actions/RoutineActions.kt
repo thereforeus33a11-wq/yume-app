@@ -63,10 +63,12 @@ class RoutineActions @Inject constructor(
         override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
             val section = params["section"] ?: "full"
             return try {
+                // His calendar for the day and his latest notifications, and nothing made up around them.
                 val briefing = habitRoutineEngine.generateMorningBriefing(section)
                 ActionResult.Success(mapOf("message" to briefing))
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to generate morning briefing: ${e.message}", e)
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Log.e(TAG, "Failed to generate morning briefing: ${e.javaClass.simpleName}")
                 ActionResult.Failure("Could not generate morning briefing.")
             }
         }
@@ -117,7 +119,8 @@ class RoutineActions @Inject constructor(
             return try {
                 val macro = habitRoutineEngine.approveRoutine(targetId)
                 if (macro != null) {
-                    ActionResult.Success(mapOf("message" to "Routine '${macro.name}' has been approved and automated!"))
+                    // Saved, not timed: nothing runs a routine by itself in this build.
+                    ActionResult.Success(mapOf("message" to "Routine '${macro.name}' is saved. It runs when you ask: say \"run ${macro.name}\"."))
                 } else {
                     ActionResult.Failure("Could not activate routine.")
                 }

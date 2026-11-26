@@ -179,6 +179,11 @@ data class SocialCampaignEntity(
     val updatedAt: Long
 )
 
+/**
+ * The table of the custom automation rules an earlier build offered. Nothing reads or writes it
+ * now (no rule replies or publishes by itself in this build); the entity stays only so the Room
+ * schema, and the update from the version on his phone, are unchanged.
+ */
 @Entity(
     tableName = "social_automation_rules",
     indices = [

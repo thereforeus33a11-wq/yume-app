@@ -110,11 +110,10 @@ OpenDroid organizes memory across four distinct tiers:
 | **Provider credential encryption** | Android Keystore | Platform API | AES-256-GCM versioned envelopes ([`ProviderCredentialStore.kt`](file:///workspaces/opendroid/app/src/main/java/com/opendroid/ai/core/security/ProviderCredentialStore.kt) and [`UserProfileStore.kt`](file:///workspaces/opendroid/app/src/main/java/com/opendroid/ai/core/security/UserProfileStore.kt)) |
 | **Local On-Device AI** | LiteRT-LM Android Library | 0.14.0 | Offline LLM inference execution engine (`.task` models) |
 | **Google GenAI API** | Google ML Kit GenAI | 1.0.0-beta2 | Device-integrated Gemini Nano prompt API integration |
-| **Network & REST API** | OkHttp3 / Retrofit2 | 4.12.0 / 2.9.0 | HTTP client engine, JSON parsing, chunked downloads |
+| **Network & REST API** | OkHttp3 / Gson | 5.4.0 BOM / 2.13.2 | HTTP client engine, JSON parsing, chunked downloads |
 | **Background Processing**| Jetpack WorkManager | 2.10.5 | Resilient background downloads and task scheduling |
 | **Serialization** | Kotlinx Serialization | 2.4.0 | Fast, type-safe JSON serialization/deserialization |
 | **Voice & Speech Engine** | Android SpeechRecognizer / ElevenLabs API | System Native / REST | Speech-to-Text parsing and natural Text-to-Speech audio synthesis |
-| **Image & Animation** | Coil / Lottie Compose | 2.5.0 / 6.3.0 | Image caching and dynamic vector UI micro-animations |
 | **Build & Optimization** | Gradle / AGP / R8 Optimizer | 9.7.0 / 9.3.1 / 9.3.16 (bundled with AGP) | Build toolchain, bytecode shrinking, and optimization |
 
 ---

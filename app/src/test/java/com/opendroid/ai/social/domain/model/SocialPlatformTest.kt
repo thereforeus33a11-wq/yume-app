@@ -35,13 +35,6 @@ class SocialPlatformTest {
     }
 
     @Test
-    fun `automation level has correct display properties`() {
-        assertEquals("Safe Mode", AutomationLevel.SAFE.displayName)
-        assertEquals("Approval Required", AutomationLevel.APPROVAL.displayName)
-        assertEquals("Autonomous Agent", AutomationLevel.AUTONOMOUS.displayName)
-    }
-
-    @Test
     fun `post status values are distinct`() {
         val statuses = PostStatus.values().map { it.name }.toSet()
         assertEquals(PostStatus.values().size, statuses.size)

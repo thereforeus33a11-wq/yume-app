@@ -15,7 +15,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.opendroid.ai.accessibility.CallFlowVerifier
 import com.opendroid.ai.actions.base.ActionResult
 import com.opendroid.ai.core.agent.Contact
-import com.opendroid.ai.core.agent.ReplyDispatcher
 import com.opendroid.ai.core.util.SmsSendOutcome
 import com.opendroid.ai.core.util.SmsSender
 import kotlinx.coroutines.CoroutineStart
@@ -177,33 +176,6 @@ class SmsSendingTest {
         val outcome = SmsSender.send(context, smsManager, PHONE, "hello", timeoutMs = 50L)
 
         assertEquals(SmsSendOutcome.UNCONFIRMED, outcome)
-    }
-
-    @Test
-    fun `auto reply splits long text and waits for RESULT_OK`() = runBlocking {
-        val dispatcher = ReplyDispatcher(context)
-        val pending = async(start = CoroutineStart.UNDISPATCHED) {
-            dispatcher.replyViaSms(PHONE, "a".repeat(200), context)
-        }
-
-        assertTrue(shadowSms.lastSentMultipartTextMessageParams.parts.size > 1)
-        assertNull(shadowSms.lastSentTextMessageParams)
-        assertFalse(pending.isCompleted)
-
-        reportAll(Activity.RESULT_OK)
-        assertTrue(pending.await())
-    }
-
-    @Test
-    fun `auto reply reports a radio failure as not sent`() = runBlocking {
-        val dispatcher = ReplyDispatcher(context)
-        val pending = async(start = CoroutineStart.UNDISPATCHED) {
-            dispatcher.replyViaSms(PHONE, "hello", context)
-        }
-
-        reportAll(SmsManager.RESULT_ERROR_GENERIC_FAILURE)
-
-        assertFalse(pending.await())
     }
 
     @Test

@@ -16,6 +16,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.opendroid.ai.data.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -50,20 +52,40 @@ internal fun interface ReverseGeocoder {
  *
  * Uses modern NetworkCapabilities API (not deprecated activeNetworkInfo).
  * Includes network change listener for real-time state updates.
+ *
+ * [placeNameLookupAllowed] says whether his position may be turned into a place name.
+ * That is done by the phone's geocoding service, which on most phones sends the
+ * coordinates to the phone maker's servers. It defaults to the cautious answer, so
+ * anything built without settings keeps his position on the phone.
  */
 @Singleton
 class DeviceStateProvider internal constructor(
     private val context: Context,
     private val reverseGeocoder: ReverseGeocoder,
-    private val geocodeTimeoutMs: Long = GEOCODE_TIMEOUT_MS
+    private val geocodeTimeoutMs: Long = GEOCODE_TIMEOUT_MS,
+    private val placeNameLookupAllowed: suspend () -> Boolean = { false }
 ) {
+    /**
+     * In private mode his position is not handed to the geocoding service. A model on a
+     * private route is still told where he is, as coordinates rounded to about a kilometre.
+     */
     @Inject
-    constructor(@ApplicationContext context: Context) :
-        this(context, AndroidReverseGeocoder(context))
+    constructor(@ApplicationContext context: Context, settingsRepository: SettingsRepository) : this(
+        context,
+        AndroidReverseGeocoder(context),
+        placeNameLookupAllowed = lookupAllowedBy(settingsRepository)
+    )
+
+    /** Without settings there is nothing that allows a lookup: the location reads as coordinates. */
+    constructor(context: Context) : this(context, AndroidReverseGeocoder(context))
 
     companion object {
         private const val TAG = "DeviceStateProvider"
         private const val GEOCODE_TIMEOUT_MS = 3000L
+
+        /** The answer the app itself gives: a place name is looked up only while private mode is off. */
+        internal fun lookupAllowedBy(settingsRepository: SettingsRepository): suspend () -> Boolean =
+            { !settingsRepository.llmConfig.first().privateMode }
     }
 
     // Last place name, keyed by coordinates rounded to ~1 km so small GPS jitter reuses it
@@ -335,7 +357,9 @@ class DeviceStateProvider internal constructor(
 
     /**
      * Returns the place name cached for these coordinates, or the coordinates themselves while
-     * a background lookup fills the cache. Never waits on the geocoder.
+     * a background lookup fills the cache. Never waits on the geocoder. Where no lookup is
+     * allowed ([placeNameLookupAllowed]) the cache stays as it is and the coordinates are
+     * the answer every time.
      */
     private fun cachedLocationContext(lat: Double, lng: Double): String {
         val key = locationCacheKey(lat, lng)
@@ -355,9 +379,14 @@ class DeviceStateProvider internal constructor(
     /**
      * Looks the place name up on [Dispatchers.IO] and caches it. Gives up after
      * [geocodeTimeoutMs] and returns the coordinates instead.
+     *
+     * The geocoder is asked nowhere else, so this is where it is decided whether it may
+     * be asked at all: when [placeNameLookupAllowed] says no, nothing is handed to it
+     * and the rounded coordinates are returned.
      */
     internal suspend fun refreshLocationContext(lat: Double, lng: Double): String =
         withContext(Dispatchers.IO) {
+            if (!placeNameLookupAllowed()) return@withContext formatCoordinates(lat, lng)
             val name = withTimeoutOrNull(geocodeTimeoutMs) { reverseGeocoder.lookup(lat, lng) }
             if (name != null) {
                 val resolved = locationCacheKey(lat, lng) to name
@@ -435,7 +464,7 @@ class DeviceStateProvider internal constructor(
      * Build a complete device state string for LLM context.
      * Called each time the agent processes a request — always fresh.
      */
-    fun getFullStateString(): String {
+    fun getFullStateString(withholdLocation: Boolean = false): String {
         val battery = getBatteryLevel()
         val batteryStr = if (battery >= 0) "$battery%" else "Unknown"
         val charging = if (isCharging()) " (charging)" else ""
@@ -443,7 +472,9 @@ class DeviceStateProvider internal constructor(
         val connectivity = getConnectivityState()
         val internetAvailable = isInternetAvailable()
         val bluetooth = getBluetoothState()
-        val location = getLocationContext()
+        // "Unknown" is a value the planning prompt already understands: it asks for a place
+        // instead of assuming one.
+        val location = if (withholdLocation) "Unknown" else getLocationContext()
         val timezone = TimeZone.getDefault().id
 
         // Current date/time — essential for LLM temporal awareness
@@ -458,7 +489,8 @@ class DeviceStateProvider internal constructor(
         return buildString {
             append("Date: $currentDate, ")
             append("Time: $currentTime, ")
-            append("Timezone: $timezone, ")
+            // A time zone names a region, so it goes where the location goes.
+            if (!withholdLocation) append("Timezone: $timezone, ")
             append("Battery: $batteryStr$charging, ")
             append("WiFi: $wifi, ")
             append("Internet: $internetStr, ")

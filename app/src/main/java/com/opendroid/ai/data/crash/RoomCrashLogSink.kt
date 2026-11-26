@@ -30,6 +30,18 @@ class RoomCrashLogSink(
 
     override suspend fun clearAll() = dao.clearAll()
 
+    override suspend fun scrubWords(): Int {
+        var changed = 0
+        for (row in dao.getAll()) {
+            val trace = com.opendroid.ai.core.crash.CrashReportFormatter.scrubOld(row.stackTrace, row.exceptionClass)
+            val thread = com.opendroid.ai.core.crash.CrashReportFormatter.threadNameOf(row.threadName)
+            if (row.message == null && trace == row.stackTrace && thread == row.threadName) continue
+            dao.scrub(row.id, trace, thread)
+            changed++
+        }
+        return changed
+    }
+
     /**
      * Monotonic deadline shared by every write for a single crash, set on the
      * first one. Budgeting per call instead would let a wedged database stall

@@ -1,0 +1,139 @@
+n	kind	category	split	rank	text	teacher_lang	teacher_text
+0	fixture	mixed.tsv	test	0	okay, whatever.		
+1	fixture	mixed.tsv	test	1	dont care. not free		
+2	fixture	mixed.tsv	test	2	you pay?		
+3	fixture	mixed.tsv	test	3	shut up!		
+4	fixture	mixed.tsv	test	4	whatever... fine		
+5	fixture	mixed.tsv	test	5	where you from?		
+6	fixture	mixed.tsv	test	6	yes i am		
+7	fixture	mixed.tsv	test	7	t-shirt too small		
+8	fixture	mixed.tsv	test	8	salt & pepper		
+9	fixture	mixed.tsv	test	9	it's 3:30. come on, hurry up		
+10	fixture	mixed.tsv	test	10	i pay ¥500 ok		
+11	fixture	mixed.tsv	test	11	Mr. Tanaka is here.		
+12	fixture	mixed.tsv	test	12	maji? that's crazy ne		
+13	fixture	mixed.tsv	test	13	i pay 500 yen ne		
+14	fixture	mixed.tsv	test	14	you wa?		
+15	fixture	mixed.tsv	test	15	maji de, i fucking love her		
+16	fixture	mixed.tsv	test	16	ii jan. keep that one		
+17	fixture	mixed.tsv	test	17	あんたってほんとに crazy だね		
+18	fixture	mixed.tsv	test	18	それ、seriously?		
+19	fixture	mixed.tsv	test	19	baby、こっち来て。		
+20	fixture	mixed.tsv	test	20	5時に来て		
+21	fixture	mixed.tsv	test	21	ふーん、そうなんだ？ へぇ〜。		
+22	fixture	mixed.tsv	test	22	ichiman ne~		
+23	fixture	en_words.tsv	test	23	hello		
+24	fixture	en_words.tsv	test	24	about		
+25	fixture	en_words.tsv	test	25	love		
+26	fixture	en_words.tsv	test	26	whatever		
+27	fixture	en_words.tsv	test	27	girl		
+28	fixture	en_words.tsv	test	28	better		
+29	fixture	en_words.tsv	test	29	happy		
+30	fixture	en_words.tsv	test	30	sweet		
+31	fixture	en_words.tsv	test	31	react		
+32	fixture	en_words.tsv	test	32	water		
+33	fixture	en_words.tsv	test	33	city		
+34	fixture	en_words.tsv	test	34	hurry		
+35	fixture	en_words.tsv	test	35	every		
+36	fixture	en_words.tsv	test	36	cheapskate		
+37	fixture	en_words.tsv	test	37	japan		
+38	fixture	en_words.tsv	test	38	going		
+39	fixture	en_words.tsv	test	39	think		
+40	fixture	en_words.tsv	test	40	the		
+41	fixture	en_words.tsv	test	41	a		
+42	fixture	en_words.tsv	test	42	to		
+43	fixture	en_words.tsv	test	43	you		
+44	fixture	en_words.tsv	test	44	and		
+45	fixture	en_words.tsv	test	45	I'm		
+46	fixture	en_words.tsv	test	46	im		
+47	fixture	en_words.tsv	test	47	youre		
+48	fixture	en_words.tsv	test	48	dont		
+49	fixture	en_words.tsv	test	49	thats		
+50	fixture	en_words.tsv	test	50	didnt		
+51	fixture	en_words.tsv	test	51	wont		
+52	fixture	en_words.tsv	test	52	cant		
+53	fixture	en_words.tsv	test	53	omg		
+54	fixture	en_words.tsv	test	54	idk		
+55	fixture	en_words.tsv	test	55	DJ		
+56	fixture	en_words.tsv	test	56	NHK		
+57	fixture	en_words.tsv	test	57	ID		
+58	fixture	en_words.tsv	test	58	US		
+59	fixture	en_words.tsv	test	59	NO		
+60	fixture	en_words.tsv	test	60	LINE		
+61	fixture	en_words.tsv	test	61	NOOO		
+62	fixture	en_words.tsv	test	62	yesss		
+63	fixture	en_words.tsv	test	63	emojis		
+64	fixture	en_words.tsv	test	64	skinships		
+65	fixture	en_words.tsv	test	65	ghosted		
+66	fixture	en_words.tsv	test	66	ghosting		
+67	fixture	en_words.tsv	test	67	chillin		
+68	fixture	en_words.tsv	test	68	tiktoking		
+69	fixture	en_words.tsv	test	69	hostface		
+70	fixture	en_words.tsv	test	70	q		
+71	fixture	en_words.tsv	test	71	maji		
+72	fixture	en_words.tsv	test	72	ne		
+73	fixture	en_words.tsv	test	73	jan		
+74	fixture	en_words.tsv	test	74	Shibuya		
+75	fixture	en_words.tsv	test	75	karaoke		
+76	fixture	en_words.tsv	test	76	mmm		
+77	fixture	en_words.tsv	test	77	haha		
+78	fixture	en_words.tsv	test	78	tanoshikatta		
+79	fixture	en_words.tsv	test	79	hontoni		
+80	fixture	en_words.tsv	test	80	rizz		
+81	fixture	app_tests	test	81	あと5 minutes		
+82	fixture	app_tests	test	82	3時に meet しよう		
+83	fixture	app_tests	test	83	meet at 3		
+84	fixture	app_tests	test	84	５ minutes		
+85	fixture	app_tests	test	85	100円 ok		
+86	fixture	app_tests	test	86	4		
+87	fixture	app_tests	test	87	５００円だよ。		
+88	fixture	app_tests	test	88	1 = 1		
+89	fixture	app_tests	test	89	1st		
+90	fixture	app_tests	test	90	2nd floor		
+91	fixture	app_tests	test	91	$20		
+92	fixture	app_tests	test	92	¥500		
+93	fixture	app_tests	test	93	¥ 500		
+94	fixture	app_tests	test	94	3rd time		
+95	fixture	app_tests	test	95	50% off		
+96	fixture	app_tests	test	96	it's 23.5 degrees		
+97	fixture	app_tests	test	97	1,299 yen		
+98	fixture	app_tests	test	98	it costs 1.5 man		
+99	fixture	app_tests	test	99	7am		
+100	fixture	app_tests	test	100	7 pm ok		
+101	fixture	app_tests	test	101	at 7 a.m. i sleep		
+102	fixture	app_tests	test	102	10km		
+103	fixture	app_tests	test	103	5kg		
+104	fixture	app_tests	test	104	テンション上がる		
+105	fixture	app_tests	test	105	今日 tension low なんだけど		
+106	fixture	app_tests	test	106	その joke つまんない		
+107	fixture	app_tests	test	107	tanoshikatta ne		
+108	fixture	app_tests	test	108	baka		
+109	fixture	app_tests	test	109	kabukicho tonight. lets go		
+110	fixture	app_tests	test	110	e.g. this one		
+111	fixture	app_tests	test	111	え、really？		
+112	fixture	app_tests	test	112	yes; no: maybe		
+113	fixture	app_tests	test	113	no - never		
+114	fixture	app_tests	test	114	wait (really) no		
+115	fixture	app_tests	test	115	"quoted" words		
+116	fixture	app_tests	test	116	@ home		
+117	fixture	app_tests	test	117	ok. fine		
+118	fixture	app_tests	test	118	why? because.		
+119	fixture	app_tests	test	119	wait!! really?!		
+120	fixture	app_tests	test	120	hi Mr. x		
+121	fixture	app_tests	test	121	ｏｋ ｆｉｎｅ		
+122	fixture	app_tests	test	122	don’t		
+123	fixture	app_tests	test	123	Pokémon		
+124	fixture	app_tests	test	124	NOOOO		
+125	fixture	app_tests	test	125	sooooo good		
+126	fixture	app_tests	test	126	😂 lol		
+127	fixture	app_tests	test	127	안녕		
+128	fixture	app_tests	test	128	lol 안녕		
+129	fixture	app_tests	test	129	...		
+130	fixture	app_tests	test	130	crazy		
+131	fixture	app_tests	test	131	smoke? whatever. ねえ		
+132	fixture	app_tests	test	132	maji de, i love her		
+133	fixture	app_tests	test	133	ねえ		
+134	fixture	app_tests	test	134	no		
+135	fixture	app_tests	test	135	from		
+136	fixture	app_tests	test	136	sooooo		
+137	fixture	app_tests	test	137	mmmmm		

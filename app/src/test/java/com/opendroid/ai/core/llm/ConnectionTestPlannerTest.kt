@@ -1,6 +1,7 @@
 package com.opendroid.ai.core.llm
 
 import com.opendroid.ai.core.llm.error.LLMError
+import com.opendroid.ai.data.models.BuildDefaults
 import com.opendroid.ai.data.models.LLMConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -78,6 +79,21 @@ class ConnectionTestPlannerTest {
     }
 
     @Test
+    fun `a server on his own machine needs no key, any other address does`() {
+        val custom = "Custom OpenAI Compatible"
+        for (own in listOf("http://127.0.0.1:8080/v1", "http://192.168.1.20:1234/v1", "http://desktop.local:8080/v1")) {
+            val config = LLMConfig(customEndpoints = mapOf(custom to own))
+            assertEquals(own, null, ConnectionTestPlanner.configurationGap(config, custom))
+        }
+        for (hosted in listOf("https://api.venice.ai/api/v1", "https://example.com/v1")) {
+            val config = LLMConfig(customEndpoints = mapOf(custom to hosted))
+            assertEquals(hosted, LLMError.AuthMissing, ConnectionTestPlanner.configurationGap(config, custom)?.reason)
+        }
+        // The address this build starts with is a hosted one: a key is still asked for.
+        assertEquals(LLMError.AuthMissing, ConnectionTestPlanner.configurationGap(BuildDefaults.fresh(), custom)?.reason)
+    }
+
+    @Test
     fun `cloud providers derive from the catalog and exclude on-device entries`() {
         val cloud = ConnectionTestPlanner.cloudProviders()
         val expected = ProviderCatalog.providers
@@ -102,5 +118,33 @@ class ConnectionTestPlannerTest {
         )
         assertEquals(342L, connected.latencyMs)
         assertEquals("gpt-4o", connected.model)
+    }
+
+    @Test
+    fun `a key typed for another host does not count as the key for this address, and its host travels with it`() {
+        val custom = "Custom OpenAI Compatible"
+        val typedAtVenice = LLMConfig(
+            activeProvider = custom,
+            apiKeys = mapOf(custom to "venice-key"),
+            apiKeyHosts = mapOf(custom to "api.venice.ai"),
+            customEndpoints = mapOf(custom to "https://api.venice.ai/api/v1")
+        )
+        assertEquals(null, ConnectionTestPlanner.configurationGap(typedAtVenice, custom))
+        // Another service: its key is still to be entered, and that is what is said, not
+        // that no key is there. His own machine needs none.
+        val elsewhere = typedAtVenice.copy(customEndpoints = mapOf(custom to "https://openrouter.ai/api/v1"))
+        assertEquals(LLMError.KeyForOtherAddress, ConnectionTestPlanner.configurationGap(elsewhere, custom)?.reason)
+        val noKey = elsewhere.copy(apiKeys = emptyMap(), apiKeyHosts = emptyMap())
+        assertEquals(LLMError.AuthMissing, ConnectionTestPlanner.configurationGap(noKey, custom)?.reason)
+        val own = typedAtVenice.copy(customEndpoints = mapOf(custom to "http://192.168.1.20:8080/v1"))
+        assertEquals(null, ConnectionTestPlanner.configurationGap(own, custom))
+
+        // The key on screen is written with the host it was typed for, or with none.
+        val saved = LLMConfig(apiKeys = mapOf(custom to "old"), apiKeyHosts = mapOf(custom to "old.example.com"))
+        val flushed = ConnectionTestPlanner.withCandidateConnection(saved, typedAtVenice, custom)
+        assertEquals("venice-key", flushed.apiKeys[custom])
+        assertEquals("api.venice.ai", flushed.apiKeyHosts[custom])
+        val unrecorded = ConnectionTestPlanner.withCandidateConnection(saved, typedAtVenice.copy(apiKeyHosts = emptyMap()), custom)
+        assertEquals(null, unrecorded.apiKeyHosts[custom])
     }
 }

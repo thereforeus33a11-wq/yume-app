@@ -174,7 +174,7 @@ class MediaActions @Inject constructor(
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     context.startActivity(browserIntent)
-                    ActionResult(false, null, "The YouTube app isn't installed; I opened the search in your browser, but playback could not be verified.")
+                    ActionResult(false, null, "The YouTube app isn't installed; the search was opened in your browser, but playback could not be verified.")
                 }
             } catch (e: Exception) {
                 Log.e("PlayYoutube", "YouTube action failed: ${e.javaClass.simpleName}")

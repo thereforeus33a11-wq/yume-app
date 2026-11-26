@@ -11,7 +11,6 @@ import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -183,20 +182,7 @@ fun interface FileHashVerifier {
 }
 
 object StreamingSha256FileHashVerifier : FileHashVerifier {
-    override fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                digest.update(buffer, 0, count)
-            }
-        }
-        return digest.digest().joinToString("") { byte ->
-            "%02x".format(byte.toInt() and 0xff)
-        }
-    }
+    override fun sha256(file: File): String = com.opendroid.ai.core.download.Sha256.of(file)
 }
 
 /**

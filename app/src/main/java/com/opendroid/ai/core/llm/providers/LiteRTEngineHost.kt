@@ -62,18 +62,24 @@ internal class LiteRTEngineHost(
         mutex.withLock { closeEngine() }
     }
 
-    /** Decodes [prompt] and emits each text delta, up to the output cap. */
+    /**
+     * Decodes [prompt] and emits each text delta, up to the output cap. [onCutOff] is
+     * called when the reply was stopped at that cap and did not end by itself: it is this
+     * host that stops it, so nobody else can know.
+     */
     fun stream(
         modelPath: String,
         spec: OnDeviceModelSpec,
         prompt: String,
         maxTokens: Int,
-        temperature: Float
+        temperature: Float,
+        onCutOff: () -> Unit = {}
     ): Flow<String> = flow {
         val maxOutputTokens = checkPromptFits(prompt, spec, maxTokens)
         mutex.withLock {
             inSession(engineFor(modelPath, spec), temperature) { session ->
-                PromptBudget.collectCapped(session.textChunks(prompt), maxOutputTokens) { emit(it) }
+                val text = PromptBudget.collectCapped(session.textChunks(prompt), maxOutputTokens) { emit(it) }
+                if (PromptBudget.estimateTokens(text) >= maxOutputTokens) onCutOff()
             }
         }
     }

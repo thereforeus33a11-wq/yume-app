@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -38,6 +39,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +55,7 @@ import com.opendroid.ai.core.agent.PlanApprovalSummary
 import com.opendroid.ai.core.agent.guidance
 import com.opendroid.ai.core.agent.primaryAction
 import com.opendroid.ai.core.agent.title
+import com.opendroid.ai.core.voice.PreferredRecognizer
 import com.opendroid.ai.core.voice.SpeechRecognitionEngine
 import com.opendroid.ai.data.models.AutoMode
 import com.opendroid.ai.data.models.ChatMessage
@@ -61,7 +64,9 @@ import com.opendroid.ai.data.models.resolvedAutoMode
 import com.opendroid.ai.data.repository.ChatSession
 import com.opendroid.ai.ui.components.ContactPickerCard
 import com.opendroid.ai.ui.theme.*
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.opendroid.ai.ui.viewmodel.ChatViewModel
+import com.opendroid.ai.ui.viewmodel.PersonaPresenceViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -74,7 +79,8 @@ import java.util.Locale
 fun ChatScreen(
     viewModel: ChatViewModel,
     modifier: Modifier = Modifier,
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    presence: PersonaPresenceViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -85,11 +91,15 @@ fun ChatScreen(
     // happening here. See ChatViewModel.visibleAgentState.
     val visibleAgentState by viewModel.visibleAgentState.collectAsState()
     val chatError by viewModel.chatError.collectAsState()
+    val waitingForAnswer by viewModel.waitingForAnswer.collectAsState()
     // Id of whichever chat (if any) has a task actively running, regardless of which
     // chat is currently displayed - drives the chat-picker's "still running" indicator.
     val runningSessionId by viewModel.runningSessionId.collectAsState()
     val sessions by viewModel.sessions.collectAsState()
     val llmConfig by viewModel.llmConfig.collectAsState()
+    // Whether she is the one who talks (the switch is on and a card exists), not the
+    // switch alone: a build without a card reads like the stock app. Null until known.
+    val personaActive by presence.active.collectAsState()
     val currentSessionId = sessions.firstOrNull { it.isCurrent }?.id
     val runningElsewhere = runningSessionId != null && runningSessionId != currentSessionId
 
@@ -134,6 +144,15 @@ fun ChatScreen(
         textBeforeEdit = ""
     }
 
+    // A picture he picks for her goes with what he has typed, and the input empties.
+    val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            val text = inputQuery
+            inputQuery = ""
+            viewModel.sendPicture(text, uri, context) { problem -> voiceError = problem }
+        }
+    }
+
     // Single submit path for both a normal send and an edit-resend, wired to both the
     // keyboard "Send" action and the send button below.
     fun submitInput() {
@@ -156,14 +175,20 @@ fun ChatScreen(
     // including currentSessionId forces a re-anchor to the bottom on every chat switch.
     LaunchedEffect(currentSessionId, history.size, visibleAgentState, chatError) {
         val totalItems = history.size +
-            (if (visibleAgentState is AgentState.Thinking) 1 else 0) +
+            (if (workShownInChat(visibleAgentState, personaActive)) 1 else 0) +
             (if (chatError != null) 1 else 0)
         if (totalItems > 0) {
             listState.animateScrollToItem(totalItems - 1)
         }
     }
 
-    val speechRecognizer = remember { SpeechRecognitionEngine(context) }
+    // The engine outlives a change of the privacy setting, so it asks for the setting as
+    // it is each time: speech goes on to the online recogniser only where plain hosted
+    // models are allowed, and otherwise the error under the input says why not.
+    val configNow by rememberUpdatedState(llmConfig)
+    val speechRecognizer = remember {
+        SpeechRecognitionEngine(context, cloudAllowed = { PreferredRecognizer.cloudAllowed(configNow) })
+    }
     
     val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -197,20 +222,37 @@ fun ChatScreen(
         }
     }
 
+    // Her ears take what is said while her chat is in front as said to her (EarsRouting).
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> com.opendroid.ai.core.life.ears.ChatInFront.shown(true)
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> com.opendroid.ai.core.life.ears.ChatInFront.shown(false)
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            com.opendroid.ai.core.life.ears.ChatInFront.shown(false)
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Column {
                         Text(
-                            text = "OPENDROID",
+                            text = chatTitle(personaActive),
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary,
                             fontSize = 20.sp,
                             letterSpacing = 2.sp
                         )
-                        AgentStatusSubtitle(visibleAgentState, runningElsewhere)
+                        AgentStatusSubtitle(visibleAgentState, runningElsewhere, personaActive)
                     }
                 },
                 actions = {
@@ -342,7 +384,12 @@ fun ChatScreen(
                             }
                         }
                     }
-                    TextButton(onClick = { viewModel.clearChat() }) {
+                    TextButton(onClick = {
+                        viewModel.clearChat()
+                        clearedChatNotice(personaActive)?.let {
+                            android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }) {
                         Text("Clear", color = TextSecondary, fontSize = 12.sp)
                     }
                 },
@@ -377,17 +424,21 @@ fun ChatScreen(
                     items(history) { msg ->
                         ChatBubble(
                             message = msg,
+                            personaActive = personaActive,
                             viewModel = viewModel,
                             context = context,
-                            onEditRequested = { startEditingMessage(it) }
+                            onEditRequested = { startEditingMessage(it) },
+                            pictureThumbnail = presence::pictureThumbnail
                         )
                     }
                     
-                    // Show a typing/thinking bubble if thinking - scoped to this chat, see
-                    // visibleAgentState.
-                    if (visibleAgentState is AgentState.Thinking) {
+                    // Without her, a typing/thinking bubble while the app thinks - scoped to this chat, see
+                    // visibleAgentState. With her on never: no bubble, dots or sign for her, ever; the phone at
+                    // work on something shows its own plain line, and a reply of hers the old way shows nothing.
+                    val thinking = visibleAgentState as? AgentState.Thinking
+                    if (thinking != null && workShownInChat(thinking, personaActive)) {
                         item {
-                            ThinkingBubble()
+                            if (personaActive == true) PhoneWorkLine(thinking.work.shown.orEmpty()) else ThinkingBubble()
                         }
                     }
 
@@ -429,7 +480,8 @@ fun ChatScreen(
                 // reject. A plan proposed for a different chat must never surface here - the
                 // user could approve/reject the wrong chat's plan without realizing it.
                 if (visibleAgentState is AgentState.PlanProposed) {
-                    val proposedPlan = (visibleAgentState as AgentState.PlanProposed).plan
+                    val proposed = visibleAgentState as AgentState.PlanProposed
+                    val proposedPlan = proposed.plan
                     val blocked = if (llmConfig.resolvedAutoMode() == AutoMode.AUTO) {
                         AutoApprovalPolicy.blockedActions(
                             llmConfig.effectiveGrantedActions().keys, proposedPlan.steps
@@ -440,6 +492,10 @@ fun ChatScreen(
                         goal = proposedPlan.goal,
                         stepCount = PlanApprovalSummary.stepCount(proposedPlan),
                         stepLines = PlanApprovalSummary.stepLines(proposedPlan),
+                        // Worked out by the loop, which reads the words a macro of his stores.
+                        outgoingTexts = proposed.outgoing ?: PlanApprovalSummary.outgoingTexts(proposedPlan),
+                        herCommand = proposed.herCommand,
+                        herWordsMayBeSomeoneElses = proposed.herWordsMayBeSomeoneElses,
                         blockedActions = blocked,
                         grantableActions = blocked.filter { AutoApprovalPolicy.isGrantable(it) }.toSet(),
                         onApprove = { grants -> viewModel.approvePlan(context, proposedPlan.planId, grants) },
@@ -501,6 +557,15 @@ fun ChatScreen(
                             modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
                         )
                     }
+                    if (waitingForAnswer) {
+                        // The next message is taken as the answer to the question above.
+                        Text(
+                            text = "waiting for your answer",
+                            fontSize = 11.sp,
+                            color = AccentCyan,
+                            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
+                        )
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -509,6 +574,7 @@ fun ChatScreen(
                         FloatingOrb(
                             isListening = isListening,
                             agentState = visibleAgentState,
+                            personaActive = personaActive == true,
                             onClick = {
                                 if (isListening) {
                                     // True cancel: no final result will be delivered for this
@@ -550,6 +616,25 @@ fun ChatScreen(
                             }
                         )
 
+                        // A picture for her: picked from the phone's photos, sent with what is typed.
+                        if (personaActive == true && !isListening) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            IconButton(
+                                onClick = {
+                                    pickPicture.launch(
+                                        androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AddPhotoAlternate,
+                                    contentDescription = "Send her a picture",
+                                    tint = TextSecondary
+                                )
+                            }
+                        }
+
                         Spacer(modifier = Modifier.width(12.dp))
 
                         // Text Input Field / Voice Waveform Area
@@ -575,7 +660,7 @@ fun ChatScreen(
                                 TextField(
                                     value = inputQuery,
                                     onValueChange = { inputQuery = it; voiceError = null },
-                                    placeholder = { Text("Ask OpenDroid to run an autonomous task...", color = TextSecondary, fontSize = 14.sp) },
+                                    placeholder = { Text(chatInputHint(personaActive), color = TextSecondary, fontSize = 14.sp) },
                                     colors = TextFieldDefaults.colors(
                                         focusedContainerColor = Color.Transparent,
                                         unfocusedContainerColor = Color.Transparent,
@@ -628,10 +713,7 @@ fun ChatScreen(
             containerColor = DarkSurface,
             title = { Text("Delete chat?", color = TextPrimary) },
             text = {
-                Text(
-                    "\"${session.title}\" and its messages will be permanently deleted.",
-                    color = TextSecondary
-                )
+                Text(deleteChatWarning(session.title, personaActive), color = TextSecondary)
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -687,25 +769,77 @@ fun ChatScreen(
     }
 }
 
-@Composable
-fun AgentStatusSubtitle(state: AgentState, runningElsewhere: Boolean = false) {
+/** The name over the chat: hers when she is the one who talks, the stock one otherwise, none until that is known. */
+/**
+ * What the question before a chat is deleted says. With her on, the part of the chat
+ * her notebook has not read yet is kept for her notebook and let go of once a pass has
+ * read it, so "permanently deleted" alone would not be the whole of it.
+ */
+internal fun deleteChatWarning(title: String, personaActive: Boolean?): String =
+    "\"$title\" and its messages will be permanently deleted." +
+        if (personaActive == true) " $NOTEBOOK_KEEPS_UNREAD" else ""
+
+/**
+ * What becomes of the talk in a chat whose rows go (PersonaEngine.keepUnread): what her
+ * notebook has not read of it is kept for the next notebook pass. He is told wherever
+ * rows go: deleting a chat, clearing it, wiping the chat history.
+ */
+internal const val NOTEBOOK_KEEPS_UNREAD =
+    "What the two of you said in it that her notebook has not read yet is kept on this phone until a notebook pass of hers has read it."
+
+/** Shown once the chat in front was cleared, or null when she is not the one who talks. */
+internal fun clearedChatNotice(personaActive: Boolean?): String? =
+    if (personaActive == true) "Chat cleared. $NOTEBOOK_KEEPS_UNREAD" else null
+
+internal fun chatTitle(personaActive: Boolean?): String = when (personaActive) {
+    true -> "YUME"
+    false -> "OPENDROID"
+    null -> ""
+}
+
+/**
+ * The line under the chat title. The stock wording is an assistant reporting for duty
+ * ("Online & Ready"). Under her name that would be put into her mouth, so with [plain]
+ * the line only names the state the app is in.
+ */
+internal fun agentStatusText(state: AgentState, runningElsewhere: Boolean, plain: Boolean): String {
     // runningElsewhere means [state] has already been forced to Idle because the real
     // activity belongs to a different chat (see ChatViewModel.visibleAgentState) - say
     // so explicitly instead of showing a plain "Online & Ready" that would hide the
     // fact that a task is still going in the background.
-    val text = if (runningElsewhere) {
-        "Online & Ready · Task running in another chat"
-    } else {
-        when (state) {
-            is AgentState.Idle -> "Online & Ready"
-            is AgentState.Listening -> "Listening to voice input..."
-            is AgentState.Thinking -> "Analyzing intent & planning..."
-            is AgentState.PlanProposed -> "Requires Plan Approval"
-            is AgentState.ExecutingPlan -> "Executing: ${state.currentStepDesc}"
-            is AgentState.Speaking -> "Speaking: ${state.text.take(30)}..."
-            is AgentState.Error -> "Execution Error"
-        }
+    // With her on, only what the phone itself is doing, in its own words; nothing for her voice, her silence or her
+    // reply the old way, and no presence mark of hers (HER_PRINCIPLES, "Nothing obliges her").
+    if (plain) return com.opendroid.ai.core.agent.PhoneSignals.statusLine(state, runningElsewhere)
+    if (runningElsewhere) return "Online & Ready · Task running in another chat"
+    return when (state) {
+        is AgentState.Idle -> "Online & Ready"
+        is AgentState.Listening -> "Listening to voice input..."
+        is AgentState.Thinking -> "Analyzing intent & planning..."
+        is AgentState.PlanProposed -> "Requires Plan Approval"
+        is AgentState.ExecutingPlan -> "Executing: ${state.currentStepDesc}"
+        is AgentState.Speaking -> "Speaking: ${state.text.take(30)}..."
+        is AgentState.Error -> "Execution Error"
     }
+}
+
+/**
+ * The status line for what is known about who talks. Until that is known it says
+ * nothing, like the title: her plain states over a build that turns out to run as stock
+ * would be as wrong as "Online & Ready" under her name.
+ */
+internal fun chatStatusText(state: AgentState, runningElsewhere: Boolean, personaActive: Boolean?): String =
+    if (personaActive == null) "" else agentStatusText(state, runningElsewhere, plain = personaActive)
+
+/** The hint in the empty input field: hers, the stock one, or none until it is known which. */
+internal fun chatInputHint(personaActive: Boolean?): String = when (personaActive) {
+    true -> "Say something, or give a command..."
+    false -> "Ask OpenDroid to run an autonomous task..."
+    null -> ""
+}
+
+@Composable
+fun AgentStatusSubtitle(state: AgentState, runningElsewhere: Boolean = false, personaActive: Boolean? = false) {
+    val text = chatStatusText(state, runningElsewhere, personaActive)
 
     val color = if (runningElsewhere) {
         AccentPurple
@@ -713,7 +847,8 @@ fun AgentStatusSubtitle(state: AgentState, runningElsewhere: Boolean = false) {
         when (state) {
             is AgentState.Idle -> TextSecondary
             is AgentState.Listening -> AccentRed
-            is AgentState.Thinking -> AccentPurple
+            // With her on, the phone's own work is shown in its own plain colour, never a thinking light.
+            is AgentState.Thinking -> if (personaActive == true) TextSecondary else AccentPurple
             is AgentState.PlanProposed -> AccentCyan
             is AgentState.ExecutingPlan -> AccentCyan
             is AgentState.Speaking -> AccentCyan
@@ -732,11 +867,15 @@ fun AgentStatusSubtitle(state: AgentState, runningElsewhere: Boolean = false) {
 @Composable
 fun ChatBubble(
     message: ChatMessage,
+    personaActive: Boolean? = null,
     viewModel: ChatViewModel? = null,
     context: android.content.Context? = null,
-    onEditRequested: ((ChatMessage) -> Unit)? = null
+    onEditRequested: ((ChatMessage) -> Unit)? = null,
+    pictureThumbnail: (suspend (String) -> android.graphics.Bitmap?)? = null
 ) {
     val isAgent = message.sender == ChatMessage.Sender.AGENT
+    // A row of the app's that says she made a picture of herself shows that picture.
+    val madePictures = if (isAgent) com.opendroid.ai.actions.PersonaPictureActions.madePictureIds(message.text) else emptyList()
     val alignment = if (isAgent) Alignment.Start else Alignment.End
     val bubbleColor = if (isAgent) {
         CardBackground
@@ -814,12 +953,7 @@ fun ChatBubble(
                     .padding(14.dp)
             ) {
                 if (isAgent && message.modelBadge != null) {
-                    val displayName = when (message.modelBadge) {
-                        "Gemma 4 (On-device)" -> "ON-DEVICE (AI CORE)"
-                        "On-Device AI" -> "ON-DEVICE AI"
-                        "LiteRT-LM (On-device)" -> "ON-DEVICE (LITERT)"
-                        else -> message.modelBadge.uppercase(Locale.getDefault())
-                    }
+                    val displayName = rowLabel(message.modelBadge, personaActive)
                     Text(
                         text = displayName,
                         fontSize = 9.sp,
@@ -830,8 +964,12 @@ fun ChatBubble(
                     )
                 }
 
+                if (madePictures.isNotEmpty() && pictureThumbnail != null) {
+                    madePictures.forEach { id -> MadePicture(id, pictureThumbnail) }
+                }
                 Text(
-                    text = message.text,
+                    text = if (madePictures.isEmpty()) message.text
+                    else com.opendroid.ai.actions.PersonaPictureActions.shownWithoutIds(message.text),
                     fontSize = 14.sp,
                     color = textColor,
                     lineHeight = 20.sp
@@ -866,6 +1004,65 @@ fun ChatBubble(
             }
         }
     }
+}
+
+/** A picture she made of herself, in the chat row that says so. Nothing while it loads or when its file is gone. */
+@Composable
+private fun MadePicture(id: String, load: suspend (String) -> android.graphics.Bitmap?) {
+    val image by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, id) {
+        value = load(id)?.asImageBitmap()
+    }
+    image?.let {
+        androidx.compose.foundation.Image(
+            bitmap = it,
+            contentDescription = "A picture she made of herself",
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp)
+                .clip(RoundedCornerShape(12.dp))
+        )
+    }
+}
+
+/**
+ * The label over a row of the chat. With her on, the phone's own rows (what it did, its plan, its question,
+ * its shortcut) say they are the phone's, so that nothing it writes stands under her name or reads as hers.
+ */
+internal fun rowLabel(badge: String, personaActive: Boolean?): String = when {
+    personaActive == true && badge in PHONES_OWN_BADGES -> THE_PHONE_LABEL
+    badge == "Gemma 4 (On-device)" -> "ON-DEVICE (AI CORE)"
+    badge == "On-Device AI" -> "ON-DEVICE AI"
+    badge == "LiteRT-LM (On-device)" -> "ON-DEVICE (LITERT)"
+    else -> badge.uppercase(Locale.getDefault())
+}
+
+/** The label of the phone's own rows with her on. */
+internal const val THE_PHONE_LABEL = "THE PHONE"
+
+/** The badges the phone's own rows are kept under. */
+private val PHONES_OWN_BADGES: Set<String> = listOf(
+    "System",
+    com.opendroid.ai.core.persona.PersonaActionRows.PLAN_BADGE,
+    com.opendroid.ai.core.persona.PersonaPrompts.QUESTION_BADGE,
+    "alias"
+).flatMap { listOf(it, com.opendroid.ai.core.persona.PersonaPrompts.privateBadge(it)) }.toSet()
+
+/** Whether the chat shows a line or a bubble for [state]: with her on only for the phone's own work, never for a reply of hers. */
+internal fun workShownInChat(state: AgentState, personaActive: Boolean?): Boolean {
+    val thinking = state as? AgentState.Thinking ?: return false
+    return personaActive != true || thinking.work.shown != null
+}
+
+/** The phone at work, in its own plain words, as a small line of the app's: not a bubble of hers, no dots, no animation. */
+@Composable
+fun PhoneWorkLine(text: String) {
+    Text(
+        text = text,
+        fontSize = 11.sp,
+        color = TextSecondary,
+        fontFamily = FontFamily.SansSerif,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+    )
 }
 
 @Composable
@@ -912,12 +1109,25 @@ fun ThinkingBubble() {
     }
 }
 
+/** The app's plain label over her own command on the card that asks him, for a plan made from a command she wrote. */
+internal const val HER_COMMAND_LABEL = "Her own command, as she wrote it:"
+
+/** Under it, where the app could not take the words of the plan to be her own. */
+internal const val HER_COMMAND_BORROWED_NOTE = "Shown to you first: the words in it may be someone else's."
+
+/** Her command as the card shows it: her own line, with the mark she writes a command with. */
+internal fun herCommandLine(command: String): String = ">> " + command.trim()
+
 @Composable
 fun ProposedPlanPrompt(
     planId: String,
     goal: String,
     stepCount: String,
     stepLines: List<String>,
+    outgoingTexts: List<PlanApprovalSummary.OutgoingText> = emptyList(),
+    /** For a plan made from a command of hers: her own `>>` line as she wrote it, shown under the app's plain label. */
+    herCommand: String? = null,
+    herWordsMayBeSomeoneElses: Boolean = false,
     blockedActions: List<String> = emptyList(),
     grantableActions: Set<String> = emptySet(),
     onApprove: (Set<String>) -> Unit,
@@ -954,6 +1164,20 @@ fun ProposedPlanPrompt(
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
+            if (herCommand != null) {
+                // Her own line, word for word, under the app's label: nothing here is worded in her manner by the app.
+                Text(text = HER_COMMAND_LABEL, fontSize = 12.sp, color = TextSecondary)
+                Text(
+                    text = herCommandLine(herCommand),
+                    fontSize = 14.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = TextPrimary
+                )
+                if (herWordsMayBeSomeoneElses) {
+                    Text(text = HER_COMMAND_BORROWED_NOTE, fontSize = 12.sp, color = AccentRed)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
             Text(
                 text = "Goal: \"$goal\"",
                 fontSize = 14.sp,
@@ -972,7 +1196,7 @@ fun ProposedPlanPrompt(
             // unbounded list of a long plan would push Reject/Approve off screen.
             Column(
                 modifier = Modifier
-                    .heightIn(max = 160.dp)
+                    .heightIn(max = if (outgoingTexts.isEmpty()) 160.dp else 240.dp)
                     .verticalScroll(rememberScrollState())
             ) {
                 stepLines.forEachIndexed { i, line ->
@@ -982,6 +1206,30 @@ fun ProposedPlanPrompt(
                         fontFamily = FontFamily.Monospace,
                         color = TextPrimary
                     )
+                }
+                // The step lines name who it goes to. What is said to them is shown
+                // here in full, so the approval is for the words as well.
+                if (outgoingTexts.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Words that leave the phone, in full:",
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
+                    outgoingTexts.forEach { outgoing ->
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${outgoing.place}, ${outgoing.param}:",
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = AccentCyan
+                        )
+                        Text(
+                            text = outgoing.text,
+                            fontSize = 13.sp,
+                            color = TextPrimary
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -1055,6 +1303,7 @@ fun ProposedPlanPrompt(
 fun FloatingOrb(
     isListening: Boolean,
     agentState: AgentState,
+    personaActive: Boolean = false,
     onClick: () -> Unit
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "orb")
@@ -1068,11 +1317,14 @@ fun FloatingOrb(
         label = "pulse"
     )
 
+    // With her on the orb lights only for the phone: red while a microphone of his is open, a steady cyan while the phone
+    // runs a plan, and nothing for her voice or a reply of hers.
     val colorPulse by animateColorAsState(
         targetValue = when {
             isListening -> AccentRed
-            agentState is AgentState.Thinking -> AccentPurple
             agentState is AgentState.ExecutingPlan -> AccentCyan
+            personaActive -> TextPrimary.copy(alpha = 0.25f)
+            agentState is AgentState.Thinking -> AccentPurple
             agentState is AgentState.Speaking -> AccentCyan
             else -> TextPrimary.copy(alpha = 0.25f)
         },
@@ -1080,7 +1332,12 @@ fun FloatingOrb(
         label = "color"
     )
 
-    val shadowSize = if (isListening || agentState !is AgentState.Idle) pulseScale else 1f
+    val shadowSize = when {
+        isListening -> pulseScale
+        personaActive -> 1f
+        agentState !is AgentState.Idle -> pulseScale
+        else -> 1f
+    }
 
     Box(
         modifier = Modifier

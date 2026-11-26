@@ -47,7 +47,7 @@ class TransportActions @Inject constructor() {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     context.startActivity(webIntent)
-                    ActionResult(true, "Uber isn't installed, but I opened the website for you!", null, true)
+                    ActionResult(true, "Uber isn't installed, so its website was opened.", null, true)
                 }
             } catch (e: Exception) {
                 Log.e("BookUber", "Uber failed: ${e.localizedMessage}")
@@ -74,7 +74,7 @@ class TransportActions @Inject constructor() {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     context.startActivity(storeIntent)
-                    ActionResult(true, "Ola isn't installed — I'll take you to the Play Store to get it!", null, true)
+                    ActionResult(true, "Ola isn't installed: the Play Store was opened to get it.", null, true)
                 }
             } catch (e: Exception) {
                 Log.e("BookOla", "Ola failed: ${e.localizedMessage}")
@@ -120,7 +120,7 @@ class TransportActions @Inject constructor() {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     context.startActivity(webIntent)
-                    ActionResult(true, "Maps app isn't installed, but I opened it in your browser!", null, true)
+                    ActionResult(true, "The Maps app isn't installed, so it was opened in your browser.", null, true)
                 }
             } catch (e: Exception) {
                 Log.e("GetDirections", "Directions failed: ${e.localizedMessage}")

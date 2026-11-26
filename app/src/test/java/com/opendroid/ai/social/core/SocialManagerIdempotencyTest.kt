@@ -92,7 +92,6 @@ class SocialManagerIdempotencyTest {
             database.socialInteractionDao(),
             database.socialAnalyticsDao(),
             database.socialCampaignDao(),
-            database.socialAutomationRuleDao(),
             database.socialAuditLogDao()
         )
         val client = OkHttpClient.Builder().addInterceptor(fakePlatform).build()
@@ -267,7 +266,11 @@ class SocialManagerIdempotencyTest {
         assertTrue(retry.isFailure)
         assertEquals(0, sends.get())
         assertEquals(PostStatus.PUBLISHING, repository.getPostById(id)!!.status)
-        assertTrue(repository.getDueScheduledPosts(Long.MAX_VALUE).isEmpty())
+        // Nothing publishes by itself either: a reminder never fires for a post that is not scheduled.
+        assertEquals(
+            com.opendroid.ai.social.core.worker.PostReminder.Due.NO_LONGER,
+            com.opendroid.ai.social.core.worker.PostReminder.due(repository.getPostById(id), Long.MAX_VALUE)
+        )
     }
 
     @Test
@@ -553,7 +556,7 @@ class SocialManagerIdempotencyTest {
     @Test
     fun `publishing without the publish permission fails and sends nothing`() = runBlocking {
         val account = connectSandboxTelegram(listOf(SocialPermission.READ_POSTS))
-        val draft = manager.createDraft(account.id, SocialPlatform.TELEGRAM, "hello")
+        val draft = manager.createDraft(account.id, SocialPlatform.TELEGRAM, "hello", actor = "USER")
 
         val result = manager.publishPost(draft.id, "USER")
 
@@ -589,7 +592,7 @@ class SocialManagerIdempotencyTest {
     @Test
     fun `an account with both send permissions can publish and reply`() = runBlocking {
         val account = connectSandboxTelegram(SEND_PERMISSIONS)
-        val draft = manager.createDraft(account.id, SocialPlatform.TELEGRAM, "hello")
+        val draft = manager.createDraft(account.id, SocialPlatform.TELEGRAM, "hello", actor = "USER")
 
         assertTrue(manager.publishPost(draft.id, "USER").isSuccess)
         assertTrue(manager.replyToComment(saveCommentFor(account.id), "thanks").isSuccess)
@@ -658,7 +661,7 @@ class SocialManagerIdempotencyTest {
         saveAccount("b", connectedAt = 500L)
 
         val attachedTo = repository.getAccountByPlatform(SocialPlatform.TELEGRAM)!!.id
-        val draft = manager.createDraft(attachedTo, SocialPlatform.TELEGRAM, "hello")
+        val draft = manager.createDraft(attachedTo, SocialPlatform.TELEGRAM, "hello", actor = "USER")
 
         assertTrue(manager.publishPost(draft.id, "USER").isSuccess)
         assertEquals("b", attachedTo)

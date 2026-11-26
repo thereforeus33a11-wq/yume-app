@@ -14,7 +14,9 @@ import com.opendroid.ai.data.db.entities.UnknownActionEntity
 import com.opendroid.ai.data.models.Plan
 import com.opendroid.ai.data.models.PlanStep
 import com.opendroid.ai.data.models.StepStatus
+import com.opendroid.ai.data.repository.SettingsRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -25,7 +27,8 @@ import javax.inject.Singleton
 class ReEvaluationEngine @Inject constructor(
     private val llmProviderFactory: LLMProviderFactory,
     private val actionDispatcher: dagger.Lazy<ActionDispatcher>,
-    private val unknownActionDao: dagger.Lazy<UnknownActionDao>
+    private val unknownActionDao: dagger.Lazy<UnknownActionDao>,
+    private val settingsRepository: SettingsRepository
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -55,13 +58,18 @@ class ReEvaluationEngine @Inject constructor(
         planId: String
     ): ReEvalResult {
         return try {
-            // Format details for the prompt
-            val inputDetails = """
-                - Original goal: $originalGoal
-                - Completed steps: ${json.encodeToString(completedSteps)}
-                - Failed steps: ${json.encodeToString(failedSteps)}
-                - Remaining steps: ${json.encodeToString(remainingSteps)}
-            """.trimIndent()
+            // Format details for the prompt. What a step read of his private data, and
+            // the contact a saved pick stands for, stay on the phone where the main
+            // route's host could read them.
+            val inputDetails = ReEvalInputs.afterStep(
+                config = settingsRepository.llmConfig.first(),
+                originalGoal = originalGoal,
+                completedSteps = completedSteps,
+                failedSteps = failedSteps,
+                remainingSteps = remainingSteps,
+                canonicalNames = ::canonicalNames,
+                encode = { json.encodeToString(it) }
+            )
 
             completeAndDecode(
                 LLMRequest(
@@ -124,11 +132,15 @@ class ReEvaluationEngine @Inject constructor(
                 }
             """.trimIndent()
 
-            val inputDetails = """
-                - Failed step: ${json.encodeToString(failedStep)}
-                - Completed steps: ${json.encodeToString(completedSteps)}
-                - Remaining steps: ${json.encodeToString(remainingSteps)}
-            """.trimIndent()
+            val inputDetails = ReEvalInputs.afterUnknownAction(
+                config = settingsRepository.llmConfig.first(),
+                failedStep = failedStep,
+                completedSteps = completedSteps,
+                remainingSteps = remainingSteps,
+                canonicalNames = ::canonicalNames,
+                encode = { json.encodeToString(it) },
+                encodeStep = { json.encodeToString(it) }
+            )
 
             val result = completeAndDecode(
                 LLMRequest(
@@ -202,6 +214,15 @@ class ReEvaluationEngine @Inject constructor(
         } catch (e: Exception) {
             // Ignore DB errors
         }
+    }
+
+    /** The dispatcher's names for a step's action and its fallback: either may have produced the result. */
+    private fun canonicalNames(step: PlanStep): List<String> {
+        val dispatcher = actionDispatcher.get()
+        return listOfNotNull(
+            dispatcher.canonicalActionName(step.action, step.params),
+            step.fallback.takeIf { it.isNotBlank() }?.let { dispatcher.canonicalActionName(it, step.params) }
+        )
     }
 
     private fun cleanJsonString(raw: String): String {

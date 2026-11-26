@@ -83,6 +83,12 @@ object AppModule {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
+            // Plain http only to the owner's own hardware, redirects included; the
+            // platform policy no longer enforces it (see CleartextGuard).
+            .addInterceptor(com.opendroid.ai.core.util.CleartextGuard)
+            .addNetworkInterceptor(com.opendroid.ai.core.util.CleartextGuard)
+            // A name that reads as his own machine is connected to at its private address only.
+            .dns(com.opendroid.ai.core.util.HisAddressesOnly())
             .build()
     }
 
@@ -98,12 +104,15 @@ object AppModule {
     @Provides
     @Singleton
     fun provideActionSequenceExecutor(
-        actionDispatcher: dagger.Lazy<ActionDispatcher>
+        actionDispatcher: dagger.Lazy<ActionDispatcher>,
+        phoneRecorder: com.opendroid.ai.core.record.PhoneRecorder
     ): ActionSequenceExecutor = ActionSequenceExecutor(
         executeAction = { action, params, context ->
             actionDispatcher.get().execute(action, params, context)
         },
-        hasAction = { action -> actionDispatcher.get().hasAction(action) }
+        hasAction = { action -> actionDispatcher.get().hasAction(action) },
+        // A macro's or a routine's run goes on the record of what the phone did.
+        recorder = phoneRecorder
     )
 
     @Provides

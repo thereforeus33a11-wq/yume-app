@@ -4,7 +4,6 @@ import com.opendroid.ai.core.llm.error.LLMError
 import com.opendroid.ai.core.llm.error.LLMErrorMapper
 import com.opendroid.ai.core.llm.error.LLMException
 import com.opendroid.ai.data.models.LLMConfig
-import com.opendroid.ai.data.models.selectedModelFor
 
 /**
  * Typed connection-test outcomes shared by Settings and Benchmark.
@@ -53,7 +52,6 @@ object ConnectionTestPlanner {
      */
     fun configurationGap(config: LLMConfig, providerName: String): ConnectionTestState.ConfigMissing? {
         val provider = ProviderCatalog.canonicalName(providerName)
-        val model = config.selectedModelFor(provider)
         when (provider) {
             "Ollama" -> if (config.ollamaUrl.isBlank()) {
                 return ConnectionTestState.ConfigMissing(provider, LLMError.RequestInvalid, 0L)
@@ -65,12 +63,16 @@ object ConnectionTestPlanner {
                 if (config.customEndpoints[provider].isNullOrBlank()) {
                     return ConnectionTestState.ConfigMissing(provider, LLMError.RequestInvalid, 0L)
                 }
-                if (config.apiKeys[provider].isNullOrBlank()) {
-                    return ConnectionTestState.ConfigMissing(provider, LLMError.AuthMissing, 0L)
+                // A server on his own machine asks for no key. A key that belongs to
+                // another host is not one for this address, and is said to be that: "key
+                // required" would send him looking for a key he has already entered.
+                val endpoint = config.customEndpoints[provider].orEmpty()
+                if (config.apiKeyFor(provider, endpoint).isBlank() && !apiKeyIsOptional(provider, endpoint)) {
+                    val reason = if (config.apiKeys[provider].isNullOrBlank()) LLMError.AuthMissing else LLMError.KeyForOtherAddress
+                    return ConnectionTestState.ConfigMissing(provider, reason, 0L)
                 }
             }
             else -> if (ProviderCatalog.requiresApiKey(provider) &&
-                !(provider == "Google Gemini" && model == "gemini-nano") &&
                 config.apiKeys[provider].isNullOrBlank()
             ) {
                 return ConnectionTestState.ConfigMissing(provider, LLMError.AuthMissing, 0L)
@@ -88,7 +90,13 @@ object ConnectionTestPlanner {
     fun withCandidateConnection(saved: LLMConfig, candidate: LLMConfig, providerName: String): LLMConfig {
         val provider = ProviderCatalog.canonicalName(providerName)
         val withKey = candidate.apiKeys[provider]
-            ?.let { key -> saved.copy(apiKeys = saved.apiKeys + (provider to key)) }
+            ?.let { key ->
+                // The host the key on screen was typed for travels with it.
+                val hosts = candidate.apiKeyHosts[provider]
+                    ?.let { host -> saved.apiKeyHosts + (provider to host) }
+                    ?: (saved.apiKeyHosts - provider)
+                saved.copy(apiKeys = saved.apiKeys + (provider to key), apiKeyHosts = hosts)
+            }
             ?: saved
         return when (provider) {
             "Ollama" -> withKey.copy(ollamaUrl = candidate.ollamaUrl)

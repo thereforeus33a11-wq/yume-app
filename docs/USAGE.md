@@ -117,7 +117,7 @@ OpenDroid builds a 4-tier Personal Knowledge Graph of your preferences and habit
 
 ## 8. Macros: Creation & Automation
 
-Create custom automated workflows or schedule them via cron triggers:
+Save a sequence of actions as a macro and run it by name ("run morning") or from the Macros tab. Macros do not run on a timer: `SCHEDULE_MACRO` only says so.
 
 ```json
 [

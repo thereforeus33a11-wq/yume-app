@@ -14,20 +14,17 @@ interface NotificationDao {
     @Query("""
         SELECT * FROM notifications
         WHERE (:category IS NULL OR category = :category)
-          AND (:autoRepliedOnly = 0 OR isAutoReplied = 1)
         ORDER BY timestamp DESC
         LIMIT :limit
     """)
     fun getNotificationHistoryFlow(
         category: String?,
-        autoRepliedOnly: Boolean,
         limit: Int
     ): Flow<List<NotificationEntity>>
 
     @Query("""
         SELECT COUNT(*) AS total,
-               COUNT(CASE WHEN category = 'MESSAGE' THEN 1 END) AS messages,
-               COUNT(CASE WHEN isAutoReplied = 1 THEN 1 END) AS replied
+               COUNT(CASE WHEN category = 'MESSAGE' THEN 1 END) AS messages
         FROM notifications
     """)
     fun getNotificationHistoryStatsFlow(): Flow<NotificationHistoryStats>
@@ -38,19 +35,6 @@ interface NotificationDao {
     @Query("SELECT * FROM notifications WHERE packageName = :packageName ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getNotificationsByApp(packageName: String, limit: Int = 50): List<NotificationEntity>
 
-    // contactName is a free-form notification title, so it only names a contact within one app.
-    @Query("""
-        SELECT * FROM notifications
-        WHERE packageName = :packageName AND contactName = :contactName
-        ORDER BY timestamp DESC
-        LIMIT :limit
-    """)
-    suspend fun getNotificationsForContactInApp(
-        packageName: String,
-        contactName: String,
-        limit: Int = 20
-    ): List<NotificationEntity>
-
     @Query("SELECT * FROM notifications WHERE timestamp > :since ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getNotificationsSince(since: Long, limit: Int = 100): List<NotificationEntity>
 
@@ -59,12 +43,6 @@ interface NotificationDao {
 
     @Query("UPDATE notifications SET isRead = 1 WHERE id = :id")
     suspend fun markAsRead(id: Long)
-
-    @Query("UPDATE notifications SET isAutoReplied = 1, autoReplyText = :replyText WHERE id = :id")
-    suspend fun markAsAutoReplied(id: Long, replyText: String)
-
-    @Query("SELECT COUNT(*) FROM notifications WHERE packageName = :packageName AND contactName = :contactName AND isAutoReplied = 1 AND timestamp > :since")
-    suspend fun getAutoReplyCountForContact(packageName: String, contactName: String, since: Long): Int
 
     @Query("""
         SELECT packageName, COUNT(*) as count 
@@ -92,9 +70,6 @@ interface NotificationDao {
     @Query("SELECT COUNT(*) FROM notifications")
     suspend fun getTotalCount(): Int
 
-    @Query("SELECT COUNT(*) FROM notifications WHERE isAutoReplied = 1")
-    suspend fun getAutoRepliedCount(): Int
-
     @Delete
     suspend fun deleteNotification(notification: NotificationEntity)
 
@@ -110,8 +85,7 @@ interface NotificationDao {
 
 data class NotificationHistoryStats(
     val total: Int,
-    val messages: Int,
-    val replied: Int
+    val messages: Int
 )
 
 data class AppNotificationCount(

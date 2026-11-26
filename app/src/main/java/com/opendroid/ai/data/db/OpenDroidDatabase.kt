@@ -42,7 +42,6 @@ import com.opendroid.ai.data.db.dao.SocialCommentDao
 import com.opendroid.ai.data.db.dao.SocialInteractionDao
 import com.opendroid.ai.data.db.dao.SocialAnalyticsDao
 import com.opendroid.ai.data.db.dao.SocialCampaignDao
-import com.opendroid.ai.data.db.dao.SocialAutomationRuleDao
 import com.opendroid.ai.data.db.dao.SocialAuditLogDao
 import androidx.room.TypeConverters
 
@@ -91,7 +90,6 @@ abstract class OpenDroidDatabase : RoomDatabase() {
     abstract fun socialInteractionDao(): SocialInteractionDao
     abstract fun socialAnalyticsDao(): SocialAnalyticsDao
     abstract fun socialCampaignDao(): SocialCampaignDao
-    abstract fun socialAutomationRuleDao(): SocialAutomationRuleDao
     abstract fun socialAuditLogDao(): SocialAuditLogDao
 
     companion object {

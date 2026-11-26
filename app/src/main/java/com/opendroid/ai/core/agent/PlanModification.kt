@@ -1,6 +1,7 @@
 package com.opendroid.ai.core.agent
 
 import com.opendroid.ai.data.models.AutoMode
+import com.opendroid.ai.data.models.PersonaRein
 import com.opendroid.ai.data.models.Plan
 import com.opendroid.ai.data.models.PlanStep
 import com.opendroid.ai.data.models.StepStatus
@@ -139,6 +140,110 @@ object PlanModification {
         }
     }
 
+    /**
+     * The same question for a plan the persona started with a command of her own, judged
+     * by her rein once more. It is decided the way the start of such a plan is decided:
+     * the owner's own setting counts first, and where it would stop the changed plan her
+     * rein may still let it run.
+     *
+     * [stockRequires] is what [requiresApproval] answered. When his setting lets the
+     * change run, it runs, as it would in a plan of his. When it would stop it:
+     *
+     *  - ASK: it stops. His setting decides alone.
+     *  - PHONE: it runs only when the steps in question all stay on the phone
+     *    ([staysOnPhone]). A step that reaches off it sends the changed plan back to him.
+     *  - EVERYTHING, her free rein: it runs, whatever it is, as her plan did, unless it was
+     *    written after the plan had reached off the phone (below).
+     *
+     * The steps in question are the new and the changed ones. For a plan that was never
+     * approved by hand ([autoApproved]) they are all pending steps, since nothing vouches
+     * for the rest but the rule the plan started under.
+     *
+     * A plan whose words may be someone else's ([wordsMayBeSomeoneElses]: what the start of
+     * the plan found, see PersonaActions.whoseWords) did not start on the reins he chose to be
+     * asked on (ASK and PHONE), and no change to it runs on them. On her free rein what she
+     * wrote is hers, whosever its words, so it changes nothing there.
+     *
+     * No rein covers a change that was written after the plan had already reached off the
+     * phone. A re-evaluation is the planner's answer to what the steps before it returned,
+     * and a step that read his notifications, his messages or a web page returns other
+     * people's words: such a change is neither hers nor his. A step that failed counts like
+     * one that ran: the planner is given its error text too, and an error can quote what a
+     * site or an app answered. On ASK and PHONE it goes to his own setting. On her free rein
+     * it is not hers to run, and does not wait for him either: the loop takes it out
+     * ([withoutChanges]), her plan goes on as it stood, and she is told.
+     *
+     * True means the change does not run on her rein as it stands.
+     */
+    fun requiresApprovalForOwnPlan(
+        rein: PersonaRein,
+        stockRequires: Boolean,
+        before: List<PlanStep>,
+        after: Plan,
+        autoApproved: Boolean,
+        staysOnPhone: (PlanStep) -> Boolean,
+        wordsMayBeSomeoneElses: Boolean = false
+    ): Boolean {
+        if (!stockRequires) return false
+        if (wordsMayBeSomeoneElses && rein != PersonaRein.EVERYTHING) return true
+        val pending = after.steps.filter { it.status == StepStatus.PENDING }
+        val changed = changedSteps(before, pending)
+        val writtenAfterReachingOut = changed.isNotEmpty() &&
+            after.steps.any { it.status != StepStatus.PENDING && !staysOnPhone(it) }
+        val reinLetsItRun = when (rein) {
+            PersonaRein.ASK -> false
+            PersonaRein.PHONE ->
+                !writtenAfterReachingOut && (if (autoApproved) pending else changed).all(staysOnPhone)
+            // Free rein covers what she wrote; what the planner wrote from other people's words is not hers.
+            PersonaRein.EVERYTHING -> !writtenAfterReachingOut
+        }
+        return !reinLetsItRun
+    }
+
+    /**
+     * [live] with the steps in [changed] as they stood [before]: a changed step goes back to
+     * what it was, and a new one is taken out. Every other step stays as it is. This is her
+     * plan without what the planner wrote into it from what a step brought back from off the
+     * phone (on her free rein, [requiresApprovalForOwnPlan]).
+     */
+    fun withoutChanges(before: List<PlanStep>, live: List<PlanStep>, changed: Set<String>): List<PlanStep> {
+        val was = before.associateBy { it.stepId }
+        return live.mapNotNull { step -> if (step.stepId in changed) was[step.stepId] else step }
+    }
+
+    /**
+     * [steps] without those in [ids], and without every step that waits on one of them or takes
+     * its result ("$id" or "$$id" in a param), however far down: a step left with its input
+     * gone would run on nothing.
+     */
+    fun without(steps: List<PlanStep>, ids: Set<String>): List<PlanStep> {
+        val gone = ids.toMutableSet()
+        var grew = true
+        while (grew) {
+            grew = false
+            for (step in steps) {
+                if (step.stepId in gone) continue
+                val waits = step.dependsOn.any { it in gone } || step.params.values.any { value -> gone.any { takesResultOf(value, it) } }
+                if (waits) {
+                    gone += step.stepId
+                    grew = true
+                }
+            }
+        }
+        return steps.filter { it.stepId !in gone }
+    }
+
+    /** Whether [value] takes the result of step [id], as "$id" or "$$id", and not of a step whose id only starts with it. */
+    private fun takesResultOf(value: String, id: String): Boolean =
+        Regex("""\$\$?""" + Regex.escape(id) + """(?![A-Za-z0-9_])""").containsMatchIn(value)
+
+    /**
+     * The pending steps of [after] that are new, or whose action, fallback or params
+     * differ from the plan as it stood [before]: what a modification added or changed.
+     */
+    fun changedSteps(before: List<PlanStep>, after: Plan): List<PlanStep> =
+        changedSteps(before, after.steps.filter { it.status == StepStatus.PENDING })
+
     private fun hasKnownActions(step: PlanStep): Boolean =
         ActionSchema.isValid(step.action) && (step.fallback.isBlank() || ActionSchema.isValid(step.fallback))
 
@@ -174,9 +279,13 @@ object PlanModification {
             step.params.keys == old.params.keys &&
             old.params.all { (key, value) -> "\$\$" in value || step.params[key] == value }
 
-    private fun hasUnapprovedChange(before: List<PlanStep>, pending: List<PlanStep>): Boolean {
+    private fun hasUnapprovedChange(before: List<PlanStep>, pending: List<PlanStep>): Boolean =
+        changedSteps(before, pending).isNotEmpty()
+
+    /** The steps of [pending] that are new, or whose action, fallback or params differ from [before]. */
+    private fun changedSteps(before: List<PlanStep>, pending: List<PlanStep>): List<PlanStep> {
         val previous = before.filter { it.status == StepStatus.PENDING }.associateBy { it.stepId }
-        return pending.any { step ->
+        return pending.filter { step ->
             val old = previous[step.stepId]
             old == null || old.action != step.action || old.fallback != step.fallback || old.params != step.params
         }

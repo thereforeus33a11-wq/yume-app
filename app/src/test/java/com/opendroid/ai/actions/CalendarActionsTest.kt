@@ -60,6 +60,24 @@ class CalendarActionsTest {
     }
 
     @Test
+    fun `an invite, a reminder and a task carry no words of the app's own`() = runBlocking {
+        // The invite goes to everyone on it: without a description of his it has none, not "Created by OpenDroid".
+        CalendarActions.CreateCalendarEventAction(CLOCK).execute(
+            mapOf("title" to "Dentist", "date" to "2026-11-02", "time" to "15:00", "attendees" to "a@example.com"),
+            context
+        )
+        CalendarActions.SetReminderAction(CLOCK).execute(mapOf("text" to "call mom", "time" to "18:00"), context)
+        CalendarActions.CreateTaskAction(CLOCK).execute(mapOf("title" to "renew passport"), context)
+
+        assertEquals(3, context.started.size)
+        for (intent in context.started) {
+            assertFalse(intent.hasExtra(CalendarContract.Events.DESCRIPTION))
+        }
+        val source = java.io.File("src/main/java/com/opendroid/ai/actions/CalendarActions.kt").readText()
+        assertFalse(source.contains("Created by OpenDroid"))
+    }
+
+    @Test
     fun `a duration with a part the parser cannot read falls back to one hour and says so`() = runBlocking {
         val result = CalendarActions.CreateCalendarEventAction(CLOCK).execute(
             mapOf("title" to "Offsite", "date" to "2026-11-02", "time" to "15:00", "duration" to "1 day and 2 hours"),

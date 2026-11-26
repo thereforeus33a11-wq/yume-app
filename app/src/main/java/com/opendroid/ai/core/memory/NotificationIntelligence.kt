@@ -85,9 +85,7 @@ class NotificationIntelligence @Inject constructor(
 
             // 4. Message volume stats
             val totalCount = notificationDao.getTotalCount()
-            val autoRepliedCount = notificationDao.getAutoRepliedCount()
-            storePattern("notification_stats",
-                "Total notifications captured: $totalCount. Auto-replied: $autoRepliedCount.")
+            storePattern("notification_stats", "Total notifications captured: $totalCount.")
 
             Log.d(TAG, "Pattern analysis complete: ${topContacts.size} contacts, ${topApps.size} apps")
         } catch (e: Exception) {
@@ -164,26 +162,6 @@ class NotificationIntelligence @Inject constructor(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to build notification summary: ${e.message}")
             "Unable to retrieve notifications."
-        }
-    }
-
-    /**
-     * Get conversation context for a specific contact in one app from notification history.
-     * The name is a free-form title, so another app's rows may belong to someone else entirely.
-     */
-    suspend fun buildContactContext(packageName: String, contactName: String): String {
-        return try {
-            val messages = notificationDao.getNotificationsForContactInApp(packageName, contactName)
-            if (messages.isEmpty()) return "No previous messages with $contactName."
-
-            messages.sortedBy { it.timestamp }.takeLast(10).joinToString("\n") { msg ->
-                val prefix = if (msg.isAutoReplied) "You" else contactName
-                val text = if (msg.isAutoReplied) (msg.autoReplyText ?: msg.text) else msg.text
-                "[$prefix]: $text"
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to build contact context: ${e.message}")
-            ""
         }
     }
 

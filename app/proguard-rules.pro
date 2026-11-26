@@ -23,13 +23,7 @@
 -keep class dagger.hilt.** { *; }
 -keep class * extends dagger.hilt.android.internal.managers.ViewComponentManager$FragmentContextWrapper { *; }
 
-# ── Retrofit + OkHttp ──
--dontwarn retrofit2.**
--keep class retrofit2.** { *; }
--keepattributes Signature, InnerClasses, EnclosingMethod, AnnotationDefault
--keepclassmembers,allowshrinking,allowobfuscation interface * {
-    @retrofit2.http.* <methods>;
-}
+# ── OkHttp ──
 -dontwarn okhttp3.**
 -dontwarn okio.**
 -dontwarn javax.annotation.**
@@ -37,6 +31,8 @@
 -keep class okhttp3.** { *; }
 
 # ── Gson ──
+# Signature keeps the generic types a TypeToken reads.
+-keepattributes Signature, InnerClasses, EnclosingMethod, AnnotationDefault
 -keepattributes *Annotation*
 -keep class com.google.gson.reflect.TypeToken { *; }
 -keep class * implements com.google.gson.TypeAdapterFactory
@@ -64,13 +60,6 @@
 -dontwarn androidx.compose.**
 -keep class androidx.compose.** { *; }
 
-# ── Coil ──
--dontwarn coil.**
-
-# ── Lottie ──
--dontwarn com.airbnb.lottie.**
--keep class com.airbnb.lottie.** { *; }
-
 # ── General ──
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
@@ -85,12 +74,16 @@
 -dontwarn com.google.errorprone.annotations.Immutable
 -dontwarn com.google.errorprone.annotations.RestrictedApi
 
-# ── Accompanist ──
--dontwarn com.google.accompanist.**
--keep class com.google.accompanist.** { *; }
-
 # ── Strip debug/verbose logs in release builds ──
 -assumenosideeffects class android.util.Log {
     public static int d(...);
     public static int v(...);
+}
+
+# ── Her own voice (sherpa-onnx) ──
+# The native side reads its config classes' fields by name and calls the sample callback
+# as invoke(float[]) returning Integer, by name and signature.
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+-keepclassmembers class * implements kotlin.jvm.functions.Function1 {
+    public java.lang.Integer invoke(float[]);
 }

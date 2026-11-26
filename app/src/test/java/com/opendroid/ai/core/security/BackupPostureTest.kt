@@ -33,4 +33,22 @@ class BackupPostureTest {
         assertTrue(deviceTransfer.contains("<exclude domain=\"file\" path=\".\"/>"))
         assertTrue(deviceTransfer.contains("<exclude domain=\"external\" path=\".\"/>"))
     }
+
+    @Test
+    fun `cloud backup and the older backup rules exclude app files and external files too`() {
+        // The files directory holds more than the settings store: the persona's edited card is there.
+        val cloudBackup = File("src/main/res/xml/data_extraction_rules.xml").readText()
+            .substringAfter("<cloud-backup>")
+            .substringBefore("</cloud-backup>")
+        val olderRules = File("src/main/res/xml/backup_rules.xml").readText()
+
+        for (rules in listOf(cloudBackup, olderRules)) {
+            assertTrue(rules.contains("<exclude domain=\"file\" path=\".\"/>"))
+            assertTrue(rules.contains("<exclude domain=\"external\" path=\".\"/>"))
+            // What was excluded before still is.
+            assertTrue(rules.contains("<exclude domain=\"sharedpref\" path=\".\"/>"))
+            assertTrue(rules.contains("<exclude domain=\"database\" path=\".\"/>"))
+            assertTrue(rules.contains("<exclude domain=\"file\" path=\"datastore/\"/>"))
+        }
+    }
 }

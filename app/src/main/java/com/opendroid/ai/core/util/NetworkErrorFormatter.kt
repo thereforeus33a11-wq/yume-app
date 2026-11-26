@@ -41,7 +41,9 @@ object NetworkErrorFormatter {
                 "Can't reach the configured server. Check your provider settings."
 
             else -> {
-                Log.e(TAG, "Unhandled network/provider error: $message")
+                // The text is whatever the failure carried; it can quote a server address or
+                // part of a reply, so only its size is logged.
+                Log.e(TAG, "Unhandled network/provider error (${message.length} chars)")
                 "Something went wrong. Please try again."
             }
         }

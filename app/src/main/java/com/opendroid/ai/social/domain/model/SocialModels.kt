@@ -130,24 +130,10 @@ data class SocialCampaign(
     val updatedAt: Long = System.currentTimeMillis()
 )
 
-data class SocialAutomationRule(
-    val id: String,
-    val name: String,
-    val isEnabled: Boolean = true,
-    val platform: SocialPlatform? = null, // null for all platforms
-    val triggerType: String, // KEYWORD_MATCH, INTENT_QUESTION, SENTIMENT_POSITIVE, HIGH_ENGAGEMENT
-    val keywords: List<String> = emptyList(),
-    val actionType: String, // AUTO_REPLY, DRAFT_REPLY_NOTIFY, ESCALATE_TO_HUMAN, AUTO_SCHEDULE
-    val replyTemplate: String? = null,
-    val confidenceThreshold: Float = 0.90f,
-    val requireHumanApproval: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis()
-)
-
 data class SocialAuditEntry(
     val id: String,
     val timestamp: Long = System.currentTimeMillis(),
-    val actor: String, // OPENDROID_AI, USER, AUTO_RULE
+    val actor: String, // USER, YUME, COMPOSER, SYSTEM (OPENDROID_AI in entries an older build wrote)
     val action: String, // DRAFTED_POST, APPROVED_POST, PUBLISHED_POST, SCHEDULED_POST, CLASSIFIED_INBOX, SUGGESTED_REPLY, SENT_REPLY, CONNECTED_ACCOUNT, REVOKED_ACCOUNT
     val platform: SocialPlatform,
     val targetId: String? = null,
@@ -167,10 +153,10 @@ data class SocialReport(
     val totalPostsPublished: Int,
     val totalCommentsReceived: Int,
     val totalRepliesSent: Int,
-    val topPlatform: SocialPlatform,
-    val topPostSummary: String,
-    val aiSummary: String,
-    val recommendations: List<String>,
+    // Only what was counted: null when nothing has been published yet. There is no summary or
+    // advice in a report; any comment on these numbers is hers to make.
+    val topPlatform: SocialPlatform?,
+    val topPostSummary: String?,
     val generatedAt: Long = System.currentTimeMillis()
 )
 
@@ -187,12 +173,14 @@ data class ReplyCommentResult(
     val errorMessage: String? = null
 )
 
+/**
+ * One thing the numbers show. [observedData] is what was counted; [calculatedInsight] is what
+ * follows from those numbers alone, or null where nothing does. Nothing in it is advice.
+ */
 data class SocialInsight(
     val id: String,
     val observedData: String,
-    val calculatedInsight: String,
-    val aiRecommendation: String,
+    val calculatedInsight: String?,
     val category: String,
-    val confidence: Float = 0.85f,
     val timestamp: Long = System.currentTimeMillis()
 )

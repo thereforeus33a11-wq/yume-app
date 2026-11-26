@@ -6,21 +6,27 @@ import com.opendroid.ai.core.llm.prompts.SystemPrompts
 import com.opendroid.ai.data.models.ChatMessage
 
 /**
- * The agent's planning call. This is the only place that sets [RequestPurpose.PLANNING], so the
+ * The agent's planning call. This is the only place that sets a planning [RequestPurpose], so the
  * rewrite to the main prompt can't be reached by a caller whose prompt embeds third-party text.
+ *
+ * [asTool] is set for an instruction that another model on this phone wrote (the persona's own
+ * command): the planner is then told it is a planning tool and that words meant for a person are
+ * copied as written. The caller decides that in code. Left false, the request for the user's own
+ * command is exactly what it always was.
  */
 internal fun buildPlanningRequest(
     userMsg: ChatMessage,
     relevantContext: String,
     isOnDevice: Boolean,
     temperature: Float,
-    maxTokens: Int
+    maxTokens: Int,
+    asTool: Boolean = false
 ): LLMRequest {
     val systemPrompt = if (isOnDevice) {
-        val base = PlanningPrompts.buildOnDevicePlanningPrompt()
+        val base = PlanningPrompts.buildOnDevicePlanningPrompt(asTool)
         if (relevantContext.isNotBlank()) "$base\n\nContext:\n${relevantContext.take(250)}" else base
     } else {
-        "${PlanningPrompts.PLANNING_SYSTEM_PROMPT}\n\nContext about user and device:\n$relevantContext"
+        "${PlanningPrompts.buildPlanningPrompt(asTool)}\n\nContext about user and device:\n$relevantContext"
     }
     return LLMRequest(
         systemPrompt = systemPrompt,
@@ -30,7 +36,11 @@ internal fun buildPlanningRequest(
         responseFormat = ResponseFormat.JSON,
         // The on-device prompt must reach its model as written: LiteRT would cut the main prompt
         // inside the action list, before the JSON formats and rules (#113).
-        purpose = if (isOnDevice) RequestPurpose.GENERAL else RequestPurpose.PLANNING,
+        purpose = when {
+            isOnDevice -> RequestPurpose.GENERAL
+            asTool -> RequestPurpose.PLANNING_TOOL
+            else -> RequestPurpose.PLANNING
+        },
         memoryContext = if (isOnDevice) "" else relevantContext.trim()
     )
 }
@@ -45,7 +55,11 @@ internal class PlanningRequestRewriter(
     }
 ) {
     fun rewrite(request: LLMRequest): LLMRequest {
-        if (request.purpose != RequestPurpose.PLANNING) return request
+        val asTool = when (request.purpose) {
+            RequestPurpose.GENERAL -> return request
+            RequestPurpose.PLANNING -> false
+            RequestPurpose.PLANNING_TOOL -> true
+        }
 
         val maxSteps = when (classifyComplexity(request.messages.lastOrNull()?.text ?: "")) {
             QueryComplexity.SIMPLE -> 1
@@ -59,7 +73,8 @@ internal class PlanningRequestRewriter(
                 memoryContext = request.memoryContext,
                 currentDateTime = currentDateTime(),
                 deviceState = deviceState(),
-                maxSteps = maxSteps
+                maxSteps = maxSteps,
+                asTool = asTool
             )
         )
     }

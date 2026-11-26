@@ -41,6 +41,7 @@ class ActionDispatcher @Inject constructor(
     private val notificationActions: NotificationActions,
     private val routineActions: RoutineActions,
     private val socialActions: SocialActions,
+    private val personaPictureActions: PersonaPictureActions,
     private val autoMapper: ActionAutoMapper,
     private val unknownActionDao: UnknownActionDao,
     private val deviceStateProvider: DeviceStateProvider
@@ -52,6 +53,7 @@ class ActionDispatcher @Inject constructor(
         // Actions that require internet connectivity
         private val internetRequiredActions = setOf(
             "WEB_SEARCH",
+            "MAKE_SELF_PICTURE",
             "GET_WEATHER",
             "GET_NEWS",
             "OPEN_BROWSER",
@@ -116,6 +118,7 @@ class ActionDispatcher @Inject constructor(
         putAll(notificationActions.getActions().associateBy { it.name })
         putAll(routineActions.getActions().associateBy { it.name })
         putAll(socialActions.getActions().associateBy { it.name })
+        putAll(personaPictureActions.getActions().associateBy { it.name })
     }
 
     fun hasAction(actionName: String): Boolean =
@@ -290,7 +293,7 @@ class ActionDispatcher @Inject constructor(
                     val paramDef = definition?.params?.find { it.name == firstMissing }
                     Log.d(TAG, "║ Missing:      $firstMissing for $actionName")
                     ActionResult.NeedsInput(
-                        question = "I need the $firstMissing to complete this. ${paramDef?.description ?: ""}",
+                        question = "This needs the $firstMissing to complete. ${paramDef?.description ?: ""}",
                         options = paramDef?.enumValues ?: emptyList(),
                         metadata = mapOf("param" to firstMissing)
                     )
@@ -298,7 +301,8 @@ class ActionDispatcher @Inject constructor(
             }
 
             is ActionSchema.ValidationResult.InvalidParam -> {
-                Log.d(TAG, "║ Invalid:      ${validation.param}=${validation.value} for $actionName")
+                // The value is whatever the plan carried (a number, a name, a message); only its size is logged.
+                Log.d(TAG, "║ Invalid:      ${validation.param} (${validation.value.length} chars) for $actionName")
                 invalidParamPrompt(validation)
             }
 

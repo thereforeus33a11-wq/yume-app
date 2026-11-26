@@ -17,23 +17,25 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.opendroid.ai.social.domain.model.SocialInsight
+import com.opendroid.ai.social.core.analytics.SocialAnalyticsEngine
 import com.opendroid.ai.social.domain.model.SocialReport
 import com.opendroid.ai.ui.theme.AppTheme
 import java.text.SimpleDateFormat
 import java.util.*
 
+/**
+ * The weekly report: only what was counted from his accounts. There is no summary and no
+ * advice in it; the copy and share text holds the same lines as the screen.
+ */
 @Composable
 fun SocialReportsTab(
     weeklyReport: SocialReport?,
-    insights: List<SocialInsight>,
     onRegenerate: () -> Unit
 ) {
     val context = LocalContext.current
@@ -46,24 +48,13 @@ fun SocialReportsTab(
         "Current Week"
     }
 
+    val locale = LocalConfiguration.current.locales[0]
+    val lines = weeklyReport?.let { SocialAnalyticsEngine.reportLines(it, locale) }.orEmpty()
     val reportText = buildString {
-        appendLine("📊 OPENDROID SOCIAL EXECUTIVE REPORT")
+        appendLine("📊 SOCIAL REPORT")
         appendLine("Period: $dateRange")
         appendLine("──────────────────────────────────────────")
-        weeklyReport?.let { r ->
-            appendLine("• Total Published Posts: ${r.totalPostsPublished}")
-            appendLine("• Total Reach: ${r.totalReach}")
-            appendLine("• Average Engagement: ${r.averageEngagementRate}%")
-            appendLine("• Follower Growth: +${r.totalFollowersDelta}")
-            appendLine("──────────────────────────────────────────")
-            appendLine("Executive Summary:")
-            appendLine(r.aiSummary)
-            appendLine("──────────────────────────────────────────")
-            appendLine("AI Strategic Recommendations:")
-            r.recommendations.forEachIndexed { i, rec ->
-                appendLine("${i + 1}. $rec")
-            }
-        }
+        lines.forEach { appendLine("• $it") }
     }
 
     LazyColumn(
@@ -86,7 +77,7 @@ fun SocialReportsTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Executive Weekly Report", color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text("Weekly Report", color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             Text(dateRange, color = theme.accentCyan, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
 
@@ -143,7 +134,7 @@ fun SocialReportsTab(
             }
         }
 
-        // ── 2. EXECUTIVE SUMMARY ─────────────────────────────────────
+        // ── 2. THE COUNTED NUMBERS ───────────────────────────────────
         item {
             Card(
                 modifier = Modifier.fillMaxWidth()
@@ -152,79 +143,17 @@ fun SocialReportsTab(
                 colors = CardDefaults.cardColors(containerColor = theme.cardBackground)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Executive Overview", color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("This Week, Counted", color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    if (lines.isEmpty()) {
+                        Text("Counting...", color = theme.textSecondary, fontSize = 12.sp)
+                    }
+                    lines.forEach { line ->
+                        Text(line, color = theme.textPrimary, fontSize = 12.sp, lineHeight = 18.sp)
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        weeklyReport?.aiSummary ?: "Data is being aggregated from connected platforms. Insights will refresh automatically as activity logs accrue.",
-                        color = theme.textSecondary,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp
-                    )
-                }
-            }
-        }
-
-        // ── 3. STRATEGIC RECOMMENDATIONS ─────────────────────────────
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth()
-                    .border(1.dp, theme.borderColor, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = theme.cardBackground)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Lightbulb, contentDescription = null, tint = theme.accentCyan, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Actionable Recommendations", color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    val recs = weeklyReport?.recommendations ?: listOf(
-                        "Increase X posting frequency between 14:00 - 17:00 UTC for optimal developer engagement.",
-                        "Publish community updates to Telegram 15 minutes before global platform posts.",
-                        "Add explicit Call-To-Action buttons on high-performing announcements to drive GitHub stars."
-                    )
-
-                    recs.forEachIndexed { index, rec ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Text(
-                                "${index + 1}.",
-                                color = theme.accentCyan,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                modifier = Modifier.width(20.dp)
-                            )
-                            Text(
-                                rec,
-                                color = theme.textPrimary,
-                                fontSize = 12.sp,
-                                lineHeight = 17.sp,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── 4. GROUNDED AI INSIGHT AUDIT ─────────────────────────────
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth()
-                    .border(1.dp, theme.borderColor, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = theme.cardBackground)
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text("Grounded Insights Verification", color = theme.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        "OpenDroid strictly distinguishes between Observed Metrics, Calculated Insights, and Strategic Suggestions to eliminate hallucinations.",
+                        "Only numbers counted from your connected accounts. Nothing here is written by a model.",
                         color = theme.textSecondary,
                         fontSize = 11.sp,
                         lineHeight = 15.sp

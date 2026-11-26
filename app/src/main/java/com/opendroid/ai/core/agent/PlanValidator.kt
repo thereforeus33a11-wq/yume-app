@@ -183,7 +183,7 @@ class PlanValidator internal constructor(
                         // SendTelegramAction resolves the name itself and asks for a number or @username if it can't
                         finalSteps.add(updatedStep.copy(order = currentOrder++))
                     } else {
-                        val question = "I couldn't find a contact named '$contactName'. What is their phone number?"
+                        val question = "No contact named '$contactName' was found. What is their phone number?"
                         val baseAskId = "${updatedStep.stepId}_ask"
                         // A second step under the same id would be asked twice and crash the Plan tab,
                         // so an existing ask is reused, but only if it asked about this contact:
