@@ -308,7 +308,7 @@ class PersonaPromptsTest {
 
     @Test
     fun `she is told whether she can see the screen`() {
-        assertTrue(prompt(screenshot = false).contains("You cannot see his screen in this reply"))
+        assertTrue(prompt(screenshot = false).contains("No picture of his screen comes with this reply"))
         assertTrue(prompt(screenshot = true).contains("A screenshot of his screen is attached"))
     }
 
@@ -336,13 +336,15 @@ class PersonaPromptsTest {
 
         // It is not: the app's own reader does the looking, and she is not told otherwise.
         val blind = screenLine(attached = false, seesScreenshots = false)
-        assertTrue(blind.startsWith("- You cannot see his screen in this reply, and you are not the one who looks at it"))
-        assertTrue(blind.contains("the app reads the screen itself and shows him what it found"))
-        assertTrue(blind.contains("That reading is the app's, not yours."))
+        assertTrue(blind.startsWith("- No picture of his screen comes with this reply."))
+        assertTrue(blind.contains("the app reads the screen and shows him what it found"))
+        // 1.0.15: she is not told she is not the one who looks; where he lends her his screen, she uses it herself.
+        assertFalse(blind.contains("you are not the one who looks"))
+        assertTrue(blind.contains("you open his apps and look, scroll, tap and type there yourself"))
         assertFalse(blind.contains("you look yourself"))
         assertFalse(blind.contains("If he wants you to look"))
         // It is said about her. She is the one who writes her replies, not something a model writes.
-        assertTrue(blind.contains("as things are set no picture reaches you in a reply"))
+        assertFalse(blind.contains("as things are set no picture reaches you in a reply"))
         assertFalse(blind.contains("model"))
 
         // With a screenshot in front of her the line is the same either way.

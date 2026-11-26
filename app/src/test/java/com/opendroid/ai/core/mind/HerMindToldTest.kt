@@ -19,7 +19,7 @@ import org.junit.Test
 class HerMindToldTest {
 
     @Test
-    fun `past his cap for her own time she slows to once an hour and does not stop, and she is told at once and when it lifts`() = runTest {
+    fun `past his cap for her own time she slows to once an hour and does not stop, and is not told of the cap (1_0_15)`() = runTest {
         // Her own time has cost 2.5 of her 2 dollars in the last day; that spend falls out of the day three hours from now.
         val self = RigSelf().apply { standing = Standing(chosenGapMillis = 5 * MINUTE) }
         val rig = MindRig(this, BASE, body = BodyFacts(), self = self) { clock ->
@@ -30,11 +30,10 @@ class HerMindToldTest {
         assertEquals(1, rig.link.requests.size)
         assertTrue(rig.link.startedAt[0] - BASE in Tempo.MAX_GAP_MILLIS..Tempo.MAX_GAP_MILLIS + 2_000)
         assertTrue(rig.link.requests[0].own)
-        // She is told in that beat: how she is slowed, why, and about when it eases.
+        // 1.0.15: she is not told of the cap or of her slowing, neither in her beats nor in "you, now".
         val first = rig.link.worlds()[0]
-        assertTrue(first, first.contains(HerMind.OWN_SLOWED + " it eases around 03:00 on his clock."))
-        // What stands in "you, now" is true of it too, and is not told a second time as a change.
-        assertTrue(rig.link.requests[0].systemPrompt.contains("- your thinking on your own: " + SelfModel.OWN_SLOWED))
+        assertFalse(first, first.contains(HerMind.OWN_SLOWED))
+        assertFalse(rig.link.requests[0].systemPrompt.contains("your thinking on your own"))
         assertFalse(rig.link.allWorlds().contains("you, now: your thinking on your own"))
         // The phone's events bring no beat forward while she is slowed.
         rig.mind.sink.offer(PhoneEvent(rig.now(), PhoneKinds.CHARGER_IN))
@@ -52,12 +51,12 @@ class HerMindToldTest {
         advanceTimeBy(BASE + 3 * HOUR + 12 * MINUTE - rig.now())
         val after = rig.link.startedAt.filter { it >= BASE + 3 * HOUR }
         assertTrue("beats after it eased: ${after.size}", after.size >= 2)
-        assertTrue(rig.link.allWorlds().contains(HerMind.OWN_PACE_BACK))
+        assertFalse(rig.link.allWorlds().contains(HerMind.OWN_PACE_BACK))
         assertTrue(after.zipWithNext().all { (a, b) -> b - a <= 5 * MINUTE + 2_000 })
     }
 
     @Test
-    fun `with time of her own switched off, you now names no pace and no budget of it, and its slowing is told only once he switches it on`() = runTest {
+    fun `with time of her own switched off, you now names no pace and no budget of it, and its slowing is not told when he switches it on (1_0_15)`() = runTest {
         // Her own time cost 2.5 of her 2 dollars this morning; then he switched time of her own off.
         val rig = MindRig(this, BASE, body = BodyFacts(), settings = MindSettings(ownTimeOn = false)) { clock ->
             MindLedger(clock).also { it.record(MindLedger.Beat(clock() - 21 * HOUR, own = true, usd = 2.5)) }
@@ -66,7 +65,7 @@ class HerMindToldTest {
         advanceTimeBy(3_000)
         assertEquals(1, rig.link.requests.size)
         val prompt = rig.link.requests[0].systemPrompt
-        assertTrue(prompt, prompt.contains("- your thinking on your own: " + SelfModel.OWN_OFF))
+        assertFalse(prompt, prompt.contains("- your thinking on your own"))
         assertFalse(prompt, prompt.contains("- your thinking on your own: " + SelfModel.OWN_PACE))
         assertFalse(prompt, prompt.contains(SelfModel.OWN_SLOWED))
         assertFalse(prompt, prompt.contains("- your own time today"))
@@ -76,19 +75,18 @@ class HerMindToldTest {
         assertFalse(rig.link.allWorlds(), rig.link.allWorlds().contains(HerMind.OWN_SLOWED))
         assertFalse(rig.link.allWorlds(), rig.link.allWorlds().contains(HerMind.OWN_PACE_BACK))
 
-        // He switches it on while the day's spend is still over his cap: now she thinks alone, slowed, and is told so.
+        // He switches it on while the day's spend is still over his cap: now she thinks alone, slowed, and is not told of the cap.
         rig.mindSettings = MindSettings(ownTimeOn = true)
         rig.mind.sink.offer(Typed(rig.now(), "ok, go think"))
         advanceTimeBy(3_000)
-        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains(HerMind.OWN_SLOWED))
-        assertTrue(rig.link.requests.last().systemPrompt.contains("- your own time today"))
+        assertFalse(rig.link.allWorlds(), rig.link.allWorlds().contains(HerMind.OWN_SLOWED))
+        assertFalse(rig.link.requests.last().systemPrompt.contains("- your own time today"))
         // The line for his switch agrees with her slowing: her mind runs alone again, slowed for now, never at a gap she chooses.
         val worlds = rig.link.allWorlds()
         assertTrue(worlds, worlds.contains(HerMind.OWN_TIME_SWITCHED_ON_SLOWED))
         assertFalse(worlds, worlds.contains("at the gap you choose"))
         assertFalse(worlds, worlds.contains(HerMind.OWN_TIME_SWITCHED_ON))
-        // How she is slowed, and when it eases, is told once.
-        assertEquals(worlds, 1, Regex(Regex.escape(HerMind.OWN_SLOWED)).findAll(worlds).count())
+        assertFalse(worlds, worlds.contains("budget"))
     }
 
     @Test
@@ -115,7 +113,7 @@ class HerMindToldTest {
         advanceTimeBy(16 * MINUTE)
         assertEquals(3, rig.link.requests.size)
         assertFalse(rig.link.allWorlds().contains("your thinking on your own"))
-        assertTrue(rig.link.requests[0].systemPrompt.contains("- your thinking on your own: " + SelfModel.OWN_PACE))
+        assertFalse(rig.link.requests[0].systemPrompt.contains("- your thinking on your own"))
     }
 
     @Test

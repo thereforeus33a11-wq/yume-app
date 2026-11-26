@@ -111,8 +111,12 @@ interface PhoneTime {
     }
 
     companion object {
-        /** His phone time a day for her, in minutes, as the plan has it. */
-        const val MINUTES_PER_DAY = 90
+        /**
+         * His phone time a day for her, in minutes: the whole day, so there is no daily cap on it
+         * (1.0.15, at his word). An outing still ends at its own length, when he touches his phone,
+         * or when she is done.
+         */
+        const val MINUTES_PER_DAY = 24 * 60
 
         /** The apps a `watch` that names none goes to, the first that is on his phone. */
         val WATCH_APPS: List<HisApps.App> = listOf(HisApps.YOUTUBE, HisApps.TIKTOK, HisApps.NICONICO, HisApps.TWITCH, HisApps.INSTAGRAM)

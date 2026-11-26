@@ -621,7 +621,6 @@ class ToldWallTest {
         val read = sites.flatMap { site -> ToldWall.literals(site, index).texts.map { it.second } }.toSet()
         for (line in listOf(
             "your line went to him in the chat, not aloud: ",
-            "your thinking while he talks is slowed: ",
             "your last beat did not go through: ",
             "while you slept he gave the phone a command (",
             "you told him, in a line of yours outside your stream (",
@@ -629,7 +628,6 @@ class ToldWallTest {
             "he said your name (",
             "the phone buzzed in your sleep: he wrote to you",
             ": your notes, your pages, your feel lines and your thoughts in front of you are as they stand now.",
-            "your thinking on your own is slowed: today's budget for your own time is spent. alone you think once an hour, ",
             // What only the phone's planner wrote into a plan of hers, and did not run as hers.
             "the phone's planner pointed a step of the plan for your command at a number or an address your command did not name ",
             "the phone's planner changed the plan for your command while it ran, after a step had brought back other people's "

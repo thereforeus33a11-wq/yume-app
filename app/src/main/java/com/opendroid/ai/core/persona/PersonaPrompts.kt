@@ -765,10 +765,10 @@ object PersonaPrompts {
                     "with that message and you look yourself. This chat's own window is never captured. " +
                     "When no screenshot can be taken, the app's own reader reads the screen to him itself."
             else ->
-                "- You cannot see his screen in this reply, and you are not the one who looks at it: as " +
-                    "things are set no picture reaches you in a reply. When he says \"read my screen\", " +
-                    "the app reads the screen itself and shows him what it found. That reading is the " +
-                    "app's, not yours. It is among the app's lines below where this reply's route may carry it." +
+                "- No picture of his screen comes with this reply. When he says \"read my screen\", " +
+                    "the app reads the screen and shows him what it found; it is among the app's lines below " +
+                    "where this reply's route may carry it. In your own time, where he lends you his screen, " +
+                    "you open his apps and look, scroll, tap and type there yourself." +
                     // A look he asks for does reach her, as words: said here so the two lines do not seem to disagree.
                     if (lookLine != null) " A look through the camera, where one works, reaches you as a describer's words." else ""
         }

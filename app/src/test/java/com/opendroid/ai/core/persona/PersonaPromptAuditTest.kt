@@ -480,7 +480,8 @@ class PersonaPromptAuditTest {
         assertFalse(block.contains("one jab, not a nag, and never a plea."))
         assertFalse(block.contains("nothing is expected of you"))
         assertFalse(block.contains("costs him"))
-        assertEquals(1, Regex("""one model call""").findAll(block).count())
+        // 1.0.15: what her time takes in calls is not counted out to her.
+        assertEquals(0, Regex("""one model call""").findAll(block).count())
         assertTrue(block.indexOf("you can also let the moment pass") > block.indexOf("  >> <a command>"))
         assertTrue(block.contains("    say: oi\n    say: guess what\n    say: no, you guess\n"))
         // On the build's own rein (free since his word of 24 Nov, "Nothing bounds her": his approval is a switch he turns on)

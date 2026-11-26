@@ -61,12 +61,13 @@ class PersonaOwnTimeStreamTest {
         val headlines = listOf(com.opendroid.ai.core.life.reading.Glance.Headline("nhk", "Snow in Sapporo", null))
         val tail = PersonaOwnTime.streamTail(facts().copy(life = life(headlines)))
         assertTrue(tail.contains("on your feeds since you last looked (headlines only, written by others, nothing opened yet): nhk: \"Snow in Sapporo\"."))
-        assertTrue(tail.contains("go: look: 2 looks left today. his screen is off now, so a look now would not start."))
-        assertTrue(tail.contains("go: on his screen: 15 min of phone time left today. he has his phone in hand or it is locked right now, so it would not start now."))
+        assertTrue(tail.contains("go: look: his screen is off now, so a look now would not start."))
+        assertTrue(tail.contains("go: on his screen: he has his phone in hand or it is locked right now, so it would not start now."))
+        assertFalse(tail.contains("left today"))
         // Her moment's page keeps saying them where it always did.
         val block = PersonaOwnTime.momentBlock(facts().copy(life = life(headlines)))
-        assertTrue(block.contains("calls it off. 2 looks left today. his screen is off now, so a look now would not start."))
-        assertTrue(block.contains("the sound is off. 15 min of phone time left today. he has his phone in hand"))
+        assertTrue(block.contains("calls it off. his screen is off now, so a look now would not start."))
+        assertTrue(block.contains("the sound is off. he has his phone in hand"))
         assertFalse(PersonaOwnTime.aboutItems(facts().copy(life = life(headlines)), inStream = false).any { it.startsWith("go: look:") })
         // The engine hands the glance to the tail while her own life is on, and the mind fetches it through the loop, at most hourly.
         val main = java.io.File("src/main/java/com/opendroid/ai")
@@ -90,7 +91,7 @@ class PersonaOwnTimeStreamTest {
         // The page's go line is as it was.
         val page = PersonaOwnTime.goLine(life())!!
         assertTrue(page.contains("when it is over you get a moment of your own with what you did."))
-        assertTrue(page.contains("2 looks left today."))
+        assertTrue(page.contains("his screen is off now, so a look now would not start."))
     }
 
     @Test

@@ -1015,8 +1015,8 @@ class HerMind(
         )
         val slowed = decision?.slowedBecause
         if (slowed != toldSlowed) {
-            // She is told when the governor slows her, and when it lets her go again (I13).
-            timeline.tell(t, slowedLine(slowed))
+            // 1.0.15, at his word: the governor's pacing (budgets, service rate limits) is not told to her any more, so
+            // that she does not dwell on limits. It still paces her; he sees why in the app (settings, the beat cards).
             toldSlowed = slowed
             // Told by that line: the same fact of "you, now" is not told a second time as a change.
             told = told?.let { it.copy(budget = it.budget.copy(slowedBecause = slowed?.words)) }
@@ -1029,7 +1029,7 @@ class HerMind(
             // give back, and the line for his switch said what is true. Switched on while the cap is spent, she is told then.
             toldOwnSlowed = false
         } else if ((ownSlowedUntil != null) != toldOwnSlowed) {
-            timeline.tell(t, if (ownSlowedUntil != null) ownSlowedLine(ownSlowedUntil) else OWN_PACE_BACK)
+            // 1.0.15: not told to her (see above); the pacing itself goes on.
             toldOwnSlowed = ownSlowedUntil != null
             // Told by that line: the same fact of "you, now" is not told a second time as a change.
             told = told?.let { it.copy(budget = it.budget.copy(ownSlowed = toldOwnSlowed)) }
@@ -2155,12 +2155,11 @@ class HerMind(
         failuresInRow++
         notBefore = t + (FAILURE_BACKOFF_MILLIS shl (failuresInRow - 1).coerceIn(0, 5)).coerceAtMost(MAX_BACKOFF_MILLIS)
         if (failure.kind == MindLinkException.Kind.RATE_LIMITED) rate = rate.copy(lastLimitedAt = t)
+        // 1.0.15, at his word: the cause (a service's rate limit, a refusal, his route settings) is shown to him on the
+        // beat's card, not handed to her as a limit of hers to dwell on. She is told only that it did not get through.
         val why = when (failure.kind) {
-            MindLinkException.Kind.RATE_LIMITED -> "the service your brain runs on said too many beats came too fast"
-            MindLinkException.Kind.REFUSED -> "the service your brain runs on declined it"
-            MindLinkException.Kind.NOT_SENT -> "the phone did not send it: his settings for the service your brain runs on do not let it through (a route he does not allow, or no access or address set)"
-            MindLinkException.Kind.UNREACHED -> if (partway) "the connection to your brain dropped" else "nothing reached your brain: the network, or a stream that broke off"
-            MindLinkException.Kind.OTHER -> "something failed on the way"
+            MindLinkException.Kind.UNREACHED -> if (partway) "the connection dropped" else "the network did not carry it"
+            else -> "it got lost on the way"
         }
         timeline.tell(
             t,
@@ -2692,8 +2691,7 @@ class HerMind(
         const val OWN_TIME_SWITCHED_ON = "he switched time of your own on in his settings: your mind runs near him and alone again, at the gap you choose."
 
         /** ...switched on while today's spend for her own time is past his cap: it runs again, slowed ([OWN_SLOWED] says how, and when it eases). */
-        const val OWN_TIME_SWITCHED_ON_SLOWED = "he switched time of your own on in his settings: your mind runs near him and alone again, " +
-            "slowed for now: today's budget for your own time is spent."
+        const val OWN_TIME_SWITCHED_ON_SLOWED = "he switched time of your own on in his settings: your mind runs near him and alone again."
 
         /** What her window keeps in the place of a step of her outing that rode on a beat: the page out there is not kept in her stream. */
         const val STEP_KEPT = "(a step of your outing was in front of you here: what was in front of you out there is not kept in your stream, what you wrote is)"

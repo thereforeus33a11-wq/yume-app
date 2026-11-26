@@ -88,7 +88,9 @@ interface OwnLifeLink {
         /** A search of hers goes to Venice web search too ([com.opendroid.ai.core.life.reading.VeniceSearch.on]). */
         val paidSearch: Boolean = false,
         /** Phone time on his screen, lent, as it is offered now, or null when it is not. */
-        val phone: com.opendroid.ai.core.life.phone.PhoneTime.Offer? = null
+        val phone: com.opendroid.ai.core.life.phone.PhoneTime.Offer? = null,
+        /** He lends her his screen, but the accessibility service (her hands on it) is off. */
+        val screenNeedsHim: Boolean = false
     )
 
     /** What a reply of hers is told: what she did on her own since he last talked to her, and what she is doing now. */
@@ -212,7 +214,8 @@ class OwnLife internal constructor(
             camera = camera,
             eyes = config.personaEyes && com.opendroid.ai.core.life.eyes.HerEyes.consentCovers(config),
             paidSearch = com.opendroid.ai.core.life.reading.VeniceSearch.on(config),
-            phone = phone
+            phone = phone,
+            screenNeedsHim = phone == null && config.personaLendScreen && phoneTime?.phone()?.hands == false
         )
     }
 

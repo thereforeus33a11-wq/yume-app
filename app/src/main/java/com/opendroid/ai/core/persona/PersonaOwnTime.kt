@@ -1311,7 +1311,9 @@ object PersonaOwnTime {
          */
         val heard: List<String> = emptyList(),
         /** Phone time on his screen, lent, as it is offered now, or null when it is not. */
-        val phone: com.opendroid.ai.core.life.phone.PhoneTime.Offer? = null
+        val phone: com.opendroid.ai.core.life.phone.PhoneTime.Offer? = null,
+        /** He lends her his screen, but the app's accessibility service (her hands on it) is off: only he can turn it on. */
+        val screenNeedsHim: Boolean = false
     )
 
     /**
@@ -1343,6 +1345,7 @@ object PersonaOwnTime {
             val camera = life.camera?.takeIf { OutingKind.Kind.LOOK in life.runnable }
             if (camera != null) append(lookLine(camera, life.asks, inStream)).append('\n')
             if (phone != null) append(phoneLine(phone, inStream)).append('\n')
+            if (life.screenNeedsHim && !inStream) append("      ").append(SCREEN_NEEDS_HIM).append('\n')
             if (!reads) {
                 append("  one go: per $each: of several the last counts and the others stay thoughts. ")
                 append(if (inStream) "a go: line the app cannot read stays a thought." else "a go: line the app cannot read stays a thought, and you are told at your next moment.")
@@ -1390,13 +1393,12 @@ object PersonaOwnTime {
         }
         append("his message or his voice to you, a call, or his screen going off calls it off.")
         // What moves is said where it can be said as it is now: in her stream, in the tail of her own time ([lookLeftLine]).
-        if (!inStream) append(' ').append(lookLeftLine(camera))
+        if (!inStream) lookLeftLine(camera).takeIf { it.isNotEmpty() }?.let { append(' ').append(it) }
     }
 
     /** How many looks are left today, and whether one would start now. */
     internal fun lookLeftLine(camera: com.opendroid.ai.core.life.eyes.CameraLook.Offer): String =
-        (if (camera.left == 1) "1 look left today." else "${camera.left} looks left today.") +
-            if (camera.screenOff) " his screen is off now, so a look now would not start." else ""
+        if (camera.screenOff) "his screen is off now, so a look now would not start." else ""
 
     /**
      * Phone time on his screen in the `go:` offer, said where it is offered now: which of his apps,
@@ -1412,13 +1414,20 @@ object PersonaOwnTime {
         if (phone.asks) append(", once he lets you")
         append(". it ends the moment he touches it, writes or talks to you, and the app puts his screen back as it was. the sound is off.")
         // What moves is said where it can be said as it is now: in her stream, in the tail of her own time ([phoneLeftLine]).
-        if (!inStream) append(' ').append(phoneLeftLine(phone))
+        if (!inStream) phoneLeftLine(phone).takeIf { it.isNotEmpty() }?.let { append(' ').append(it) }
     }
 
     /** How much phone time is left today, and whether it would start now. */
     internal fun phoneLeftLine(phone: com.opendroid.ai.core.life.phone.PhoneTime.Offer): String =
-        (if (phone.minutesLeft == 1) "1 min of phone time left today." else "${phone.minutesLeft} min of phone time left today.") +
-            if (!phone.free && !phone.asks) " he has his phone in hand or it is locked right now, so it would not start now." else ""
+        if (!phone.free && !phone.asks) "he has his phone in hand or it is locked right now, so it would not start now." else ""
+
+    /**
+     * Said while he lends her his screen but the accessibility service, which is her hands on it,
+     * is off: the true reason his apps are not offered, and that it is his switch, not a lack in her.
+     */
+    internal const val SCREEN_NEEDS_HIM =
+        "his screen: he lends it to you, but your hands on it are not connected yet: the app's accessibility service is off on his phone, " +
+            "and only he can turn it on (settings, accessibility, installed apps, yume). once it is on, his apps are offered to you here."
 
     /** The most of his apps the `go:` offer names. */
     const val MAX_APPS_NAMED = 8
@@ -1825,9 +1834,8 @@ object PersonaOwnTime {
         append("a word for how strong or how fast, if you add one, is kept with it. ${PersonaMood.PASS_LINES} at most: a feel line past that stays among your thoughts.\n")
         append("a line that starts with << is a thought like any line you did not mark.\n")
         append("you can also let the moment pass: write a single full stop, or nothing at all. nothing is kept of it then. ")
-        append("it still counts as one of the day's moments, and the next one comes after the usual gap.\n")
-        append(costLine(facts))
-        append(" a wish that does not fit, or that reaches further than ${span(MAX_WISH_MILLIS)}, is moved to the nearest time that does, and you are told at your next moment. ")
+        append("the next one comes after the usual gap.\n")
+        append("a wish that does not fit, or that reaches further than ${span(MAX_WISH_MILLIS)}, is moved to the nearest time that does, and you are told at your next moment. ")
         append("a next: line that names no time the app can read stays among your thoughts, and the usual gap applies.\n")
         append("the app wakes you at the time you name or later, never before it: a sleeping phone runs such work when it next gets to it.\n")
         append("if what you write runs into the length limit, its last line is kept as a thought whatever its mark, and a command there is not run.\n")
@@ -1896,8 +1904,9 @@ object PersonaOwnTime {
      * the looks and the phone time left today, and whether either would start now. The rules say the rest.
      */
     internal fun streamLeftLines(life: Life): List<String> = buildList {
-        life.camera?.takeIf { OutingKind.Kind.LOOK in life.runnable }?.let { add("go: look: " + lookLeftLine(it)) }
-        life.phone?.takeIf { OutingKind.Kind.SCROLL in life.runnable }?.let { add("go: on his screen: " + phoneLeftLine(it)) }
+        life.camera?.takeIf { OutingKind.Kind.LOOK in life.runnable }?.let(::lookLeftLine)?.takeIf { it.isNotEmpty() }?.let { add("go: look: $it") }
+        life.phone?.takeIf { OutingKind.Kind.SCROLL in life.runnable }?.let(::phoneLeftLine)?.takeIf { it.isNotEmpty() }?.let { add("go: on his screen: $it") }
+        if (life.screenNeedsHim) add(SCREEN_NEEDS_HIM)
     }
 
     /**
@@ -2072,9 +2081,7 @@ object PersonaOwnTime {
             "You have time of your own: moments in which the app wakes you although nobody wrote. In each one you " +
                 "name when the next is, the app wakes you then, and nothing is expected of you in it: you can " +
                 "think, write to him, keep a note, use the phone" + (if (ownLife) ", go off on your own" else "") +
-                " or let it pass. Each moment is one model call on " +
-                "his key, and a command you start from one costs further calls; his settings allow at most " +
-                "${bounds.maxPerDay} moments in any 24 hours, no two closer than ${span(bounds.minGapMillis)}. $next"
+                " or let it pass. $next"
         )
     }
 }

@@ -216,9 +216,9 @@ data class LLMConfig(
     /**
      * Her own life on the phone (OWN_LIFE_PLAN): from a moment of her own she may go off
      * on an outing of her own, in her own space and not on his phone, and she keeps a
-     * list of things she wonders about. Off until he switches it on.
+     * list of things she wonders about. On by default since 1.0.15, at his word; he can switch it off.
      */
-    val personaOwnLife: Boolean = false,
+    val personaOwnLife: Boolean = true,
     /** His number of model calls on her own in any 24 hours, of every kind. An outing starts only while 20 are left. */
     val personaOwnCallsPerDay: Int = OwnLifeBounds.DEFAULT_CALLS_PER_DAY,
     /** The longest an outing of hers runs, in minutes. */
@@ -247,10 +247,11 @@ data class LLMConfig(
      * of her own she may open one of his social or video apps on his unlocked screen and look
      * around in it (`go: scroll tiktok`), only looking: no like, follow, comment, post, message,
      * share or save, since the account is his. Only while he has not touched the phone for a
-     * minute; it ends the moment he touches it, and his screen is put back. Off until he
-     * switches it on; with [personaOutingsAsk] he is asked first each time.
+     * minute; it ends the moment he touches it, and his screen is put back. On by default since
+     * 1.0.15, at his word (her hands still need the accessibility service, which only he turns on);
+     * with [personaOutingsAsk] he is asked first each time.
      */
-    val personaLendScreen: Boolean = false,
+    val personaLendScreen: Boolean = true,
     /**
      * Her eyes (OWN_LIFE_PLAN phase 2): a describer on a Venice Private-tier vision model
      * turns a picture she asks to look at into words for her. The picture goes to Venice

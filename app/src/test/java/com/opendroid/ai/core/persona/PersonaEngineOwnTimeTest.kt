@@ -220,7 +220,7 @@ class PersonaEngineOwnTimeTest {
         assertTrue(block.contains("the app woke you because this is when you asked to be woken."))
         assertTrue(block.contains("- he last wrote 2 h ago."))
         assertTrue(block.contains("- this is your first moment of your own."))
-        assertTrue(block.contains("this is number 1 of 24; 23 are left."))
+        assertFalse(block.contains("are left."))
         // The prompt is the one for a moment, not for a reply.
         assertTrue(system.contains("- What you write now is not a reply to him."))
         assertFalse(system.contains("- What you write now is text only"))
@@ -278,7 +278,7 @@ class PersonaEngineOwnTimeTest {
         assertTrue(system.contains("(20 min ago) thinking about the harbour again"))
         val block = system.substringAfter(PersonaOwnTime.HEADING)
         assertTrue(block.contains("- your last moment of your own was 20 min ago: you kept it to yourself."))
-        assertTrue(block.contains("this is number 2 of 24; 22 are left."))
+        assertFalse(block.contains("are left."))
         // She let this one pass: nothing more is kept, it still counts, and the gap she chose applies again.
         assertEquals(1, kept().size)
         val state = state()

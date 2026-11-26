@@ -709,6 +709,8 @@ class PersonaViewModelTest {
                 "Pages and feeds fetched for her in 24 h: 12.",
                 "Now: reading (3 min).",
                 "Outings in 24 h: 2 (reading 1, news 1).",
+                // His screen is lent by default since 1.0.15.
+                "On your screen in 24 h: nothing yet.",
                 "Open wonders: 2."
             ),
             lines

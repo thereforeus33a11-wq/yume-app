@@ -528,7 +528,7 @@ class HerLog internal constructor(
 
         /**
          * Her time on his screen in the last 24 hours, or null when there was none and it is not
-         * switched on: "On your screen in 24 h: 12 min of 90 (2 outings), 3 taps not made: they were your account's."
+         * switched on: "On your screen in 24 h: 12 min (2 outings), 3 taps not made: they were your account's."
          * Counts only.
          */
         fun phoneLine(entries: List<Entry>, now: Long, switchedOn: Boolean): String? {
@@ -537,7 +537,7 @@ class HerLog internal constructor(
             val minutes = phoneMinutes(entries, now)
             val refused = recent.sumOf { entry -> entry.refusals.filterKeys { it.startsWith(LOOK_ONLY_PREFIX) }.values.sum() }
             val outings = if (recent.size == 1) "1 outing" else "${recent.size} outings"
-            val line = StringBuilder("On your screen in 24 h: $minutes min of ${com.opendroid.ai.core.life.phone.PhoneTime.MINUTES_PER_DAY} ($outings)")
+            val line = StringBuilder("On your screen in 24 h: $minutes min ($outings)")
             if (refused > 0) line.append(if (refused == 1) ", 1 tap not made: it was your account's" else ", $refused taps not made: they were your account's")
             return line.append(".").toString()
         }

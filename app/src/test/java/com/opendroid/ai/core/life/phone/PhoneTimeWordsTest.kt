@@ -32,7 +32,8 @@ class PhoneTimeWordsTest {
         assertTrue(line.contains("you have no accounts of your own, so you only look"))
         assertTrue(line.contains("no likes, follows, comments, posts, messages, shares or saves"))
         assertTrue(line.contains("it ends the moment he touches it, writes or talks to you, and the app puts his screen back as it was"))
-        assertTrue(line.contains("75 min of phone time left today"))
+        // 1.0.15: no minutes left are counted out to her.
+        assertFalse(line.contains("phone time left today"))
         // Not offered: the go: line is as it was, his screen not in it.
         val without = PersonaOwnTime.goLine(life(null, setOf(OutingKind.Kind.READ, OutingKind.Kind.NEWS)))!!
         assertTrue(without.contains("in your own space, not in his apps or on his screen"))

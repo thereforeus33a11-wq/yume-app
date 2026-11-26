@@ -337,9 +337,9 @@ class PhoneOutingTest {
     // ── What starts it ──────────────────────────────────────────────────────────────────
 
     @Test
-    fun `his screen is lent only where he switched it on, off by default`() {
-        assertFalse(LLMConfig().personaLendScreen)
-        val off = LLMConfig(personaOwnLife = true)
+    fun `his screen is lent only where his switch is on, on by default since 1_0_15`() {
+        assertTrue(LLMConfig().personaLendScreen)
+        val off = LLMConfig(personaOwnLife = true, personaLendScreen = false)
         assertTrue(OutingKind.Kind.SCROLL !in OwnLife.runnable(off, lending = true))
         assertNull(PhoneTime.offer(off, time, 0, now.get()))
         mind.config = off

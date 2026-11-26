@@ -1888,7 +1888,8 @@ class PersonaEngine @Inject constructor(
             eyes = it.eyes,
             paidSearch = it.paidSearch,
             kidNotKept = state.kidNotKept,
-            phone = it.phone
+            phone = it.phone,
+            screenNeedsHim = it.screenNeedsHim
         )
     }
 

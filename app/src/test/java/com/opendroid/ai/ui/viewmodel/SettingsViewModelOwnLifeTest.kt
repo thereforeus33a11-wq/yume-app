@@ -92,9 +92,9 @@ class SettingsViewModelOwnLifeTest {
     }
 
     @Test
-    fun `her own life ships off, with 150 calls a day, 15 minutes, 12 steps, no asking and reading on`() {
+    fun `her own life ships on (1_0_15), with 150 calls a day, 15 minutes, 12 steps, no asking and reading on`() {
         val shipped = LLMConfig()
-        assertFalse(shipped.personaOwnLife)
+        assertTrue(shipped.personaOwnLife)
         assertEquals(150, shipped.personaOwnCallsPerDay)
         assertEquals(15, shipped.personaOutingMaxMinutes)
         assertEquals(12, shipped.personaOutingMaxSteps)
@@ -102,15 +102,15 @@ class SettingsViewModelOwnLifeTest {
         assertTrue(shipped.personaReads)
         assertTrue(shipped.personaReadFeedsRemoved.isEmpty())
         assertTrue(shipped.personaReadYouTube.isEmpty())
-        // This build's fresh start leaves it off too: he switches it on himself.
-        assertFalse(com.opendroid.ai.data.models.BuildDefaults.fresh().personaOwnLife)
+        // 1.0.15, at his word: on from the start, and he can switch it off.
+        assertTrue(com.opendroid.ai.data.models.BuildDefaults.fresh().personaOwnLife)
         // His choices of calls a day run from 50 to 300.
         assertEquals(50, OwnLifeBounds.CALLS_PER_DAY_STEPS.first())
         assertEquals(300, OwnLifeBounds.CALLS_PER_DAY_STEPS.last())
         assertTrue(OwnLifeBounds.DEFAULT_CALLS_PER_DAY in OwnLifeBounds.CALLS_PER_DAY_STEPS)
         // A setting saved before these fields existed reads as shipped.
         val old = Json { ignoreUnknownKeys = true }.decodeFromString(LLMConfig.serializer(), """{"personaCheckInsEnabled":true}""")
-        assertFalse(old.personaOwnLife)
+        assertTrue(old.personaOwnLife)
         assertEquals(150, old.personaOwnCallsPerDay)
         assertTrue(old.personaReads)
     }

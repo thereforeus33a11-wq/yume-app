@@ -57,11 +57,13 @@ class StreamWordsTest {
     }
 
     @Test
-    fun `what she is told of a beat that got no answer names the service her brain runs on, never a host or a key`() {
+    fun `what she is told of a beat that got no answer names no limit, host or key (1_0_15)`() {
         val mind = File("src/main/java/com/opendroid/ai/core/mind/HerMind.kt").readText()
         val why = mind.substringAfter("val why = when (failure.kind) {").substringBefore("timeline.tell(")
         val lines = Regex("\"([^\"]+)\"").findAll(why).map { it.groupValues[1] }.toList()
-        assertEquals(6, lines.size)
+        assertEquals(3, lines.size)
+        assertFalse(why.contains("too fast"))
+        assertFalse(why.contains("service"))
         lines.forEach(::assertHers)
         assertFalse(why.contains("Venice"))
         assertFalse(why.contains("host"))
