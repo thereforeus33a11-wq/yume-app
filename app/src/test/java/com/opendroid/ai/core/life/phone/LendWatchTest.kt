@@ -39,15 +39,16 @@ class LendWatchTest {
         assertEquals(LendRules.Refusal.LOCKED, LendRules.mayStart(phone(unlocked = false), start))
         assertEquals(LendRules.Refusal.LOCKED, LendRules.mayStart(phone(screenOn = false), start))
         assertEquals(LendRules.Refusal.CALL, LendRules.mayStart(phone(inCall = true), start))
-        assertEquals(LendRules.Refusal.HIS_SOUND, LendRules.mayStart(phone(sound = true), start))
+        // 1.0.16: his sound playing, or his hand on the phone, no longer keeps her off it (changed on purpose): a tug of war.
+        assertNull(LendRules.mayStart(phone(sound = true), start))
         assertEquals(LendRules.Refusal.NO_HANDS, LendRules.mayStart(phone(hands = false), start))
         // In his hand: touched within the last minute.
-        assertEquals(LendRules.Refusal.IN_HIS_HAND, LendRules.mayStart(phone(touched = start - 30_000), start))
-        assertEquals(LendRules.Refusal.IN_HIS_HAND, LendRules.mayStart(phone(touched = start - 59_000), start))
+        assertNull(LendRules.mayStart(phone(touched = start - 30_000), start))
+        assertNull(LendRules.mayStart(phone(touched = start - 59_000), start))
         assertNull(LendRules.mayStart(phone(touched = start - 61_000), start))
         // His yes on the question is the hand-over: the touch that gave it does not count.
         assertNull(LendRules.mayStart(phone(touched = start - 5_000), start, hisYesAt = start - 4_000))
-        assertEquals(LendRules.Refusal.IN_HIS_HAND, LendRules.mayStart(phone(touched = start - 5_000), start, hisYesAt = start - 5 * 60_000))
+        assertNull(LendRules.mayStart(phone(touched = start - 5_000), start, hisYesAt = start - 5 * 60_000))
         // His yes never opens a locked screen.
         assertEquals(LendRules.Refusal.LOCKED, LendRules.mayStart(phone(unlocked = false), start, hisYesAt = start))
         assertEquals(HerLog.NotStarted.IN_HIS_HAND, LendRules.Refusal.IN_HIS_HAND.notStarted)
@@ -102,11 +103,11 @@ class LendWatchTest {
         // He reads his feed, scrolling, for a minute and a half without a tap.
         for (t in 0..9) hand.event(HisHand.Event.SCROLL, "com.twitter.android", start - 90_000 + t * 6_000)
         assertEquals(start - 36_000, hand.lastTouchedAt)
-        assertEquals(LendRules.Refusal.IN_HIS_HAND, LendRules.mayStart(phone(touched = hand.lastTouchedAt), start))
+        assertNull(LendRules.mayStart(phone(touched = hand.lastTouchedAt), start))
         // A scroll 30 s ago refuses the start.
         val reading = HisHand()
         reading.event(HisHand.Event.SCROLL, "com.android.chrome", start - 30_000)
-        assertEquals(LendRules.Refusal.IN_HIS_HAND, LendRules.mayStart(phone(touched = reading.lastTouchedAt), start))
+        assertNull(LendRules.mayStart(phone(touched = reading.lastTouchedAt), start))
         // A selection or a focus in the app in front counts; a scroll in a window behind it does not.
         val front = HisHand()
         front.event(HisHand.Event.WINDOW, "com.android.chrome", start - 5 * 60_000)
@@ -234,5 +235,18 @@ class LendWatchTest {
         // A dark scene with something in it is a picture.
         assertFalse(FrameCheck.hidden(IntArray(576) { if (it % 50 == 0) 200 else 2 }))
         assertFalse(FrameCheck.hidden(IntArray(0)))
+    }
+
+    @Test
+    fun `1_0_16 - a tug of war - his touches are counted, not an ending, and lock and calls still end it`() {
+        val tug = LendWatch(start, tug = true)
+        tug.arrived()
+        assertNull(tug.take(Signal.Touch(start + 1_000)))
+        assertNull(tug.take(Signal.Cut(start + 2_000)))
+        assertNull(tug.take(Signal.Interaction(start + 3_000, tiktok.first())))
+        assertEquals(3, tug.tugs)
+        assertNull(tug.ending)
+        assertEquals(Ending.LOCKED, tug.take(Signal.ScreenOff(start + 4_000)))
+        assertEquals(Ending.CALL, LendWatch(start, tug = true).take(Signal.Call(start + 1)))
     }
 }

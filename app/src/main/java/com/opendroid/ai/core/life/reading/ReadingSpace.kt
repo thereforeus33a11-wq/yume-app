@@ -229,6 +229,7 @@ class ReadingSpace(
         is OutingKind.Parsed.Look -> Did("a look through the camera is not read in your reading space, so it opened nothing")
         // Neither is his screen: phone time runs on its own loop, never through her reading space.
         is OutingKind.Parsed.Phone -> Did("time on his screen is not read in your reading space, so it opened nothing")
+        is OutingKind.Parsed.Setting -> Did("a setting of yours is not changed in your reading space, so it opened nothing")
     }
 
     /** Carries out her `do:` [verb]. [OutingStep.Verb.Done] is the host's; it does nothing here. */

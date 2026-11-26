@@ -29,9 +29,12 @@ class PhoneTimeWordsTest {
         assertTrue(line.contains("in your own space, or in one of his apps on his screen where he lends it"))
         assertTrue(line.contains("go: scroll <app> / go: watch <app> [<what>] / go: look <app>"))
         assertTrue(line.contains("tiktok, youtube, instagram"))
-        assertTrue(line.contains("you have no accounts of your own, so you only look"))
-        assertTrue(line.contains("no likes, follows, comments, posts, messages, shares or saves"))
-        assertTrue(line.contains("it ends the moment he touches it, writes or talks to you, and the app puts his screen back as it was"))
+        // 1.0.16 (changed on purpose): any app of his, and what she does there is done as him; his finger ends nothing.
+        assertTrue(line.contains("or any other app on his phone, by its name: you find it on his home screen or in his app drawer"))
+        assertTrue(line.contains("(open, scroll, read, watch, search, like, follow, reply, post, message, a setting) is done as him"))
+        assertTrue(line.contains("money and his sign-ins are his to answer"))
+        assertTrue(line.contains("his finger on the screen does not end it"))
+        assertTrue(line.contains("it ends when his screen goes off, a call comes, or he writes or talks to you, and the app puts his screen back as it was"))
         // 1.0.15: no minutes left are counted out to her.
         assertFalse(line.contains("phone time left today"))
         // Not offered: the go: line is as it was, his screen not in it.
@@ -41,7 +44,7 @@ class PhoneTimeWordsTest {
         assertTrue(PersonaOwnTime.goReads(runnable).contains("scroll <app>, watch <app> [<what>], look <app>"))
         // Asked first, and his phone in hand right now.
         val busy = PersonaOwnTime.phoneLine(offer.copy(free = false))
-        assertTrue(busy.contains("he has his phone in hand or it is locked right now"))
+        assertTrue(busy.contains("his phone is locked or in a call right now"))
         assertTrue(PersonaOwnTime.phoneLine(offer.copy(asks = true)).contains("once he lets you"))
     }
 
@@ -56,7 +59,7 @@ class PhoneTimeWordsTest {
         }
         assertTrue(
             PersonaOwnTime.goMissedLine(PersonaOwnTime.GoMissed("scroll tiktok", HerLog.NotStarted.IN_HIS_HAND.name), runnable)
-                .contains("you borrow it only once he has not touched it for a minute")
+                .contains("he was using his phone just then")
         )
         val last = PersonaOwnTime.LastOuting(
             kind = "scroll", words = "scroll tiktok", startedAt = now - 20 * 60_000, endedAt = now - 10 * 60_000, minutes = 9, steps = 6,
@@ -99,7 +102,7 @@ class PhoneTimeWordsTest {
             com.opendroid.ai.core.life.OwnLifeLink.ForReply(listOf(entry), doing = "on his phone in tiktok, only looking", onHisScreen = true),
             now
         )
-        assertTrue(lines[0], lines[0].contains("was on his phone in tiktok, only looking: 14 scrolls, opened 1 thing (\"nene_gal profile\")"))
+        assertTrue(lines[0], lines[0].contains("was on his phone in tiktok: 14 scrolls, opened 1 thing (\"nene_gal profile\")"))
         assertTrue(lines[1], lines[1].contains("That ends it: the app gives him his screen back as it was."))
         assertFalse(lines[1].contains("It waits while you two talk"))
     }

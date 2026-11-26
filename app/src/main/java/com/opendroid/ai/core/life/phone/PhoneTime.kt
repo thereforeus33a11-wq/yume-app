@@ -134,7 +134,7 @@ interface PhoneTime {
             if (time == null || !config.personaOwnLife || !config.personaLendScreen) return null
             val phone = time.phone()
             if (!phone.hands) return null
-            val apps = time.installed().keys.sortedBy { HisApps.ALL.indexOf(it) }
+            val apps = time.installed().keys.sortedBy { HisApps.ALL.indexOf(it).let { i -> if (i < 0) Int.MAX_VALUE else i } }
             if (apps.isEmpty()) return null
             val left = (MINUTES_PER_DAY - minutesUsed).coerceAtLeast(0)
             return Offer(

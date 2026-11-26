@@ -118,7 +118,11 @@ class OutingHost internal constructor(
      * the disk's threads in the app, never the main thread the service starts on; in place
      * for a test, so that the room is in as soon as [start] returns.
      */
-    private val disk: CoroutineDispatcher = Dispatchers.Unconfined
+    private val disk: CoroutineDispatcher = Dispatchers.Unconfined,
+    /** 1.0.16: her own settings written ([HerSettings]): the app's settings store, the same one his settings screen writes. */
+    private val setSelf: suspend ((LLMConfig) -> LLMConfig) -> Unit = {},
+    /** 1.0.16: a line for her next beat (what a setting of hers is now). */
+    private val told: (Long, String) -> Unit = { _, _ -> }
 ) {
     @Inject
     constructor(
@@ -139,7 +143,8 @@ class OutingHost internal constructor(
         venice: VeniceSearch,
         @ApplicationContext context: Context,
         hisScreen: com.opendroid.ai.core.life.phone.HisScreen,
-        record: PhoneRecorder
+        record: PhoneRecorder,
+        presence: com.opendroid.ai.core.mind.MindPresence
     ) : this(
         mind = EngineMind(engine, settings),
         sources = object : ReadingSpace.Sources {
@@ -171,7 +176,9 @@ class OutingHost internal constructor(
         webSearch = VeniceSearch::on,
         phoneTime = hisScreen,
         recorder = record,
-        disk = Dispatchers.IO
+        disk = Dispatchers.IO,
+        setSelf = { change -> settings.updateConfig(change) },
+        told = { at, line -> presence.tell(at, line) }
     )
 
     /** What the host asks of her: her settings, her state, one step, and what is kept when she comes back. */
@@ -327,7 +334,7 @@ class OutingHost internal constructor(
         @Volatile var expiry: Job? = null
     }
 
-    private class Outing(val words: String, val parsed: OutingKind.Parsed, val startedAt: Long, val hisYes: Boolean = false) {
+    private class Outing(val words: String, val parsed: OutingKind.Parsed, val startedAt: Long, val hisYes: Boolean = false, val withHim: Boolean = false) {
         @Volatile var job: Job? = null
 
         @Volatile var endedBy: HerLog.EndedBy? = null
@@ -441,14 +448,45 @@ class OutingHost internal constructor(
      * one at a time. What does not start is logged, and she is told at her next moment.
      */
     suspend fun go(words: String, parsed: OutingKind.Parsed, nowMillis: Long = clock()): Began {
+        if (parsed is OutingKind.Parsed.Setting) return setting(parsed, nowMillis)
         val config = mind.config()
-        val why = whyNot(config, parsed, nowMillis, asking = config.personaOutingsAsk)
+        // 1.0.16: started while he is with her (talking or writing to her in the last minute), on his asking or
+        // her own wish: she goes on his phone right then. No wait for him to put it down; his touch still ends it.
+        val withHim = parsed is OutingKind.Parsed.Phone && withHimNow(nowMillis)
+        val why = whyNot(config, parsed, nowMillis, asking = config.personaOutingsAsk && !withHim, hisYesAt = if (withHim) nowMillis else 0L)
         if (why != null) {
             notStarted(words, parsed.kind, why)
             return Began.NotStarted(why)
         }
-        if (config.personaOutingsAsk) return ask(words, parsed, config, nowMillis)
-        return begin(words, parsed, nowMillis)
+        if (config.personaOutingsAsk && !withHim) return ask(words, parsed, config, nowMillis)
+        return begin(words, parsed, nowMillis, hisYes = withHim, withHim = withHim)
+    }
+
+    /**
+     * 1.0.16: a setting of hers set ([HerSettings]): written to the app's settings at once, the same as his own switch,
+     * and she is told what it is now. No outing, no ledger: it costs no call of its own.
+     */
+    private suspend fun setting(parsed: OutingKind.Parsed.Setting, nowMillis: Long): Began {
+        val item = HerSettings.find(parsed.name) ?: return Began.NotStarted(HerLog.NotStarted.NOT_READ)
+        val before = mind.config()
+        var after: LLMConfig? = null
+        try {
+            setSelf { now -> (HerSettings.apply(now, item, parsed.value) ?: now).also { after = HerSettings.apply(now, item, parsed.value) } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            told(nowMillis, "your setting ${item.name} did not change: the app could not write its settings just then.")
+            return Began.NotStarted(HerLog.NotStarted.NOT_READ)
+        }
+        told(nowMillis, HerSettings.told(item, before, after))
+        return Began.Started
+    }
+
+    /** He is with her now: talk going on, or his talk or message to her within the last minute. */
+    private fun withHimNow(nowMillis: Long): Boolean {
+        if (life.talkGoingOn()) return true
+        val at = life.hisActivityAt.value
+        return at > 0L && nowMillis - at < LendRules.HAND_MILLIS
     }
 
     /**
@@ -610,9 +648,9 @@ class OutingHost internal constructor(
     private fun take(): Question? = synchronized(lock) { asked.also { asked = null } }?.also { it.expiry?.cancel() }
 
     /** Starts the outing for [words] now, unless another started in between. [hisYes]: he let her on the question. */
-    private suspend fun begin(words: String, parsed: OutingKind.Parsed, nowMillis: Long, hisYes: Boolean = false): Began {
+    private suspend fun begin(words: String, parsed: OutingKind.Parsed, nowMillis: Long, hisYes: Boolean = false, withHim: Boolean = false): Began {
         val kind = parsed.kind ?: return Began.NotStarted(HerLog.NotStarted.NOT_READ)
-        val outing = Outing(words, parsed, nowMillis, hisYes)
+        val outing = Outing(words, parsed, nowMillis, hisYes, withHim)
         val busy = synchronized(lock) {
             if (running) {
                 true
@@ -1077,6 +1115,7 @@ class OutingHost internal constructor(
             parsed = parsed,
             startedAt = outing.startedAt,
             hisYes = outing.hisYes,
+            withHim = outing.withHim,
             stoppedBy = { outing.endedBy },
             end = { by -> stop(by) }
         ) { came ->
@@ -1168,6 +1207,7 @@ class OutingHost internal constructor(
         is OutingKind.Parsed.NewsOf -> "went to your feeds"
         is OutingKind.Parsed.Look -> "looked through the camera"
         is OutingKind.Parsed.Phone -> "opened the app on his screen"
+        is OutingKind.Parsed.Setting -> "changed a setting of yours"
         is OutingKind.Parsed.NotRead -> "did nothing"
     }
 

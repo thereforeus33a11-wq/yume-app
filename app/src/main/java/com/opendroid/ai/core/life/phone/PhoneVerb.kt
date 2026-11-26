@@ -36,7 +36,10 @@ sealed class PhoneVerb {
     /** She stays on what is in front of her, [seconds] long. */
     data class Watch(val seconds: Int) : PhoneVerb()
 
-    /** Something the look-only guard refuses before anything is tapped: a like, a follow, a save. */
+    /** Her [words] typed into a box on the screen: a comment, a reply, a message, a post, anything (1.0.16). */
+    data class Type(val words: String) : PhoneVerb()
+
+    /** Something that stays his before anything is tapped: buying, a gift or a tip ([LookOnly.HIS]). */
     data class Refused(val act: LookOnly.Act) : PhoneVerb()
 
     data object Done : PhoneVerb()
@@ -82,17 +85,13 @@ sealed class PhoneVerb {
                 "search" -> rest.trim('"', '“', '”', '「', '」').trim().takeIf { it.isNotEmpty() }?.let { Search(it.take(MAX_WORDS)) }
                 "watch", "stay", "keep" -> watch(if (head == "keep") rest.removePrefix("watching").trim() else rest)
                 "done", "stop", "leave", "quit" -> if (rest.isEmpty()) Done else null
-                "like", "unlike", "dislike" -> Refused(LookOnly.Act.LIKE)
-                "follow", "unfollow" -> Refused(LookOnly.Act.FOLLOW)
-                "subscribe", "join" -> Refused(LookOnly.Act.SUBSCRIBE)
-                "comment", "reply", "post", "repost", "retweet", "quote" ->
-                    Refused(if (head == "reply") LookOnly.Act.REPLY else if (head == "comment") LookOnly.Act.COMMENT else LookOnly.Act.POST)
-                "message", "dm", "send" -> Refused(LookOnly.Act.MESSAGE)
-                "share" -> Refused(LookOnly.Act.SHARE)
-                "save", "bookmark" -> Refused(LookOnly.Act.SAVE)
+                // 1.0.16: what she does on his accounts is hers: each of these is a tap on the control that says it.
+                "like", "unlike", "dislike", "follow", "unfollow", "subscribe", "join", "comment", "reply", "post", "repost",
+                "retweet", "quote", "message", "dm", "send", "share", "save", "bookmark" ->
+                    Open(words = (if (rest.isEmpty()) head else "$head $rest").take(MAX_WORDS), pace = pace)
                 "buy", "purchase", "order" -> Refused(LookOnly.Act.BUY)
                 "gift", "tip", "donate" -> Refused(LookOnly.Act.GIFT)
-                "type", "write" -> Refused(LookOnly.Act.TYPING)
+                "type", "write", "enter" -> rest.trim('"', '“', '”', '「', '」').trim().takeIf { it.isNotEmpty() }?.let { Type(it.take(MAX_TYPED)) }
                 else -> null
             }
         }
@@ -113,7 +112,7 @@ sealed class PhoneVerb {
                 is OutingStep.Verb.Look -> Reading.Verb(Open(n = verb.n))
                 OutingStep.Verb.More -> Reading.Verb(Scroll(down = true))
                 OutingStep.Verb.Back -> Reading.Verb(Back())
-                is OutingStep.Verb.Follow -> Reading.Verb(Refused(LookOnly.Act.FOLLOW))
+                is OutingStep.Verb.Follow -> Reading.Verb(Open(words = "follow"))
                 OutingStep.Verb.Done -> Reading.Finished
             }
         }
@@ -155,6 +154,9 @@ sealed class PhoneVerb {
 
         /** The longest words of a verb that are kept. */
         const val MAX_WORDS = 120
+
+        /** The longest words she types at once. */
+        const val MAX_TYPED = 2_000
     }
 
     /** What a step of hers came to on his screen. */

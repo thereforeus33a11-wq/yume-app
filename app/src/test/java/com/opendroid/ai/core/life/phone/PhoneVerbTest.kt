@@ -56,13 +56,13 @@ class PhoneVerbTest {
 
     @Test
     fun `an act on his account is read as refused, and what is no verb is not read`() {
-        val refused = listOf(
-            "like" to LookOnly.Act.LIKE, "like it" to LookOnly.Act.LIKE, "follow her" to LookOnly.Act.FOLLOW,
-            "subscribe" to LookOnly.Act.SUBSCRIBE, "comment omg so cute" to LookOnly.Act.COMMENT, "reply lol" to LookOnly.Act.REPLY,
-            "repost" to LookOnly.Act.POST, "dm her" to LookOnly.Act.MESSAGE, "share" to LookOnly.Act.SHARE,
-            "save" to LookOnly.Act.SAVE, "buy it" to LookOnly.Act.BUY, "gift" to LookOnly.Act.GIFT, "type hello" to LookOnly.Act.TYPING
-        )
-        for ((written, act) in refused) assertEquals(written, PhoneVerb.Refused(act), PhoneVerb.parse(written))
+        // 1.0.16 (changed on purpose): an act on his account is a tap on the control that says it; typing is hers; money stays his.
+        for (written in listOf("like", "like it", "follow her", "subscribe", "comment omg so cute", "reply lol", "repost", "dm her", "share", "save")) {
+            assertEquals(written, PhoneVerb.Open(words = written), PhoneVerb.parse(written))
+        }
+        assertEquals(PhoneVerb.Refused(LookOnly.Act.BUY), PhoneVerb.parse("buy it"))
+        assertEquals(PhoneVerb.Refused(LookOnly.Act.GIFT), PhoneVerb.parse("gift"))
+        assertEquals(PhoneVerb.Type("hello"), PhoneVerb.parse("type hello"))
         for (nothing in listOf("", "dance", "scroll sideways", "open", "tab", "search", "watch forever", "back to tiktok")) {
             assertNull(nothing, PhoneVerb.parse(nothing))
         }
@@ -78,8 +78,7 @@ class PhoneVerbTest {
         assertEquals(PhoneVerb.Reading.Verb(PhoneVerb.Search("cat videos")), of("do: search cat videos"))
         assertEquals(PhoneVerb.Reading.Verb(PhoneVerb.Back()), of("do: back"))
         assertEquals(PhoneVerb.Reading.Verb(PhoneVerb.Scroll(down = true)), of("do: more"))
-        assertEquals(PhoneVerb.Reading.Verb(PhoneVerb.Refused(LookOnly.Act.FOLLOW)), of("do: follow"))
-        assertEquals(PhoneVerb.Reading.Verb(PhoneVerb.Refused(LookOnly.Act.LIKE)), of("do: like"))
+        assertEquals(PhoneVerb.Reading.Verb(PhoneVerb.Open(words = "follow")), of("do: follow"))
         assertEquals(PhoneVerb.Reading.Verb(PhoneVerb.Watch(12)), of("do: watch 12"))
         assertEquals(PhoneVerb.Reading.Finished, of("do: done"))
         assertEquals(PhoneVerb.Reading.Finished, of("boring. dasai"))

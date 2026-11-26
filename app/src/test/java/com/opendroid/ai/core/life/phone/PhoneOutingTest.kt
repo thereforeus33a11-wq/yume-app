@@ -360,18 +360,20 @@ class PhoneOutingTest {
         val host = host()
         time.phoneNow = time.phoneNow.copy(unlocked = false)
         assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.SCREEN_LOCKED), go(host, "scroll tiktok"))
+        // 1.0.16 (changed on purpose): his hand on the phone, his sound, his talk no longer keep her off it: a tug of war.
         time.phoneNow = time.phoneNow.copy(unlocked = true, lastTouchedAt = now.get() - 20_000)
-        assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.IN_HIS_HAND), go(host, "scroll tiktok"))
+        assertEquals(OutingHost.Began.Started, go(host, "scroll tiktok"))
         time.phoneNow = time.phoneNow.copy(lastTouchedAt = 0L, inCall = true)
         assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.ON_A_CALL), go(host, "scroll tiktok"))
         time.phoneNow = time.phoneNow.copy(inCall = false, hisSound = true)
-        assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.HIS_SOUND), go(host, "scroll tiktok"))
+        assertEquals(OutingHost.Began.Started, go(host, "scroll tiktok"))
         time.phoneNow = time.phoneNow.copy(hisSound = false)
         // He just talked to her: he is there, and the phone is his.
         life.heTalks(now.get() - 10_000)
         life.heTalked(now.get() - 9_000)
-        assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.IN_HIS_HAND), go(host, "scroll tiktok"))
+        assertEquals(OutingHost.Began.Started, go(host, "scroll tiktok"))
         now.addAndGet(LendRules.HAND_MILLIS)
+        time.opened.clear()
         assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.NO_APP), go(host, "scroll pinterest"))
         assertTrue(time.opened.isEmpty())
         assertEquals(HerLog.NotStarted.NO_APP, mind.missed.last().second)
@@ -407,15 +409,17 @@ class PhoneOutingTest {
         assertTrue(mind.apps.all { it == "TikTok" })
         val first = mind.texts.first()
         assertTrue(first.contains("you are in tiktok: his tiktok app, on his screen"))
-        assertTrue(first.contains("you have no account of your own anywhere, so here you only look"))
+        // 1.0.16: what is hers there, and what stays his, as it is (changed on purpose: "you only look").
+        assertTrue(first.contains("tap anything on it (a like, a follow, a reply, a post, a message, a setting)"))
+        assertTrue(first.contains("his finger on the screen does not end this"))
         assertTrue(first.contains(PhonePrompt.ON_SCREEN_HEADING))
         // Other people's words are on her screen, fenced; his account's buttons are not listed.
         assertTrue(first.contains("SCREEN_SENTINEL kabukicho at 3am"))
-        assertTrue(first.contains("[1] nene_gal profile"))
-        assertTrue(first.contains("[2] Read or add comments. 234 comments"))
-        assertFalse(first.contains("Like video"))
-        assertTrue(first.contains("inbox (his, not opened)"))
-        assertTrue(first.contains("profile (his, not opened)"))
+        // 1.0.16: his account's buttons are listed too now, so the numbers move.
+        assertTrue(first.contains("] nene_gal profile"))
+        assertTrue(first.contains("] Read or add comments. 234 comments"))
+        assertTrue(first.contains("Like video"))
+        assertFalse(first.contains("(his, not opened)"))
 
         // A scroll, a tap: curved and timed by her hands; the scroll's main swipe moves the finger up.
         assertTrue(time.touches.size >= 2)
@@ -485,13 +489,11 @@ class PhoneOutingTest {
         mind.gate = null
         assertEquals(OutingHost.Began.Started, go(host, "scroll tiktok"))
         val e = entry()
-        assertEquals(HerLog.EndedBy.TAKEOVER, e.endedBy)
-        assertEquals(1, e.counts[PhoneOuting.SCROLLS])
+        // 1.0.16 (changed on purpose): his touch is a tug of war, not an ending. She is told, and goes on as she likes.
+        assertEquals(HerLog.EndedBy.DONE, e.endedBy)
+        assertEquals(2, e.counts[PhoneOuting.SCROLLS])
+        assertTrue(mind.texts[2], mind.texts[2].contains("his finger was on the screen too since your last step (once)"))
         assertEquals(listOf<PhoneTime.Before>(PhoneTime.Before.Home), time.gaveBack)
-        val record = recorded.single()
-        assertEquals(Outcome.STOPPED, record.outcome)
-        assertTrue(record.why!!, record.why!!.contains("it ended: he took his phone back"))
-        assertEquals(HerLog.EndedBy.TAKEOVER, mind.backs.single().endedBy)
         assertTrue(time.watchClosed)
     }
 
@@ -522,20 +524,14 @@ class PhoneOutingTest {
     // ── Look only ───────────────────────────────────────────────────────────────────────
 
     @Test
-    fun `look only - a like, a follow, a share are refused and never tapped`() {
-        reply("do: like", "do: follow", "do: open Share video", "do: share", "do: done")
+    fun `1_0_16 - a like, a follow, a share are taps of hers - buying stays his and is never tapped`() {
+        reply("do: like", "do: follow", "do: buy it", "do: done")
         go(host(), "scroll tiktok")
-        // Not one touch: what she asked for was his account's, and her words named nothing she may tap.
-        assertTrue(time.touches.isEmpty())
         val e = entry()
-        assertEquals(1, e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "LIKE"])
-        assertEquals(1, e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "FOLLOW"])
-        assertEquals(1, e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "SHARE"])
-        // She is told why, in her next step.
-        assertTrue(mind.texts[1].contains("not tapped: that would be a like or a dislike, on his account"))
-        assertTrue(mind.texts[3].contains("nothing on the screen reads \"Share video\""))
-        val refused = recorded.single().steps.filter { it.kind == "Look only" }.map { it.line }
-        assertTrue(refused.contains("not tapped: 1 a like or a dislike"))
+        assertNull(e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "LIKE"])
+        assertNull(e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "FOLLOW"])
+        assertEquals(1, e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "BUY"])
+        assertTrue(mind.texts[3].contains("not tapped: that would be buying something"))
     }
 
     @Test
@@ -554,9 +550,9 @@ class PhoneOutingTest {
             space.look()
             space.run(PhoneVerb.Open(words = "like video"), HumanMotion.Energy.EASY)
         }
-        assertEquals(LookOnly.Act.LIKE, did.refused)
-        assertTrue(time.touches.isEmpty())
-        assertTrue(space.items.isEmpty())
+        // 1.0.16 (changed on purpose): a like she names is hers to tap.
+        assertNull(did.refused)
+        assertEquals(1, time.touches.size)
     }
 
     /** An X timeline: one post row, clickable as a whole, with its avatar and its action row inside it. */
@@ -591,8 +587,8 @@ class PhoneOutingTest {
             for (control in xActions + xAvatar) assertFalse("$p on ${control.desc}", control.bounds.contains(p.x.toDouble(), p.y.toDouble()))
             assertTrue(xRow.bounds.contains(p.x.toDouble(), p.y.toDouble()))
         }
-        // The like row is not even listed to her: his account's.
-        assertTrue(xSpace().let { s -> runBlocking { s.look() }; s.items.none { it.viewId.endsWith("inline_like") } })
+        // 1.0.16: the like row is listed to her now, hers to tap on purpose (changed on purpose).
+        assertTrue(xSpace().let { s -> runBlocking { s.look() }; s.items.any { it.viewId.endsWith("inline_like") } })
     }
 
     @Test
@@ -613,8 +609,8 @@ class PhoneOutingTest {
         time.screen = Screen(xPackage, 1080, 2520, listOf(xRow, ScreenNode(desc = "Like", viewId = "$xPackage:id/inline_like", bounds = Box(0, 590, 1080, 935), clickable = true)))
         val covered = xSpace()
         runBlocking { covered.look() }
-        assertEquals(listOf(xRow), covered.items)
-        val blocked = runBlocking { covered.run(PhoneVerb.Open(n = 1), HumanMotion.Energy.EASY) }
+        assertTrue(xRow in covered.items)
+        val blocked = runBlocking { covered.run(PhoneVerb.Open(n = covered.items.indexOf(xRow) + 1), HumanMotion.Energy.EASY) }
         assertEquals(LookOnly.Act.LIKE, blocked.refused)
         // And a post whose every spot is under its own buttons is not pressed either.
         val buttons = (0 until 4).map { i -> ScreenNode(desc = "nene ${i + 1}", bounds = Box(i * 270, 600, (i + 1) * 270, 925), clickable = true) }
@@ -731,7 +727,8 @@ class PhoneOutingTest {
         reply("do: scroll down")
         go(host(), "scroll tiktok")
         assertEquals(listOf(tiktokPackage), time.opened)
-        assertEquals(HerLog.EndedBy.TAKEOVER, entry().endedBy)
+        // 1.0.16: his touch ends nothing now; TikTok never came to the front, and that is what ends it.
+        assertEquals(HerLog.EndedBy.ERROR, entry().endedBy)
         assertTrue(mind.texts.isEmpty())
         // Launched, so given back, as hers: what is in front may still be her app coming up.
         assertEquals(listOf<PhoneTime.Before>(PhoneTime.Before.Home), time.gaveBack)
@@ -739,7 +736,6 @@ class PhoneOutingTest {
         val record = recorded.single()
         assertEquals(com.opendroid.ai.core.record.StepEnd.DONE, record.steps.first { it.line == "opened TikTok on his screen" }.end)
         assertTrue(record.steps.any { it.line == "gave the screen back: home" })
-        assertTrue(record.why!!, record.why!!.contains("it ended: he took his phone back"))
     }
 
     @Test
@@ -757,7 +753,8 @@ class PhoneOutingTest {
         mind.duringStep = { n -> if (n == 2) time.emit(LendWatch.Signal.Touch(now.get() + 30_000)) }
         mind.texts.clear()
         go(host(), "scroll tiktok")
-        assertEquals(HerLog.EndedBy.TAKEOVER, entry().endedBy)
+        // 1.0.16: his touch is no ending now: she went on and finished herself.
+        assertEquals(HerLog.EndedBy.DONE, entry().endedBy)
         assertEquals(listOf(true, false), time.gaveBackHers)
     }
 
@@ -796,9 +793,9 @@ class PhoneOutingTest {
         time.screen = Screen(tiktokPackage, 1080, 2520, listOf(ScreenNode(hint = "Message...", bounds = Box(0, 2300, 1080, 2400), editable = true)))
         reply("do: scroll down")
         go(host(withEyes = true), "scroll tiktok")
-        assertEquals(HerLog.EndedBy.NEEDS_HIM, entry().endedBy)
-        assertTrue(mind.texts.isEmpty())
-        assertTrue(eyes.described.isEmpty())
+        // 1.0.16 (changed on purpose): his messages are no screen of his to answer any more; she is in them like anywhere.
+        assertTrue(recorded.single().steps.any { it.line == "scrolled once" })
+        assertFalse(mind.texts.isEmpty())
         assertEquals(listOf<PhoneTime.Before>(PhoneTime.Before.Home), time.gaveBack)
     }
 }

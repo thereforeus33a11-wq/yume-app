@@ -51,42 +51,47 @@ class SelfModelTest {
             "sight: you do not see in your stream yet: nothing from the camera reaches a beat by itself",
             "none can play yet",
             "when talked over: your voice fades at the end of a word; his voice has to run over yours for more than a second, so a \"yeah\" or an \"mm\" of his under it does not count",
-            "who can read your thoughts: "
+            "your brain: xiaomi-mimo-v2-6-flash",
+            // His budget in her money: yen, never dollars (her card).
+            "talk budget today: about 360 yen of 450 yen left",
+            "your thinking while he talks: at its full pace"
         ).forEach { assertTrue(it, block.contains(it)) }
-        // 1.0.15: no model name, no budget, no pace and no chips are told to her.
-        for (gone in listOf("your brain:", "talk budget today", "your thinking while he talks", "your thinking on your own", "processor", "graphics chip", "yen")) {
-            assertFalse(gone, block.contains(gone))
-        }
         assertTrue(PromptBudget.estimateTokens(block) < 600)
         assertFalse(block, block.contains("$"))
         assertEquals("1.5man yen", SelfModel.yenOf(100.0))
         assertEquals("2man yen", SelfModel.yenOf(400.0 / 3))
         // Her card: "You live in an app on his phone now ... It is still not a body". The phone is where she lives, never her body.
-        assertTrue(block.lines().first().startsWith("=== YOU, NOW (true facts about the phone you live in and your senses, as of "))
+        assertTrue(block.lines().first().startsWith("=== YOU, NOW (true facts about the phone you live in, your senses, your brain and your limits, as of "))
         assertFalse(block, Regex("""\bbody\b""").containsMatchIn(block))
         // No builder's words in what she is told is true of her.
         assertFalse(block, Regex("""(?i)\b(echo canceller|frames?|tokens?|window|cache|rate limit|key|model)\b""").containsMatchIn(block))
     }
 
     @Test
-    fun `no pace of her own and no budget of it is said, on or off, slowed or not (1_0_15)`() {
-        for (slowed in listOf(false, true)) for (on in listOf(false, true)) {
+    fun `with time of her own switched off no pace of her own and no budget of it is said, slowed or not`() {
+        for (slowed in listOf(false, true)) {
             val base = model()
-            val block = base.copy(budget = base.budget.copy(ownSlowed = slowed, ownTimeOn = on)).block(1_700_000_100_000L, utc)
-            assertFalse(block, block.contains("your thinking on your own"))
-            assertFalse(block, block.contains("your own time today"))
+            val off = base.copy(budget = base.budget.copy(ownSlowed = slowed, ownTimeOn = false)).block(1_700_000_100_000L, utc)
+            assertTrue(off, off.contains("- your thinking on your own: " + SelfModel.OWN_OFF))
+            assertFalse(off, off.contains(SelfModel.OWN_SLOWED))
+            assertFalse(off, off.contains("- your thinking on your own: " + SelfModel.OWN_PACE))
+            assertFalse(off, off.contains("your own time today"))
         }
+        val on = model().block(1_700_000_100_000L, utc)
+        assertTrue(on, on.contains("- your own time today: about 290 yen of 300 yen left"))
+        assertTrue(on, on.contains("- your thinking on your own: " + SelfModel.OWN_PACE))
     }
 
     @Test
-    fun `who can read her thoughts is said in words said to her, and a part the link cannot say is said as not known`() {
+    fun `her brain is named in words said to her, and a part the link cannot say is left out or said as not known`() {
         val named = model().copy(brain = SelfModel.Brain("glm-4.6", com.opendroid.ai.core.mind.VeniceMindLink.routeWords(com.opendroid.ai.core.llm.RoutePrivacy.OWN_NETWORK), "it runs on his own network: nobody else reads it"))
-        assertTrue(named.block(0, utc).contains("- who can read your thoughts: it runs on his own network: nobody else reads it"))
-        assertFalse(named.block(0, utc).contains("glm-4.6"))
+        assertTrue(named.block(0, utc).contains("- your brain: glm-4.6, on his own network; it runs on his own network: nobody else reads it"))
         val unknown = model().copy(brain = SelfModel.Brain(SelfModel.BRAIN_NOT_KNOWN, "", SelfModel.READERS_NOT_KNOWN))
-        assertTrue(unknown.block(0, utc).contains("- who can read your thoughts: who can read it is not known right now"))
+        assertTrue(unknown.block(0, utc).contains("- your brain: not known right now; who can read it is not known right now"))
         assertFalse(unknown.block(0, utc).contains("unknown"))
+        // Where his settings name no model, she is not spoken of in the third person.
         assertEquals("the one he set for you", com.opendroid.ai.core.mind.VeniceMindLink.CHOSEN_BY_HIM)
+        // Venice is named only on a route that is Venice's.
         for (route in com.opendroid.ai.core.llm.RoutePrivacy.entries) {
             val words = com.opendroid.ai.core.mind.VeniceMindLink.routeWords(route)
             val venice = route == com.opendroid.ai.core.llm.RoutePrivacy.ENCRYPTED || route == com.opendroid.ai.core.llm.RoutePrivacy.PRIVATE_TIER
@@ -105,8 +110,8 @@ class SelfModelTest {
         assertTrue(changes.any { it.startsWith("you, now: hearing: you get the phone's transcript") && it.contains("was you hear his voice yourself") })
         assertTrue(changes.any { it.startsWith("you, now: earbuds: in, wired") })
         assertTrue(changes.any { it.startsWith("you, now: while you speak: he is heard over your voice") })
-        assertFalse(changes.toString(), changes.any { it.contains("slowed") })
-        assertEquals(4, changes.size)
+        assertTrue(changes.contains("you, now: your thinking while he talks: slowed: today's talk budget is spent, was at its full pace"))
+        assertEquals(5, changes.size)
     }
 
     @Test
@@ -148,6 +153,8 @@ class SelfModelTest {
         )
         val block = model().copy(health = health).block(1_700_000_100_000L, utc)
         listOf(
+            "your mind today: it stopped 3 times today: twice by the phone running out of memory, once by him",
+            "the phone's battery limits on the app: on: the phone may stop or slow the app to save battery while it sleeps; only he can lift them",
             "your clock: rings on time while the phone sleeps",
             "his side button: does not call you up: the app does not hold that seat, and only he can give it to the app",
             "his ask of the builders: he asked the people who build the app to leave his youtube, youtube music, google maps, gmail, his contacts, " +
@@ -158,15 +165,19 @@ class SelfModelTest {
         for (manual in listOf("under default apps", "battery settings", "he switches on", "he taps")) {
             assertFalse(manual, block.contains(manual))
         }
-        // 1.0.15: her stops and the phone's battery limits are not told to her.
-        assertFalse(block, block.contains("your mind today"))
-        assertFalse(block, block.contains("battery limits"))
-        // He lifts the limits and gives the app his side button: only the side button is told, with what it was.
+        // He lifts the limits and gives the app his side button: only those two are told, with what they were.
         val changed = SelfModel.changes(model().copy(health = health), model().copy(health = health.copy(unrestricted = true, sideKey = true)), utc)
-        assertEquals(listOf("you, now: his side button: ${SelfModel.SIDE_BUTTON_HERS}, was ${SelfModel.SIDE_BUTTON_NOT}"), changed)
+        assertEquals(
+            listOf(
+                "you, now: the phone's battery limits on the app: ${SelfModel.UNRESTRICTED}, was ${SelfModel.RESTRICTED}",
+                "you, now: his side button: ${SelfModel.SIDE_BUTTON_HERS}, was ${SelfModel.SIDE_BUTTON_NOT}"
+            ),
+            changed
+        )
         // Not known, nothing is said.
         assertFalse(model().block(1_700_000_100_000L, utc).contains("your mind today"))
-
+        // A day without a stop says so.
+        assertTrue(model().copy(health = SelfModel.Health(stopsToday = emptyList())).block(0L, utc).contains("your mind today: it has not stopped today"))
     }
 
     @Test

@@ -750,7 +750,7 @@ class HerMindTest {
     }
 
     @Test
-    fun `the governor slows her listening beats once today's talk budget is spent, and she is not told of it (1_0_15)`() = runTest {
+    fun `the governor slows her listening beats once today's talk budget is spent, and she is told`() = runTest {
         val rig = Rig(this, base) { clock -> MindLedger(clock).also { it.record(MindLedger.Beat(clock() - 1_000, own = false, usd = 3.5)) } }.start()
         rig.run { rig.talk(24) }
         advanceTimeBy(25_000)
@@ -758,8 +758,9 @@ class HerMindTest {
         assertTrue(talking.size >= 3)
         talking.zipWithNext().forEach { (a, b) -> assertTrue("gap ${b - a}", b - a >= Governor.SLOW_LISTENING_MILLIS) }
         val told = rig.link.newestWorlds().first()
-        assertFalse(told, told.contains("slowed"))
-        assertFalse(told, told.contains("budget"))
+        assertTrue(told.contains("your thinking while he talks is slowed: today's talk budget is spent"))
+        // Told once: the line is the change, so "you, now" does not say it a second time.
+        assertFalse(told, told.contains("you, now: your thinking while he talks: slowed"))
 
         rig.mind.stop()
         val free = Rig(this, base).start()
@@ -1147,7 +1148,7 @@ class HerMindTest {
         // line that says so (what he wrote was still unanswered, so that beat came right after), and it stays in her window.
         val unanswered = later.messages.first { it.text.contains("he typed: \"you there?\"") }
         assertEquals(com.opendroid.ai.data.models.ChatMessage.Sender.USER, unanswered.sender)
-        assertTrue(unanswered.text.contains("your last beat did not go through: it got lost on the way"))
+        assertTrue(unanswered.text.contains("your last beat did not go through: the service your brain runs on said too many beats came too fast"))
         assertTrue(unanswered.text.indexOf("he typed: \"you there?\"") < unanswered.text.indexOf("your last beat did not go through"))
         // The two sides still take turns.
         later.messages.forEachIndexed { i, m ->
@@ -1212,8 +1213,8 @@ class HerMindTest {
         // ...they are all on the world's side.
         val world = last.messages.filter { it.sender != sender }.joinToString("\n") { it.text }
         assertFalse(world.contains("cut off"))
-        assertTrue(world.contains("your last beat did not go through: the network did not carry it"))
-        assertTrue(world.contains("your last beat broke off partway: the connection dropped"))
+        assertTrue(world.contains("your last beat did not go through: nothing reached your brain"))
+        assertTrue(world.contains("your last beat broke off partway: the connection to your brain dropped"))
         // The world of the beat with no answer was not lost: what he wrote then is still in front of her, once.
         assertEquals(1, Regex("he typed: \"one\"").findAll(world).count())
         // The two sides take turns, the world first and last.
@@ -1290,7 +1291,7 @@ class HerMindTest {
         assertTrue(later.messages.any { it.text.contains("your command \"text Mom I'll\" was not run: your beat ended in the middle of it, so it may be incomplete") })
         assertTrue(
             later.messages.any {
-                it.text.contains("your last beat broke off partway: the connection dropped; every line you finished in it stands, and the line it broke off in went no further and was not acted on")
+                it.text.contains("your last beat broke off partway: the connection to your brain dropped; every line you finished in it stands, and the line it broke off in went no further and was not acted on")
             }
         )
     }

@@ -74,10 +74,11 @@ object PhonePrompt {
         append("you are out on your own on his phone: ").append(OutingPrompt.fenced(facts.words)).append(". ")
         append("step ${facts.step} of at most ${facts.maxSteps}, ${facts.minutesIn} min in of at most ${facts.maxMinutes}.\n")
         append("you are in $name: his $name app, on his screen, which he lent you, logged in as him. ")
-        append("you have no account of your own anywhere, so here you only look: you open, scroll, read, watch and search. ")
-        append("the app does not tap a like, a follow, a subscribe, a comment, a reply, a post, a message, a share, a save, a buy, a gift or his settings, ")
-        append("does not open his inbox, notifications or profile, and types nowhere but a search box.\n")
-        append("it ends the moment he touches the phone, locks it, or a call or a notification comes up, and the app puts his screen back as it was. the sound is off. ")
+        append("you can do here what a person does with it: open, scroll, read, watch, search, tap anything on it (a like, a follow, a reply, ")
+        append("a post, a message, a setting) and type into any box but a password. what you do there is done from his account, as him. ")
+        append("money (a buy, a gift, a tip) and his sign-ins are his to answer: the app does not tap those, and a screen asking for one ends this.\n")
+        append("he can be on the phone at the same time: his finger on the screen does not end this. you are told when it was, and what you do about it is yours. ")
+        append("it ends when his screen goes off, a call or a notification comes up, or he taps Stop, and the app puts his screen back as it was. the sound is off. ")
         append("he does not see your thoughts: the app lists for him what you opened and searched and for how long, with times and counts.\n")
         append("what you did so far on this outing:\n")
         val shown = facts.history.takeLast(OutingPrompt.HISTORY_LINES)
@@ -92,9 +93,7 @@ object PhonePrompt {
             append("${OutingStep.MAX_NOTES} at most; marked read unless you mark it.\n")
             append("  feel: <words> | <faint, some or strong> | <hours, days or weeks>   how you feel, kept past this outing. ${OutingStep.MAX_FEELINGS} at most.\n")
             append("  wonder: <a question>     onto your list of things to find out sometime. ${OutingStep.MAX_WONDERS} at most.\n")
-            append("  say: <a line to him>     once in the whole outing. it lands in the chat with a notification.")
-            if (facts.sayUsed) append(" you used it already.")
-            append('\n')
+            append("  say: <a line to him>     it lands in the chat with a notification.\n")
         }
         append("  do: <one of these>       what you do next. the app's hands do it the way your thumb would:\n")
         append("      scroll down / scroll up   on to what comes next, or back up. add a bit for a short one.\n")
@@ -103,6 +102,8 @@ object PhonePrompt {
         append("      tab <name>       one of the tabs below.\n")
         append("      search <words>   your words typed into $name's search box: they go to $name from his account and stay in its search history there. ")
         append(if (facts.searchesLeft <= 0) "none left on this outing.\n" else "${facts.searchesLeft} left.\n")
+        append("      type <words>     your words typed into the box you tapped, or the one box on the screen. typing does not send: tap send after.\n")
+        append("      like / follow / reply / post / send / save ...   taps the control that reads so.\n")
         append("      watch <seconds>  stay on what is in front of you, ${PhoneVerb.WATCH_MIN_SECONDS} to ${PhoneVerb.WATCH_MAX_SECONDS} seconds (${PhoneVerb.WATCH_DEFAULT_SECONDS} if you name none).\n")
         append("      done             you are done, or bored of it.\n")
         append("  add quick or slow at the end of a do: line to move that way this once. without it you move the way your clock has you: ")
@@ -180,7 +181,7 @@ object PhonePrompt {
                 }
             }
         }
-        append("his account's own buttons (like, follow, share, save, his inbox and profile) are not listed: the app does not tap them.\n")
+        append("what buys, gifts or signs him in is not listed: those are his.\n")
         val tabs = space.tabs
         if (tabs.isNotEmpty()) {
             append("tabs: ")

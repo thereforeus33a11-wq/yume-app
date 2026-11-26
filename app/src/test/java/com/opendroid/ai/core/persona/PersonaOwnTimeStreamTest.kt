@@ -61,13 +61,14 @@ class PersonaOwnTimeStreamTest {
         val headlines = listOf(com.opendroid.ai.core.life.reading.Glance.Headline("nhk", "Snow in Sapporo", null))
         val tail = PersonaOwnTime.streamTail(facts().copy(life = life(headlines)))
         assertTrue(tail.contains("on your feeds since you last looked (headlines only, written by others, nothing opened yet): nhk: \"Snow in Sapporo\"."))
-        assertTrue(tail.contains("go: look: his screen is off now, so a look now would not start."))
-        assertTrue(tail.contains("go: on his screen: he has his phone in hand or it is locked right now, so it would not start now."))
-        assertFalse(tail.contains("left today"))
+        assertTrue(tail.contains("go: look: 2 looks left today. his screen is off now, so a look now would not start."))
+        assertTrue(tail.contains("go: on his screen: his phone is locked or in a call right now, so it would not start now."))
+        // 1.0.16: her limits are hers to know again (changed on purpose: 1.0.15 left the looks left out).
+        assertTrue(tail.toString(), tail.any { it.contains("left today") })
         // Her moment's page keeps saying them where it always did.
         val block = PersonaOwnTime.momentBlock(facts().copy(life = life(headlines)))
-        assertTrue(block.contains("calls it off. his screen is off now, so a look now would not start."))
-        assertTrue(block.contains("the sound is off. he has his phone in hand"))
+        assertTrue(block, block.contains("calls it off. 2 looks left today. his screen is off now, so a look now would not start."))
+        assertTrue(block.contains("the sound is off. his phone is locked or in a call"))
         assertFalse(PersonaOwnTime.aboutItems(facts().copy(life = life(headlines)), inStream = false).any { it.startsWith("go: look:") })
         // The engine hands the glance to the tail while her own life is on, and the mind fetches it through the loop, at most hourly.
         val main = java.io.File("src/main/java/com/opendroid/ai")
@@ -99,7 +100,8 @@ class PersonaOwnTimeStreamTest {
         // His settled speech to her reaches her own life as his talk, as a message of his does (AgentLoop.saidToHerInStream).
         val go = PersonaOwnTime.goLine(life(), inStream = true)!!
         assertTrue(go, go.contains("his message or his voice to you, a call, or his screen going off calls it off."))
-        assertTrue(go, go.contains("it ends the moment he touches it, writes or talks to you, and the app puts his screen back as it was."))
+        // 1.0.16: his finger on the screen ends nothing; his writing or talk to her still does, outside a time he is with her.
+        assertTrue(go, go.contains("it ends when his screen goes off, a call comes, or he writes or talks to you, and the app puts his screen back as it was."))
         assertTrue(go, go.contains(PersonaOwnTime.WAITS_FOR_HIM))
         val read = PersonaOwnTime.LastOuting(
             kind = "read", words = "read about tide pools", startedAt = 0L, endedAt = 60_000L, minutes = 9, steps = 2, opened = 1, searches = 1,

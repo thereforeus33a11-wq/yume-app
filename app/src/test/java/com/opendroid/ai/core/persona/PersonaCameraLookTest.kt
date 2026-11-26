@@ -49,7 +49,7 @@ class PersonaCameraLookTest {
         // Back only, folded: the look is refused, and she is told so before she asks.
         assertTrue(backOnly.contains("folded, no camera faces away from him, so it does not start."))
         assertTrue(backOnly.contains("his message or his voice to you, a call, or his screen going off calls it off."))
-        assertFalse(backOnly.contains("left today"))
+        assertTrue(backOnly.contains("6 looks left today."))
         // The outing's own sentences are said of the outings to read, not of the look.
         assertTrue(backOnly, backOnly.contains("  an outing to read or for the news starts right after this moment and runs by itself, step by step. it ends when you are done"))
         assertFalse(backOnly.contains("  it starts right after this moment"))
@@ -61,8 +61,7 @@ class PersonaCameraLookTest {
         // A phone with no hinge is told nothing about folding.
         assertFalse(PersonaOwnTime.goLine(life(reads + OutingKind.Kind.LOOK, offer(foldable = false)))!!.contains("folded"))
         assertFalse(both.contains("the app tells him each time"))
-        assertTrue(both.contains("calls it off. his screen is off now, so a look now would not start."))
-        assertFalse(both.contains("left today"))
+        assertTrue(both.contains("1 look left today. his screen is off now, so a look now would not start."))
 
         // Not runnable: no look line, whatever the offer says, and the reading outing reads as before.
         val readOnly = PersonaOwnTime.goLine(life(reads, offer()))!!

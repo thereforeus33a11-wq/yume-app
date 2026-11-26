@@ -507,18 +507,23 @@ class PersonaOwnTimeTest {
 
     @Test
     fun `she is told both of his numbers, which moment of the day this is, and what the default is`() {
-        // 1.0.15, at his word: his numbers and the count of the day's moments are not told to her; the rule still holds.
         val block = PersonaOwnTime.momentBlock(facts(number = 3))
+        assertTrue(block.contains("what this time takes, once: each moment is one model call."))
+        assertTrue(block.contains("his settings let you have at most 24 moments in any 24 hours, no two closer than 15 min."))
+        assertTrue(block.contains("this is number 3 of 24; 21 are left."))
+        // Said once, low in the block, after what the time is for and the marks; and not as what it costs him.
         for (rein in PersonaRein.entries) {
             for (actions in listOf(true, false)) {
                 val told = PersonaOwnTime.momentBlock(facts(rein = rein, actions = actions))
                 assertFalse("$rein $actions", told.contains("costs him"))
-                assertFalse("$rein $actions", told.contains("one model call"))
-                assertFalse("$rein $actions", told.contains("his settings let you have at most"))
-                assertFalse("$rein $actions", told.contains("what this time takes"))
+                assertEquals("$rein $actions", 1, Regex("""one model call""").findAll(told).count())
+                assertEquals("$rein $actions", 1, Regex("""his settings let you have at most""").findAll(told).count())
+                assertTrue(told.indexOf("what this time takes, once:") > told.indexOf("you can also let the moment pass"))
+                assertTrue(told.indexOf("what this time takes, once:") < told.indexOf("about this moment:"))
             }
         }
-        assertFalse(PersonaOwnTime.momentBlock(facts(number = 23)).contains("is left."))
+        assertTrue(PersonaOwnTime.momentBlock(facts(number = 23)).contains("this is number 23 of 24; 1 is left."))
+        assertTrue(PersonaOwnTime.momentBlock(facts(number = 24)).contains("this is number 24 of 24; 0 are left."))
         // The numbers are the ones the rule works with.
         assertEquals("15 min", PersonaOwnTime.span(bounds.minGapMillis))
         assertTrue(block.contains("reaches further than 7 days"))
@@ -539,7 +544,7 @@ class PersonaOwnTimeTest {
         assertFalse(block.contains("about as long as"))
         // How a moment is let pass, and what that comes to, as the parser and the engine have it.
         assertTrue(block.contains("you can also let the moment pass: write a single full stop, or nothing at all. nothing is kept of it then."))
-        assertTrue(block.contains("nothing is kept of it then. the next one comes after the usual gap."))
+        assertTrue(block.contains("it still counts as one of the day's moments, and the next one comes after the usual gap."))
         assertTrue(PersonaOwnTime.parse(".").passed)
         assertTrue(PersonaOwnTime.parse("").passed)
         // What the notebook does not take, and a time the app cannot read, stay with her, and she is told.
@@ -688,7 +693,7 @@ class PersonaOwnTimeTest {
     }
 
     @Test
-    fun `what a command takes in calls is not counted out to her (1_0_15)`() {
+    fun `she is told that a command which is carried out takes more than the moment's one call`() {
         val cost = "a command that is carried out takes further model calls on top of the moment's own: one to plan it, " +
             "and there can be more while the plan runs. " +
             "the day's count counts moments, not those calls."
@@ -698,10 +703,13 @@ class PersonaOwnTimeTest {
             for (actions in listOf(true, false)) {
                 val handedOn = PersonaActionRows.notStartedInOwnTime(actions, canStartHere = true) == null
                 val block = PersonaOwnTime.momentBlock(facts(rein = rein, actions = actions))
-                assertEquals("$rein $actions $handedOn", 0, Regex(Regex.escape(cost)).findAll(block).count())
+                assertEquals("$rein $actions", if (handedOn) 1 else 0, Regex(Regex.escape(cost)).findAll(block).count())
                 assertFalse("$rein $actions", PersonaOwnTime.commandLine(actions, rein).contains(cost))
             }
         }
+        // It follows the day's count it speaks of.
+        val block = PersonaOwnTime.momentBlock(facts(rein = PersonaRein.EVERYTHING))
+        assertTrue(block.indexOf(cost) > block.indexOf("this is number 3 of 24; 21 are left."))
         // Each of the calls it names is one the loop really makes for a command of hers.
         val loop = java.io.File("src/main/java/com/opendroid/ai/core/agent/AgentLoop.kt").readText()
         val runner = loop.substringAfter("private suspend fun runPersonaAction(").substringBefore("private suspend fun savePersonaCommandRow(")
@@ -712,7 +720,7 @@ class PersonaOwnTimeTest {
         assertFalse(summary.contains("persona.resultLine("))
         // And her prompt for a reply says the same in short.
         val own = PersonaOwnTime.appFacts(true, bounds, Wake.Unset, now, hostCanRead = false).last()
-        assertFalse(own.contains("model call"))
+        assertTrue(own.contains("Each moment is one model call on his key, and a command you start from one costs further calls;"))
     }
 
     @Test
@@ -1008,8 +1016,7 @@ class PersonaOwnTimeTest {
         val own = facts(wake = Wake.At(now + 40 * minute)).last()
         assertTrue(own.startsWith("You have time of your own: moments in which the app wakes you although nobody wrote."))
         assertTrue(own.contains("In each one you name when the next is, the app wakes you then, and nothing is expected of you in it"))
-        assertFalse(own.contains("his settings allow"))
-        assertFalse(own.contains("model call"))
+        assertTrue(own.contains("his settings allow at most 24 moments in any 24 hours, no two closer than 15 min."))
         assertTrue(own.endsWith("Your next one is set for about 40 min from now."))
         assertTrue(facts(wake = Wake.At(now - minute)).last().endsWith("Your next one is due: it comes as soon as the phone gets to it."))
         assertTrue(facts(wake = Wake.WhenHeWrites).last().endsWith("He has: your next one comes the usual gap after this."))

@@ -58,9 +58,8 @@ object LendRules {
         !phone.hands -> Refusal.NO_HANDS
         !phone.screenOn || !phone.unlocked -> Refusal.LOCKED
         phone.inCall -> Refusal.CALL
-        phone.hisSound -> Refusal.HIS_SOUND
-        hisYesAt > 0L && nowMillis - hisYesAt in 0..YES_MILLIS -> null
-        phone.lastTouchedAt > 0L && nowMillis - phone.lastTouchedAt < HAND_MILLIS -> Refusal.IN_HIS_HAND
+        // 1.0.16: his hand on the phone, or his sound playing, no longer keeps her off it: both of them can be on
+        // it at once, a tug of war she is told of and handles as she likes (see [LendWatch.tug]).
         else -> null
     }
 }
@@ -71,7 +70,16 @@ object LendRules {
  * on the screen (a touch felt then is hers), and [herMove] for what an app reports of a move of
  * hers (a tap, a back, a search, the app opening), which makes no touch of its own.
  */
-class LendWatch(private val startedAt: Long) {
+class LendWatch(private val startedAt: Long, private val tug: Boolean = false) {
+
+    /**
+     * 1.0.16, a tug of war: where [tug] is on, his finger on the screen (a touch, a tap of his, her touch cut off by
+     * his) does not end the outing. Both hands are live; each is counted here, with when, and she is told at her
+     * next step, to keep at it, give way, or say something, as she likes. A screen of his to answer, his screen
+     * going off, a call, and the notification's Stop still end it.
+     */
+    @Volatile var tugs: Int = 0
+        private set
 
     /** What took the screen back. */
     enum class Ending(val endedBy: HerLog.EndedBy) {
@@ -192,6 +200,10 @@ class LendWatch(private val startedAt: Long) {
                 else -> Ending.TOUCHED
             }
             is Signal.Front -> front(signal, appPackages, ownPackage, launchers, keyboards)
+        }
+        if (found == Ending.TOUCHED && tug) {
+            tugs++
+            return null
         }
         if (found != null) ending = found
         return ending

@@ -103,6 +103,24 @@ class HisScreen @Inject constructor(@ApplicationContext private val context: Con
             val pkg = app.packages.firstOrNull { pm.getLaunchIntentForPackage(it) != null } ?: continue
             found[app] = pkg
         }
+        // 1.0.16: every other app his launcher shows, by its label. Not the screens that are his to answer
+        // (the store, Settings, sign-ins, payments), not the call screens, not her own app and not the launcher.
+        val skip = HisApps.ALL.flatMap { it.packages }.toSet() + HisApps.GATE_PACKAGES + HisApps.CALL_PACKAGES + ownPackage + launchers()
+        val others = try {
+            pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                .mapNotNull { info ->
+                    val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                    if (pkg in skip) return@mapNotNull null
+                    val label = info.loadLabel(pm)?.toString()?.trim().orEmpty()
+                    if (label.isEmpty()) null else HisApps.ofLabel(label, pkg)
+                }
+                .distinctBy { it.packages.first() }
+                .sortedBy { it.name.lowercase() }
+        } catch (e: Exception) {
+            emptyList()
+        }
+        HisApps.others = others
+        others.forEach { found[it] = it.packages.first() }
         return found
     }
 
@@ -157,6 +175,17 @@ class HisScreen @Inject constructor(@ApplicationContext private val context: Con
         override suspend fun search(field: ScreenNode, words: String): Boolean = withContext(Dispatchers.Main) {
             service()?.let { LentScreenHands.search(it, field, words) } == true
         }
+
+        override suspend fun type(field: ScreenNode, words: String): Boolean = withContext(Dispatchers.Main) {
+            service()?.let { LentScreenHands.type(it, field, words) } == true
+        }
+
+        override suspend fun home(): Boolean = withContext(Dispatchers.Main) {
+            service()?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME) == true
+        }
+
+        // 1.0.16: she finds an app on his home screen or in his drawer, as a person does, not by a launch shortcut.
+        override val findsByHand: Boolean get() = true
     }
 
     override suspend fun frame(packageName: String): PhoneTime.Frame {

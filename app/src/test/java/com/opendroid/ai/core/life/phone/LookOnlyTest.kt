@@ -48,9 +48,9 @@ class LookOnlyTest {
             "Log in" to Act.GATE, "Sign up" to Act.GATE, "Install" to Act.GATE, "ログイン" to Act.GATE, "許可" to Act.GATE
         )
         for ((label, act) in table) {
-            assertEquals(label, Verdict.Refused(act), LookOnly.tap(button(desc = label), screen))
+            assertEquals(label, Verdict.Refused(act), LookOnly.strict(button(desc = label), screen))
             // The same as the control's own text.
-            assertEquals(label, Verdict.Refused(act), LookOnly.tap(button(text = label), screen))
+            assertEquals(label, Verdict.Refused(act), LookOnly.strict(button(text = label), screen))
         }
     }
 
@@ -61,75 +61,75 @@ class LookOnlyTest {
             "Read or add comments. 234 comments", "Comments", "Comment", "コメント", "コメント 56", "View all 12 comments", "View 3 replies",
             "3件の返信を表示", "Search", "検索", "more", "Sound: original sound - nene_gal", "Play video", "Pause"
         )
-        for (label in allowed) assertEquals(label, Verdict.Allowed, LookOnly.tap(button(desc = label), screen))
+        for (label in allowed) assertEquals(label, Verdict.Allowed, LookOnly.strict(button(desc = label), screen))
     }
 
     @Test
     fun `a big card opens though a word of its title would act, and the same word on a button does not`() {
         val card = Box(0, 300, 1080, 1500)
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(text = "Like a boss: kabukicho compilation", box = card), screen))
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(text = "follow me around shibuya 109", box = card), screen))
-        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.tap(button(text = "Like a boss"), screen))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(text = "Like a boss: kabukicho compilation", box = card), screen))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(text = "follow me around shibuya 109", box = card), screen))
+        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.strict(button(text = "Like a boss"), screen))
         // The act word alone on a big card is still the act.
-        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.tap(button(text = "Follow", box = card), screen))
+        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.strict(button(text = "Follow", box = card), screen))
         // A long phrase that is plainly the act counts at any size.
-        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.tap(button(desc = "like this video along with 300 other people", box = card), screen))
+        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.strict(button(desc = "like this video along with 300 other people", box = card), screen))
     }
 
     @Test
     fun `view ids of the major apps are read, opening comments is looking`() {
         val instagram = HisApps.INSTAGRAM
-        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.tap(button(id = "com.instagram.android:id/row_feed_button_like"), screen, instagram))
-        assertEquals(Verdict.Refused(Act.SAVE), LookOnly.tap(button(id = "com.instagram.android:id/row_feed_button_save"), screen, instagram))
-        assertEquals(Verdict.Refused(Act.MESSAGE), LookOnly.tap(button(id = "com.instagram.android:id/action_bar_inbox_button"), screen, instagram))
-        assertEquals(Verdict.Refused(Act.CREATE), LookOnly.tap(button(id = "com.instagram.android:id/creation_tab"), screen, instagram))
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(id = "com.instagram.android:id/row_feed_button_comment"), screen, instagram))
-        assertEquals(Verdict.Refused(Act.SUBSCRIBE), LookOnly.tap(button(id = "com.google.android.youtube:id/subscribe_button"), screen, HisApps.YOUTUBE))
-        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.tap(button(id = "com.google.android.youtube:id/like_button"), screen, HisApps.YOUTUBE))
-        assertEquals(Verdict.Refused(Act.POST), LookOnly.tap(button(id = "com.twitter.android:id/inline_retweet"), screen, HisApps.X))
-        assertEquals(Verdict.Refused(Act.REPLY), LookOnly.tap(button(id = "com.twitter.android:id/inline_reply"), screen, HisApps.X))
-        assertEquals(Verdict.Refused(Act.SAVE), LookOnly.tap(button(id = "com.twitter.android:id/inline_bookmark"), screen, HisApps.X))
+        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.strict(button(id = "com.instagram.android:id/row_feed_button_like"), screen, instagram))
+        assertEquals(Verdict.Refused(Act.SAVE), LookOnly.strict(button(id = "com.instagram.android:id/row_feed_button_save"), screen, instagram))
+        assertEquals(Verdict.Refused(Act.MESSAGE), LookOnly.strict(button(id = "com.instagram.android:id/action_bar_inbox_button"), screen, instagram))
+        assertEquals(Verdict.Refused(Act.CREATE), LookOnly.strict(button(id = "com.instagram.android:id/creation_tab"), screen, instagram))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(id = "com.instagram.android:id/row_feed_button_comment"), screen, instagram))
+        assertEquals(Verdict.Refused(Act.SUBSCRIBE), LookOnly.strict(button(id = "com.google.android.youtube:id/subscribe_button"), screen, HisApps.YOUTUBE))
+        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.strict(button(id = "com.google.android.youtube:id/like_button"), screen, HisApps.YOUTUBE))
+        assertEquals(Verdict.Refused(Act.POST), LookOnly.strict(button(id = "com.twitter.android:id/inline_retweet"), screen, HisApps.X))
+        assertEquals(Verdict.Refused(Act.REPLY), LookOnly.strict(button(id = "com.twitter.android:id/inline_reply"), screen, HisApps.X))
+        assertEquals(Verdict.Refused(Act.SAVE), LookOnly.strict(button(id = "com.twitter.android:id/inline_bookmark"), screen, HisApps.X))
         // The same ids are read in any app, by their words.
-        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.tap(button(id = "com.example:id/likeButton"), screen))
-        assertEquals(Verdict.Refused(Act.SHARE), LookOnly.tap(button(id = "com.example:id/btn_share"), screen))
+        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.strict(button(id = "com.example:id/likeButton"), screen))
+        assertEquals(Verdict.Refused(Act.SHARE), LookOnly.strict(button(id = "com.example:id/btn_share"), screen))
         assertEquals(listOf("row", "feed", "button", "like"), LookOnly.tokens("rowFeedButtonLike"))
     }
 
     @Test
     fun `a small button that says nothing is not tapped, a picture is`() {
-        assertEquals(Verdict.Refused(Act.UNLABELED), LookOnly.tap(button(id = "com.zhiliaoapp.musically:id/e3x"), screen))
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(id = "com.example:id/thumbnail"), screen))
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(box = Box(0, 300, 1080, 1500)), screen))
+        assertEquals(Verdict.Refused(Act.UNLABELED), LookOnly.strict(button(id = "com.zhiliaoapp.musically:id/e3x"), screen))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(id = "com.example:id/thumbnail"), screen))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(box = Box(0, 300, 1080, 1500)), screen))
         // What is inside a small box is what a tap on it lands on.
-        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.tap(button(inside = "Follow"), screen))
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(inside = "nene_gal\n2.1M followers"), screen))
+        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.strict(button(inside = "Follow"), screen))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(inside = "nene_gal\n2.1M followers"), screen))
     }
 
     @Test
     fun `his own inbox, notifications and profile are refused, feed tabs he named are places to look`() {
         val bottom = Box(864, 2380, 1080, 2520)
         val top = Box(300, 120, 520, 200)
-        assertEquals(Verdict.Refused(Act.HIS_OWN), LookOnly.tap(button(text = "Profile", box = bottom), screen))
-        assertEquals(Verdict.Refused(Act.HIS_OWN), LookOnly.tap(button(text = "Inbox", box = bottom), screen))
-        assertEquals(Verdict.Refused(Act.HIS_OWN), LookOnly.tap(button(text = "You", box = bottom), screen))
-        assertEquals(Verdict.Refused(Act.HIS_OWN), LookOnly.tap(button(text = "プロフィール", box = bottom), screen))
-        assertEquals(Verdict.Refused(Act.HIS_OWN), LookOnly.tap(button(desc = "Notifications"), screen))
-        assertEquals(Verdict.Refused(Act.HIS_OWN), LookOnly.tap(button(desc = "Profile", box = bottom), screen, asTab = true))
+        assertEquals(Verdict.Refused(Act.HIS_OWN), LookOnly.strict(button(text = "Profile", box = bottom), screen))
+        assertEquals(Verdict.Refused(Act.HIS_OWN), LookOnly.strict(button(text = "Inbox", box = bottom), screen))
+        assertEquals(Verdict.Refused(Act.HIS_OWN), LookOnly.strict(button(text = "You", box = bottom), screen))
+        assertEquals(Verdict.Refused(Act.HIS_OWN), LookOnly.strict(button(text = "プロフィール", box = bottom), screen))
+        assertEquals(Verdict.Refused(Act.HIS_OWN), LookOnly.strict(button(desc = "Notifications"), screen))
+        assertEquals(Verdict.Refused(Act.HIS_OWN), LookOnly.strict(button(desc = "Profile", box = bottom), screen, asTab = true))
         // "You" in a post is nobody's tab.
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(text = "you"), screen))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(text = "you"), screen))
         // TikTok's Following feed: a follow as a button, a place to look as the real tab she named. A real tab is one of
         // a row of tabs with one selected (changed on purpose: any short button at the top used to count as a tab).
         val following = button(text = "Following", box = top)
         val forYou = button(text = "For You", box = Box(560, 120, 780, 200)).copy(selected = true)
         val tabs = Screen("com.zhiliaoapp.musically", 1080, 2520, listOf(following, forYou))
-        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.tap(following, tabs))
-        assertEquals(Verdict.Allowed, LookOnly.tap(following, tabs, asTab = true))
-        assertEquals(Verdict.Allowed, LookOnly.tap(forYou, tabs, asTab = true))
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(text = "Home", box = Box(0, 2380, 216, 2520)), screen, asTab = true))
+        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.strict(following, tabs))
+        assertEquals(Verdict.Allowed, LookOnly.strict(following, tabs, asTab = true))
+        assertEquals(Verdict.Allowed, LookOnly.strict(forYou, tabs, asTab = true))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(text = "Home", box = Box(0, 2380, 216, 2520)), screen, asTab = true))
         // A tab widget by its class is a real tab wherever it is.
-        assertEquals(Verdict.Allowed, LookOnly.tap(following.copy(className = "com.google.android.material.tabs.TabLayout\$TabView"), screen, asTab = true))
+        assertEquals(Verdict.Allowed, LookOnly.strict(following.copy(className = "com.google.android.material.tabs.TabLayout\$TabView"), screen, asTab = true))
         // Alone at the top, it is no tab: the follow it says.
-        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.tap(following, screen, asTab = true))
+        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.strict(following, screen, asTab = true))
     }
 
     @Test
@@ -140,17 +140,17 @@ class LookOnlyTest {
         val post = Screen("com.twitter.android", 1080, 2520, listOf(back, follow))
         assertTrue(LookOnly.tabRow(post).isEmpty())
         assertFalse(LookOnly.isTab(follow, post))
-        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.tap(follow, post, HisApps.X, asTab = true))
+        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.strict(follow, post, HisApps.X, asTab = true))
         // Even in a real row of tabs, the bare 「フォロー」 is the Follow button's word, and no feed tab.
         val row = Screen(
             "com.twitter.android", 1080, 2520,
             listOf(button(text = "おすすめ", box = Box(0, 200, 540, 300)).copy(selected = true), button(text = "フォロー", box = Box(540, 200, 1080, 300)))
         )
-        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.tap(row.nodes[1], row, HisApps.X, asTab = true))
-        assertEquals(Verdict.Allowed, LookOnly.tap(row.nodes[1].copy(text = "フォロー中"), row.copy(nodes = listOf(row.nodes[0], row.nodes[1].copy(text = "フォロー中"))), HisApps.X, asTab = true))
+        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.strict(row.nodes[1], row, HisApps.X, asTab = true))
+        assertEquals(Verdict.Allowed, LookOnly.strict(row.nodes[1].copy(text = "フォロー中"), row.copy(nodes = listOf(row.nodes[0], row.nodes[1].copy(text = "フォロー中"))), HisApps.X, asTab = true))
         // A feed tab whose view id names a follow is refused all the same.
         val idTab = following().copy(viewId = "com.example:id/follow_button")
-        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.tap(idTab, Screen("com.example", 1080, 2520, listOf(idTab, forYouTab())), asTab = true))
+        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.strict(idTab, Screen("com.example", 1080, 2520, listOf(idTab, forYouTab())), asTab = true))
     }
 
     private fun following() = button(text = "Following", box = Box(300, 120, 520, 200))
@@ -159,23 +159,23 @@ class LookOnlyTest {
     @Test
     fun `each word of a button is read on its own, and a button that is only a count says nothing`() {
         // YouTube's like: its text is the count, its description is the like.
-        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.tap(button(text = "12K", desc = "like this video along with 12,345 other people"), screen))
-        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.tap(button(text = "nene_gal", desc = "Follow nene_gal"), screen))
-        assertEquals(Verdict.Refused(Act.SAVE), LookOnly.tap(button(text = "1,204", hint = "Save"), screen))
+        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.strict(button(text = "12K", desc = "like this video along with 12,345 other people"), screen))
+        assertEquals(Verdict.Refused(Act.FOLLOW), LookOnly.strict(button(text = "nene_gal", desc = "Follow nene_gal"), screen))
+        assertEquals(Verdict.Refused(Act.SAVE), LookOnly.strict(button(text = "1,204", hint = "Save"), screen))
         // A heart inside it with the count beside, as TikTok's comment hearts are.
-        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.tap(button(text = "38", inside = "38\nLike"), screen))
+        assertEquals(Verdict.Refused(Act.LIKE), LookOnly.strict(button(text = "38", inside = "38\nLike"), screen))
         // A small button whose words are only a count: nothing tells what it does.
         for (count in listOf("1.2K", "123", "1万", "3.4万", "12,345", "8件")) {
-            assertEquals(count, Verdict.Refused(Act.UNLABELED), LookOnly.tap(button(text = count), screen))
-            assertEquals(count, Verdict.Refused(Act.UNLABELED), LookOnly.tap(button(inside = count), screen))
+            assertEquals(count, Verdict.Refused(Act.UNLABELED), LookOnly.strict(button(text = count), screen))
+            assertEquals(count, Verdict.Refused(Act.UNLABELED), LookOnly.strict(button(inside = count), screen))
         }
         // Unless its id says it is something to look at.
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(text = "1.2K", id = "com.example:id/video_thumbnail"), screen))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(text = "1.2K", id = "com.example:id/video_thumbnail"), screen))
         // A count of comments is looking.
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(text = "234", desc = "Read or add comments. 234 comments"), screen))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(text = "234", desc = "Read or add comments. 234 comments"), screen))
         assertTrue(LookOnly.isCount("1.2k") && LookOnly.isCount("3.4万") && !LookOnly.isCount("12 comments"))
         // A count on a big card is its title's matter: a post opens.
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(text = "1.2K", box = Box(0, 300, 1080, 1500)), screen))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(text = "1.2K", box = Box(0, 300, 1080, 1500)), screen))
     }
 
     @Test
@@ -190,13 +190,13 @@ class LookOnlyTest {
             "Mail" to Act.MESSAGE, "Email" to Act.MESSAGE, "メール" to Act.MESSAGE
         )
         for ((label, act) in table) {
-            assertEquals(label, Verdict.Refused(act), LookOnly.tap(button(desc = label), screen, HisApps.NETFLIX))
-            assertEquals(label, Verdict.Refused(act), LookOnly.tap(button(text = label), screen, HisApps.NETFLIX))
+            assertEquals(label, Verdict.Refused(act), LookOnly.strict(button(desc = label), screen, HisApps.NETFLIX))
+            assertEquals(label, Verdict.Refused(act), LookOnly.strict(button(text = label), screen, HisApps.NETFLIX))
         }
         // Playing is looking, and a show's own title opens, as a post's does.
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(text = "Play"), screen, HisApps.NETFLIX))
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(text = "Episodes"), screen, HisApps.NETFLIX))
-        assertEquals(Verdict.Allowed, LookOnly.tap(button(text = "rate this fit 1 to 10 lol", box = Box(0, 300, 1080, 1500)), screen))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(text = "Play"), screen, HisApps.NETFLIX))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(text = "Episodes"), screen, HisApps.NETFLIX))
+        assertEquals(Verdict.Allowed, LookOnly.strict(button(text = "rate this fit 1 to 10 lol", box = Box(0, 300, 1080, 1500)), screen))
     }
 
     @Test
@@ -227,15 +227,16 @@ class LookOnlyTest {
         for (field in listOf(search, searchById, japanese)) {
             assertTrue(LookOnly.isSearchField(field))
             assertEquals(Verdict.Allowed, LookOnly.typing(field))
-            assertEquals(Verdict.Allowed, LookOnly.tap(field, screen))
+            assertEquals(Verdict.Allowed, LookOnly.strict(field, screen))
         }
+        // 1.0.16: a comment box, a message box: hers to write in (changed on purpose: search box only before).
         for (field in listOf(comment, message)) {
             assertFalse(LookOnly.isSearchField(field))
-            assertEquals(Verdict.Refused(Act.TYPING), LookOnly.typing(field))
-            assertEquals(Verdict.Refused(Act.TYPING), LookOnly.tap(field, screen))
+            assertEquals(Verdict.Allowed, LookOnly.typing(field))
+            assertEquals(Verdict.Allowed, LookOnly.tap(field, screen))
         }
         assertEquals(Verdict.Refused(Act.PASSWORD), LookOnly.typing(password))
-        assertEquals(Verdict.Refused(Act.PASSWORD), LookOnly.tap(password, screen))
+        assertEquals(Verdict.Refused(Act.PASSWORD), LookOnly.strict(password, screen))
         assertEquals(Verdict.Refused(Act.TYPING), LookOnly.typing(button(desc = "Search")))
         assertTrue(LookOnly.isSearchButton(button(desc = "Search")))
         assertTrue(LookOnly.isSearchButton(button(id = "com.example:id/search_icon")))
@@ -254,8 +255,11 @@ class LookOnlyTest {
         assertEquals(LookOnly.Gate.INSTALL, LookOnly.gate(on(pkg = "com.android.vending")))
         assertEquals(LookOnly.Gate.PERMISSION, LookOnly.gate(on(pkg = "com.google.android.permissioncontroller")))
         assertEquals(LookOnly.Gate.SIGN_IN, LookOnly.gate(on(pkg = "com.google.android.gms")))
-        assertEquals(LookOnly.Gate.HIS_MESSAGES, LookOnly.gate(on(ScreenNode(hint = "Message...", bounds = Box(0, 2300, 1080, 2400), editable = true))))
-        assertEquals(LookOnly.Gate.HIS_MESSAGES, LookOnly.gate(on(ScreenNode(text = "Messages", bounds = Box(300, 100, 700, 180)))))
+        // 1.0.16: his messages are no gate (changed on purpose): writing in them is hers to do or not.
+        assertNull(LookOnly.gate(on(ScreenNode(hint = "Message...", bounds = Box(0, 2300, 1080, 2400), editable = true))))
+        assertNull(LookOnly.gate(on(ScreenNode(text = "Messages", bounds = Box(300, 100, 700, 180)))))
+        // His phone's Settings app is no gate either; a permission screen still is.
+        assertNull(LookOnly.gate(on(text("Display"), pkg = "com.android.settings")))
         // A feed is a place to look: a caption that says "log in" is somebody's post, and comments are no messages.
         assertNull(LookOnly.gate(on(text("for you"), text("log in to my life lol, the cats know about kabukicho at 3 am #gyaru #shibuya"))))
         assertNull(LookOnly.gate(on(ScreenNode(hint = "Add comment...", bounds = Box(0, 2300, 1080, 2400), editable = true))))
@@ -264,8 +268,24 @@ class LookOnlyTest {
 
     @Test
     fun `what she is told of a refusal names the act and why`() {
-        val told = LookOnly.told(Act.LIKE)
-        assertTrue(told.startsWith("not tapped: that would be a like or a dislike, on his account"))
-        assertTrue(told.contains("you have no account of your own here, so you only look"))
+        val told = LookOnly.told(Act.BUY)
+        assertTrue(told.startsWith("not tapped: that would be buying something"))
+        assertTrue(told.contains("money and his sign-ins are his to answer himself"))
+        assertTrue(LookOnly.told(Act.CONSENT).contains("permissions, his lock and what cannot be undone are his to answer himself"))
+    }
+
+    @Test
+    fun `1_0_16 - a like, a follow, a reply, a post, a message are hers to tap - money, sign-ins and consent stay his`() {
+        val screen = Screen("com.zhiliaoapp.musically", 1080, 2520, emptyList())
+        for (label in listOf("Like", "Follow", "Reply", "Post", "Send", "Share", "Save")) {
+            assertEquals(label, Verdict.Allowed, LookOnly.tap(ScreenNode(desc = label, bounds = Box(900, 1200, 1000, 1300), clickable = true), screen))
+        }
+        assertEquals(Verdict.Refused(Act.BUY), LookOnly.tap(ScreenNode(text = "Buy now", bounds = Box(100, 1200, 400, 1300), clickable = true), screen))
+        val settings = Screen("com.android.settings", 1080, 2520, emptyList())
+        assertEquals(Verdict.Allowed, LookOnly.tap(ScreenNode(text = "Display", bounds = Box(0, 400, 1080, 500), clickable = true), settings))
+        assertEquals(Verdict.Allowed, LookOnly.tap(ScreenNode(text = "Sounds and vibration", bounds = Box(0, 500, 1080, 600), clickable = true), settings))
+        for (label in listOf("App permissions", "Accessibility", "Screen lock", "Factory data reset", "Uninstall", "Developer options", "Clear storage")) {
+            assertEquals(label, Verdict.Refused(Act.CONSENT), LookOnly.tap(ScreenNode(text = label, bounds = Box(0, 600, 1080, 700), clickable = true), settings))
+        }
     }
 }

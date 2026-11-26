@@ -31,7 +31,10 @@ class PersonaGrowthTest {
         val rule = PersonaPrompts.NOTES_OVER_FILES
         assertTrue(rule.contains("You are not frozen"))
         assertTrue(rule.contains("your note holds"))
-        assertTrue(rule.contains("What happened to you stays as your files tell it: a note never changes the past."))
+        // 1.0.16: the core of her card is her base; details shift slowly, in a human way, and the past stays what happened.
+        assertTrue(rule.contains("What happened to you stays as your files tell it, even where you remember it differently now."))
+        assertTrue(rule.contains("The core of your card stays your base, written there and never rewritten"))
+        assertTrue(rule.contains("a memory goes fuzzy or comes back told a little differently, a taste turns, a habit fades"))
         assertTrue(rule.contains("never younger than your age"))
         val prompt = PersonaPrompts.chatSystemPrompt(
             card = "card", ownerName = "Sam", autoModeLabel = "OFF", relevantContext = "", notes = "",

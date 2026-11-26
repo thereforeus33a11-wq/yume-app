@@ -43,7 +43,7 @@ class HerMindToldMoreTest {
     }
 
     @Test
-    fun `slowed while he talks by a service limit she is not told of the limit, only that a beat did not get through (1_0_15)`() = runTest {
+    fun `slowed while he talks she is told why, and told again when her thinking is back at its full pace, once each`() = runTest {
         val rig = MindRig(this, BASE)
         // The service her brain runs on turns one beat down for coming too fast.
         rig.link.fail = MindLinkException(MindLinkException.Kind.RATE_LIMITED)
@@ -52,16 +52,19 @@ class HerMindToldMoreTest {
         advanceTimeBy(3_000)
         rig.link.fail = null
         advanceTimeBy(20_000)
-        val all0 = rig.link.allWorlds()
-        assertTrue(all0, all0.contains("your last beat did not go through: it got lost on the way"))
-        assertFalse(all0, all0.contains(HerMind.slowedLine(Governor.Slowed.LIMITED)))
-        assertFalse(all0, all0.contains("too fast"))
+        val slowed = HerMind.slowedLine(Governor.Slowed.LIMITED)
+        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains(slowed))
+        // Told once: "you, now" does not say it a second time.
+        assertFalse(rig.link.allWorlds().contains("you, now: your thinking while he talks: slowed"))
+        // A minute on the turn-down no longer holds her back: she is told her pace is back.
         advanceTimeBy(Governor.LIMITED_FOR_MILLIS + MINUTE)
         rig.mind.sink.offer(Typed(rig.now(), "still there?"))
         advanceTimeBy(5_000)
         val all = rig.link.allWorlds()
-        assertFalse(all, all.contains(HerMind.slowedLine(null)))
-        assertFalse(all, all.contains("slowed"))
+        assertTrue(all, all.contains(HerMind.slowedLine(null)))
+        assertEquals(1, Regex(Regex.escape(slowed)).findAll(all).count())
+        assertEquals(1, Regex(Regex.escape(HerMind.slowedLine(null))).findAll(all).count())
+        assertFalse(all.contains("you, now: your thinking while he talks: at its full pace"))
     }
 
     @Test

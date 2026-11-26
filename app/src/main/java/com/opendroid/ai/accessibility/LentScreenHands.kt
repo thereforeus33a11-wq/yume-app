@@ -234,6 +234,23 @@ internal object LentScreenHands {
         }
     }
 
+    /** Her [words] into the box [field], and nothing sent (1.0.16): a send is her own tap. */
+    fun type(service: AccessibilityService, field: ScreenNode, words: String): Boolean {
+        val root = service.rootInActiveWindow ?: return false
+        try {
+            val node = find(root, field) ?: return false
+            try {
+                if (!node.isEditable || node.isPassword) return false
+                val arguments = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, words) }
+                return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)
+            } finally {
+                node.recycle()
+            }
+        } finally {
+            root.recycle()
+        }
+    }
+
     /** The editable node at [field]'s place in the tree under [node], or null. */
     private fun find(node: AccessibilityNodeInfo, field: ScreenNode): AccessibilityNodeInfo? {
         val rect = Rect()

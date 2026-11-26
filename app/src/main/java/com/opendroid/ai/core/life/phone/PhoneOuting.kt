@@ -119,6 +119,7 @@ class PhoneOuting(
         parsed: OutingKind.Parsed.Phone,
         startedAt: Long,
         hisYes: Boolean,
+        withHim: Boolean = false,
         stoppedBy: () -> HerLog.EndedBy?,
         end: (HerLog.EndedBy) -> Unit,
         back: suspend (Came) -> Unit
@@ -138,7 +139,7 @@ class PhoneOuting(
         herNow.doing(logKind, app.name, startedAt, "on his phone in ${app.name.lowercase()} (${OutingPrompt.fenced(words)})")
         tally.at(app.name)
         val motion = HumanMotion(random)
-        val watch = LendWatch(startedAt)
+        val watch = LendWatch(startedAt, tug = true)
         var endedBy = HerLog.EndedBy.DONE
         var steps = 0
         var sayUsed = false
@@ -195,6 +196,7 @@ class PhoneOuting(
             val history = ArrayList<String>()
             history += OutingPrompt.historyLine(0, "for your go: line the app " + first.line, null)
             val seenTalk = life.hisActivityAt.value
+            var seenTugs = 0
             var tick = clock()
             while (true) {
                 config = mind.config()
@@ -206,10 +208,23 @@ class PhoneOuting(
                     endedBy = it
                     return
                 }
-                // His talk ends a lent screen: he is there, and it is his.
-                if (life.talkGoingOn() || life.hisActivityAt.value > seenTalk) {
+                // His talk ends a lent screen: he is there, and it is his. Not where she went on it with him, at his
+                // asking or her own wish mid-talk (1.0.16): then only his touch on the screen ends it.
+                if (!withHim && (life.talkGoingOn() || life.hisActivityAt.value > seenTalk)) {
                     endedBy = HerLog.EndedBy.HIS_MESSAGE
                     break
+                }
+                // 1.0.16, the tug of war: his finger was on the screen too since her last step. Told as it is; what she
+                // does about it (keeps at it, gives way with do: done, says something to him) is hers.
+                if (watch.tugs > seenTugs) {
+                    val n = watch.tugs - seenTugs
+                    seenTugs = watch.tugs
+                    history += OutingPrompt.historyLine(
+                        steps,
+                        "his finger was on the screen too since your last step (" + (if (n == 1) "once" else "$n times") +
+                            "): you both have it, and what you see may have moved under you",
+                        null
+                    )
                 }
                 val maxSteps = OwnLife.maxSteps(config)
                 val maxMillis = maxMinutes(config, dayLeft) * MINUTE
@@ -297,7 +312,8 @@ class PhoneOuting(
                     endedBy = HerLog.EndedBy.ASLEEP
                     break
                 }
-                if (step.said.isNotEmpty() && !sayUsed) {
+                // 1.0.16: a say: line in any step goes to him: how often she writes him is hers.
+                if (step.said.isNotEmpty()) {
                     mind.said(step.said, now)
                     sayUsed = true
                 }
@@ -329,6 +345,7 @@ class PhoneOuting(
                         if (did.back) backs++
                         watched += did.watchedMillis
                         did.searched?.let { searches += it }
+                        if (did.typed != null) tally.bump("typed")
                         did.guard?.let { heldBack++ }
                         did.refused?.let { refused[it.words] = (refused[it.words] ?: 0) + 1 }
                         history += OutingPrompt.historyLine(steps, did.line, thought) + notKept

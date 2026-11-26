@@ -153,7 +153,7 @@ class HerMindSeatTest {
     }
 
     @Test
-    fun `the room her phone's processor has is read in bands, and no longer told to her (1_0_15)`() {
+    fun `the room her phone's processor has is told in bands, and only a change of band is told`() {
         assertEquals(SelfModel.Room.PLENTY, SelfModel.Room.of(80f))
         assertEquals(SelfModel.Room.SOME, SelfModel.Room.of(30f))
         assertEquals(SelfModel.Room.LITTLE, SelfModel.Room.of(5f))
@@ -164,7 +164,8 @@ class HerMindSeatTest {
             brain = SelfModel.Brain("b", "", "r"),
             budget = SelfModel.Budget()
         )
-        assertTrue(SelfModel.changes(base, base.copy(body = base.body.copy(processor = SelfModel.Room.LITTLE))).none { it.contains("processor") })
+        assertEquals(listOf("you, now: the phone's processor: little room: the phone is working hard, was plenty of room"),
+            SelfModel.changes(base, base.copy(body = base.body.copy(processor = SelfModel.Room.LITTLE))).filter { it.contains("processor") })
         assertTrue(SelfModel.changes(base, base).none { it.contains("processor") })
     }
 }

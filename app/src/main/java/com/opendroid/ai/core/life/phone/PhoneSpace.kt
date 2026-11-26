@@ -51,6 +51,15 @@ class PhoneSpace(
 
         /** Her [words] into the search box [field], and the search run (the keyboard's search key). */
         suspend fun search(field: ScreenNode, words: String): Boolean
+
+        /** Her [words] into the box [field], nothing sent: what is sent she sends herself with a tap. */
+        suspend fun type(field: ScreenNode, words: String): Boolean = false
+
+        /** Android's home: the way to his home screen, where she finds an app the way a person does. */
+        suspend fun home(): Boolean = false
+
+        /** True where [home] and the launcher can be used to find an app; false where only [open] works (a test's hands). */
+        val findsByHand: Boolean get() = false
     }
 
     data class Limits(val searches: Int = MAX_SEARCHES, val opens: Int = MAX_OPENS)
@@ -61,6 +70,8 @@ class PhoneSpace(
         /** What she opened, by its label (other people's words), or a tab by its name. */
         val opened: String? = null,
         val searched: String? = null,
+        /** What she typed into a box (1.0.16). */
+        val typed: String? = null,
         val tab: String? = null,
         val scrolled: Boolean = false,
         val back: Boolean = false,
@@ -145,6 +156,13 @@ class PhoneSpace(
         val now = clock()
         // Opening the app is no touch of hers on the screen: only what the app reports is hers.
         watch.herMove(now, now + OPEN_SETTLE_MILLIS)
+        if (hands.findsByHand) {
+            // 1.0.16: she finds it as a person does: home, its icon, else his app drawer, else the drawer's search.
+            launched = true
+            val how = openByHand(energy) ?: return Did("you could not find ${app.name} on his home screen, in his app drawer or in its search", left = true)
+            watch.arrived()
+            return Did("found ${app.name} $how and opened it")
+        }
         if (!hands.open(packageName)) return Did("the app could not open ${app.name}", left = true)
         launched = true
         wait(motion.settle(energy) + OPEN_SETTLE_MILLIS)
@@ -179,6 +197,7 @@ class PhoneSpace(
         is PhoneVerb.Back -> back(energy.nudged(verb.pace))
         is PhoneVerb.Tab -> tab(verb.name, energy.nudged(verb.pace))
         is PhoneVerb.Search -> search(verb.words, energy)
+        is PhoneVerb.Type -> type(verb.words, energy)
         is PhoneVerb.Watch -> watching(verb.seconds, energy)
         is PhoneVerb.Refused -> Did(LookOnly.told(verb.act), refused = verb.act)
         PhoneVerb.Done -> Did("you were done")
@@ -286,6 +305,95 @@ class PhoneSpace(
         wait(motion.settle(energy) + SEARCH_SETTLE_MILLIS)
         look()
         return Did("searched ${app.name} for \"${short(words)}\"", searched = words)
+    }
+
+    /** The box she last tapped, where her next words go. */
+    private var lastField: Box? = null
+
+    /**
+     * Her words into a box on the screen (1.0.16): the one she last tapped, else the only one, else
+     * the lowest (where a comment or a message box sits). Nothing is sent: a send is her own tap.
+     * [OutgoingGuard] still sees her words first: details about him do not go out.
+     */
+    private suspend fun type(words: String, energy: HumanMotion.Energy): Did {
+        OutgoingGuard.check(words, his)?.let {
+            guardRefusals++
+            return Did(OutgoingGuard.TOLD, guard = it)
+        }
+        val now = screen ?: return Did("the screen could not be read, so nothing was typed")
+        val boxes = now.nodes.filter { it.editable && !it.password }
+        var field = boxes.firstOrNull { it.bounds == lastField } ?: boxes.singleOrNull() ?: boxes.maxByOrNull { it.bounds.bottom }
+            ?: return Did("${app.name} shows no box to type in here: tap where you want to write first")
+        (LookOnly.typing(field) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
+        (LookOnly.tap(field, now, app) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
+        val tapped = tapOn(field, energy, field = true)
+        if (tapped !is Tapped.Pressed) return tapped.did()
+        field = tapped.node
+        lastField = field.bounds
+        wait(motion.typing(words.length, energy))
+        val at = clock()
+        watch.herMove(at, at + SEARCH_MILLIS)
+        if (!hands.type(field, words)) return Did("the box did not take your words")
+        wait(motion.settle(energy))
+        look()
+        return Did("typed \"${short(words)}\"", typed = words)
+    }
+
+    /**
+     * His home screen, then the app by its label the way a person finds it: its icon there, else
+     * his app drawer (a swipe up) page by page, else the drawer's search box with its name typed.
+     * Every touch is hers and marked; his touch ends it as any. Returns where it was found, or null.
+     */
+    private suspend fun openByHand(energy: HumanMotion.Energy): String? {
+        val name = LookOnly.normal(app.name)
+        fun icon(s: Screen?): ScreenNode? = s?.tappable?.firstOrNull { LookOnly.normal(it.shownLabel) == name }
+            ?: s?.tappable?.firstOrNull { LookOnly.normal(it.shownLabel).startsWith(name) && name.length >= 3 }
+        suspend fun tapIcon(node: ScreenNode, s: Screen): Boolean {
+            val area = areaOf(s) ?: return false
+            val touch = motion.press(area, node.bounds, energy) ?: return false
+            if (!press(touch)) return false
+            wait(motion.settle(energy) + OPEN_SETTLE_MILLIS)
+            if (look()?.packageName in app.packages) return true
+            wait(ARRIVE_MILLIS)
+            return look()?.packageName in app.packages
+        }
+        var at = clock()
+        watch.herMove(at, at + HOME_MILLIS)
+        if (!hands.home()) return null
+        wait(motion.settle(energy) + HOME_MILLIS)
+        var s = hands.screen()
+        icon(s)?.let { if (tapIcon(it, s!!)) return "on his home screen" }
+        // His app drawer: a swipe up from the home screen.
+        val area = s?.let(::areaOf) ?: return null
+        if (!perform(motion.scroll(area, true, HisApps.Shape.FEED, energy))) return null
+        wait(motion.settle(energy) + DRAWER_MILLIS)
+        repeat(DRAWER_PAGES) {
+            s = hands.screen()
+            icon(s)?.let { if (tapIcon(it, s!!)) return "in his app drawer" else return null }
+            if (it < DRAWER_PAGES - 1) {
+                if (!perform(motion.scroll(area, true, HisApps.Shape.FEED, energy))) return null
+                wait(motion.settle(energy))
+            }
+        }
+        // The drawer's search: its box, or the button that opens one, then the name typed.
+        var now = hands.screen() ?: return null
+        var box = now.nodes.firstOrNull { it.editable && !it.password }
+        if (box == null) {
+            val button = now.tappable.firstOrNull { LookOnly.isSearchButton(it) || LookOnly.normal(it.shownLabel).contains("search") } ?: return null
+            val touch = motion.press(area, button.bounds, energy) ?: return null
+            if (!press(touch)) return null
+            wait(motion.settle(energy))
+            now = hands.screen() ?: return null
+            box = now.nodes.firstOrNull { it.editable && !it.password } ?: return null
+        }
+        wait(motion.typing(app.name.length, energy))
+        at = clock()
+        watch.herMove(at, at + SEARCH_MILLIS)
+        if (!hands.type(box, app.name)) return null
+        wait(motion.settle(energy) + SEARCH_SETTLE_MILLIS)
+        s = hands.screen()
+        icon(s)?.let { if (tapIcon(it, s!!)) return "through his app drawer's search" }
+        return null
     }
 
     private suspend fun watching(seconds: Int, energy: HumanMotion.Energy): Did {
@@ -405,8 +513,17 @@ class PhoneSpace(
     }
 
     companion object {
-        const val MAX_SEARCHES = 3
-        const val MAX_OPENS = 20
+        const val MAX_SEARCHES = 30
+        const val MAX_OPENS = 200
+
+        /** How long his home screen takes to come after Android's home. */
+        const val HOME_MILLIS = 700L
+
+        /** How long his app drawer takes to open. */
+        const val DRAWER_MILLIS = 600L
+
+        /** How many pages of his app drawer she looks through before she searches it. */
+        const val DRAWER_PAGES = 4
 
         /** The most items she is shown to open at once. */
         const val MAX_ITEMS = 24

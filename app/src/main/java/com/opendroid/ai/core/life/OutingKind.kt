@@ -64,6 +64,9 @@ object OutingKind {
             val what: String? = null
         ) : Parsed()
 
+        /** 1.0.16: one of her own settings in the app ([HerSettings]) set to [value]: done at once, no outing. */
+        data class Setting(val name: String, val value: String) : Parsed()
+
         /** A line the grammar does not read, with why. */
         data class NotRead(val words: String, val why: Why) : Parsed()
 
@@ -73,6 +76,7 @@ object OutingKind {
                 is NewsOf -> Kind.NEWS
                 is Look -> Kind.LOOK
                 is Phone -> phoneKind
+                is Setting -> null
                 is NotRead -> null
             }
     }
@@ -123,6 +127,7 @@ object OutingKind {
     fun parse(written: String, runnable: Set<Kind> = Kind.entries.toSet()): Parsed {
         val words = clean(written)
         if (words.isEmpty()) return Parsed.NotRead("", Why.EMPTY)
+        HerSettings.parse(words)?.let { (item, value) -> return Parsed.Setting(item.name, value) }
         READ_VERBS.find(words)?.let { match ->
             val what = clean(match.groupValues[1])
             if (what.isEmpty()) return Parsed.NotRead(words, Why.EMPTY)
@@ -161,6 +166,7 @@ object OutingKind {
 
     private val SCROLL = Regex("""^(?:scroll|swipe|browse|doomscroll)(?:\s+(?:through|on|in))?\s+(.+)$""", RegexOption.IGNORE_CASE)
     private val WATCH = Regex("""^watch(?:\s+(?:some|a few))?\s+(.+)$""", RegexOption.IGNORE_CASE)
+    private val OPEN_APP = Regex("""^(?:open|use|launch|play|check|go\s+(?:on|into|in|to))\s+(.+)$""", RegexOption.IGNORE_CASE)
     private val LOOK_APP = Regex("""^(?:take\s+|have\s+)?(?:a\s+)?look(?:\s+(?:at|around|through|in|on))?\s+(.+)$""", RegexOption.IGNORE_CASE)
 
     /**
@@ -187,6 +193,12 @@ object OutingKind {
         if (LOOK.matchEntire(words) != null) return null
         LOOK_APP.matchEntire(words)?.let { match ->
             val named = com.opendroid.ai.core.life.phone.HisApps.named(match.groupValues[1]) ?: return null
+            return Parsed.Phone(Kind.BROWSE, named.first, named.second.takeIf { it.isNotBlank() })
+        }
+        // 1.0.16: any app of his, opened to use as she likes: `open <app>`, `use <app>`, `go on <app>`.
+        OPEN_APP.matchEntire(words)?.let { match ->
+            val named = com.opendroid.ai.core.life.phone.HisApps.named(match.groupValues[1])
+                ?: return if (LINK.containsMatchIn(words)) null else Parsed.NotRead(words, Why.NOT_AN_APP)
             return Parsed.Phone(Kind.BROWSE, named.first, named.second.takeIf { it.isNotBlank() })
         }
         return null

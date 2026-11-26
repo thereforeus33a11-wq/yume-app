@@ -167,6 +167,8 @@ data class SelfModel(
         add("screen", "his screen", body.screen?.words)
         add("earbuds", "earbuds", body.earbuds?.words)
         add("network", "network", body.network?.words)
+        add("processor", "the phone's processor", body.processor?.words)
+        add("graphics", "the phone's graphics chip", body.graphics?.words)
         add("hearing", "hearing", senses.hearing.words)
         add(
             "over", "while you speak",
@@ -189,10 +191,21 @@ data class SelfModel(
             if (senses.listeningSounds) "the sound your stance names plays when it fits" else "the sound your stance names is kept as your stance; none can play yet"
         )
         add("talked", "when talked over", talkedOverWords())
-        // 1.0.15: what model or route runs her, the phone's chips, her budgets, her pace and the phone's limits are
-        // not told to her: they made her dwell on limits and on being a machine. Who can read her thoughts stays.
-        add("brain", "who can read your thoughts", brain.whoCanRead)
+        add("brain", "your brain", listOf(brain.model, brain.route).filter { it.isNotBlank() }.joinToString(", ") + "; " + brain.whoCanRead)
+        add("talk budget", "talk budget today", yen(budget.talkUsdLeft, budget.talkUsdCap))
+        add("own budget", "your own time today", if (budget.ownTimeOn) yen(budget.ownUsdLeft, budget.ownUsdCap) else null)
+        add("slowed", "your thinking while he talks", budget.slowedBecause?.let { "slowed: $it" } ?: "at its full pace")
+        add(
+            "own pace", "your thinking on your own",
+            when {
+                !budget.ownTimeOn -> OWN_OFF
+                budget.ownSlowed -> OWN_SLOWED
+                else -> OWN_PACE
+            }
+        )
         add("awake", "awake since", awakeSinceMillis?.let { clock(it, zone) })
+        add("stops", "your mind today", health.stopsToday?.let(com.opendroid.ai.core.alive.StopWords::today))
+        add("battery limits", "the phone's battery limits on the app", health.unrestricted?.let { if (it) UNRESTRICTED else RESTRICTED })
         add("exact clock", "your clock", health.exactClock?.let { if (it) CLOCK_EXACT else CLOCK_LATE })
         add("side button", "his side button", health.sideKey?.let { if (it) SIDE_BUTTON_HERS else SIDE_BUTTON_NOT })
         add("his ask", "his ask of the builders", if (health.hisAsk) hisAsk(health.messagesApp) else null)
@@ -222,7 +235,7 @@ data class SelfModel(
     }.trimEnd()
 
     companion object {
-        const val HEADING_START = "=== YOU, NOW (true facts about the phone you live in and your senses, as of "
+        const val HEADING_START = "=== YOU, NOW (true facts about the phone you live in, your senses, your brain and your limits, as of "
         const val HEADING_END = "; after this only what changes is told, in your beats) ==="
 
         /** Her brain, where the link to it cannot say what it is. */

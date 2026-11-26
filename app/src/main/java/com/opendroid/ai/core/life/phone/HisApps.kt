@@ -112,8 +112,6 @@ object HisApps {
         "com.android.packageinstaller",
         "com.google.android.permissioncontroller",
         "com.android.permissioncontroller",
-        "com.android.settings",
-        "com.samsung.android.settings",
         "com.google.android.gms",
         "com.google.android.gsf.login",
         "com.osp.app.signin",
@@ -136,8 +134,23 @@ object HisApps {
         "com.android.server.telecom"
     )
 
-    /** The app [packageName] belongs to, or null when it is none she may visit. */
-    fun byPackage(packageName: String): App? = ALL.firstOrNull { packageName in it.packages }
+    /**
+     * Every other launchable app on his phone (1.0.16, at his word: she may open any app he has),
+     * by its label as his launcher shows it, read with [PhoneTime.installed]. The known apps above
+     * keep their names and how their screens move; these move as a list.
+     */
+    @Volatile
+    var others: List<App> = emptyList()
+
+    /** The known apps first, then every other launchable app on his phone. */
+    val now: List<App> get() = ALL + others
+
+    /** An app known only by its label and package: any launchable app on his phone. */
+    fun ofLabel(label: String, packageName: String): App =
+        App(id = label.trim().lowercase(), name = label.trim(), packages = listOf(packageName), names = emptyList(), shape = Shape.FEED, videos = false)
+
+    /** The app [packageName] belongs to, or null when it is none on his phone she can open. */
+    fun byPackage(packageName: String): App? = now.firstOrNull { packageName in it.packages }
 
     /**
      * The app [words] name, or null: her word for it, its name, or one of the other names
@@ -147,7 +160,7 @@ object HisApps {
     fun byWords(words: String): App? {
         val plain = plain(words)
         if (plain.isEmpty()) return null
-        return ALL.firstOrNull { app -> app.words.any { plain(it) == plain } }
+        return now.firstOrNull { app -> app.words.any { plain(it) == plain } }
     }
 
     /**

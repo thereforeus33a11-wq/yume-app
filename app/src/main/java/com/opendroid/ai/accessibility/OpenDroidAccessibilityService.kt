@@ -36,6 +36,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import com.opendroid.ai.core.agent.herRouteHoldsBack
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import android.os.Build
@@ -63,6 +65,13 @@ class OpenDroidAccessibilityService : AccessibilityService() {
     /** His screen, lent to her: told what happens on the screen, and the bar that shows while it is lent. */
     @Inject
     lateinit var hisScreen: com.opendroid.ai.core.life.phone.HisScreen
+
+    @Inject
+    lateinit var mindPresence: com.opendroid.ai.core.mind.MindPresence
+
+    // 1.0.16: her glance at his screen while he uses his phone ([com.opendroid.ai.core.life.phone.HisScreenWatch]).
+    private val screenWatch by lazy { com.opendroid.ai.core.life.phone.HisScreenWatch(packageName) }
+    private var glanceJob: kotlinx.coroutines.Job? = null
 
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var windowManager: WindowManager? = null
@@ -162,12 +171,49 @@ class OpenDroidAccessibilityService : AccessibilityService() {
         if (event == null) return
         // What happens on the screen: when he last touched the phone, and while it is lent to her, what ends it.
         hisScreen.onEvent(event.eventType, event.packageName?.toString().orEmpty(), System.currentTimeMillis())
+        glanceLater(event)
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val pkg = event.packageName?.toString()
             // While his screen is lent to her, or a plan she started is running, what opens is
             // hers: no habit of his is learned from it.
             if (!pkg.isNullOrBlank() && pkg != packageName && !hisScreen.lent && !agentLoop.herPlanInFlight()) {
                 habitRoutineEngine.get().recordAppOpen(pkg)
+            }
+        }
+    }
+
+    /**
+     * 1.0.16: while he uses his phone and her mind runs, what reads on his screen once it has settled is put before her
+     * now and then ([com.opendroid.ai.core.life.phone.HisScreenWatch]): she can comment on it, or not, as she likes. Not
+     * while his screen is lent to her (that is her own outing), and only where her own life and his screen for her are on.
+     */
+    private fun glanceLater(event: AccessibilityEvent) {
+        when (event.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, AccessibilityEvent.TYPE_VIEW_SCROLLED, AccessibilityEvent.TYPE_VIEW_CLICKED -> Unit
+            else -> return
+        }
+        val pkg = event.packageName?.toString().orEmpty()
+        if (pkg.isBlank() || pkg == packageName || hisScreen.lent || !mindPresence.live) return
+        glanceJob?.cancel()
+        glanceJob = serviceScope.launch {
+            kotlinx.coroutines.delay(com.opendroid.ai.core.life.phone.HisScreenWatch.SETTLE_MILLIS)
+            try {
+                val config = settingsRepository.llmConfig.first()
+                if (!config.personaEnabled || !config.personaOwnLife || !config.personaLendScreen || config.herRouteHoldsBack()) return@launch
+                if (hisScreen.lent || !mindPresence.live) return@launch
+                val now = System.currentTimeMillis()
+                val screen = LentScreenHands.read(this@OpenDroidAccessibilityService, now) ?: return@launch
+                val name = try {
+                    packageManager.getApplicationLabel(packageManager.getApplicationInfo(screen.packageName, 0)).toString()
+                } catch (e: Exception) {
+                    ""
+                }
+                val line = screenWatch.glance(screen, name, now) ?: return@launch
+                mindPresence.offer(com.opendroid.ai.core.mind.Seen(now, line))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("HisScreenWatch", "glance failed: ${e.javaClass.simpleName}")
             }
         }
     }

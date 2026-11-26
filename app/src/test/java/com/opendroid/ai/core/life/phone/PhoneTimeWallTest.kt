@@ -115,7 +115,8 @@ class PhoneTimeWallTest {
     fun `her one line to him is the only way out, and what is kept is counts, labels and her search words`() {
         val outing = code(source("core/life/phone/PhoneOuting.kt"))
         assertEquals(1, Regex("""mind\.said\(""").findAll(outing).count())
-        assertTrue(outing.contains("if (step.said.isNotEmpty() && !sayUsed) {"))
+        // 1.0.16: a say: line on any step (changed on purpose: once an outing before).
+        assertTrue(outing.contains("if (step.said.isNotEmpty()) {"))
         // The log is written through its tally only.
         for (call in Regex("""\blog\.(\w+)\(""").findAll(outing).map { it.groupValues[1] }) {
             assertTrue(call, call in setOf("start", "update", "end", "phoneMinutes"))
@@ -128,6 +129,8 @@ class PhoneTimeWallTest {
         assertTrue(engine.contains("): OutingStep.Step? = withContext(ownLife.counted(OwnPurpose.OUTING_STEP)) {\n        stepOfHers(outing, sayUsed, nowMillis, kid, look = false, pictures = pictures, cues = phoneCues(app))"))
         val prompt = code(source("core/life/phone/PhonePrompt.kt"))
         assertTrue(prompt.contains("append(\"you are in \$name: his \$name app, on his screen, which he lent you, logged in as him. \")"))
+        // 1.0.16: what is hers to do there, and what stays his, said as it is.
+        assertTrue(prompt.contains("money (a buy, a gift, a tip) and his sign-ins are his to answer"))
         // A frame of his screen is in memory only, and its bytes are zeroed once looked at (I6).
         assertTrue(outing.contains("frame.bytes.fill(0)"))
         assertFalse(outing.contains("FileOutputStream") || outing.contains("writeBytes"))

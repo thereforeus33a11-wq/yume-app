@@ -384,7 +384,8 @@ object OutingPrompt {
             OutingKind.News.TOPIC -> "going through the news about \"${fenced(parsed.topic.orEmpty())}\""
         }
         is OutingKind.Parsed.Look -> "looking through the phone's camera"
-        is OutingKind.Parsed.Phone -> "on his phone in " + (parsed.app?.name?.lowercase() ?: "one of his video apps") + ", only looking"
+        is OutingKind.Parsed.Phone -> "on his phone in " + (parsed.app?.name?.lowercase() ?: "one of his video apps") + ""
+        is OutingKind.Parsed.Setting -> "changing a setting of yours"
         is OutingKind.Parsed.NotRead -> "out on your own"
     }
 }

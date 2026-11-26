@@ -46,7 +46,10 @@ object LookOnly {
         GATE("a sign-in, a payment, a permission or an install"),
         TYPING("typing anywhere but a search box"),
         PASSWORD("a password field"),
-        UNLABELED("a button that says nothing, so the app cannot tell what it does")
+        UNLABELED("a button that says nothing, so the app cannot tell what it does"),
+
+        /** 1.0.16: in his phone's Settings, what is consent or his lock, or cannot be undone. */
+        CONSENT("a permission, his screen lock or security, or wiping or uninstalling something")
     }
 
     sealed class Verdict {
@@ -56,7 +59,47 @@ object LookOnly {
 
     /** What she is told of a refused tap: what it would have been, and why it is not made. */
     fun told(act: Act): String =
-        "not tapped: that would be ${act.words}, on his account. you have no account of your own here, so you only look"
+        if (act == Act.CONSENT) "not tapped: that would be ${act.words}. permissions, his lock and what cannot be undone are his to answer himself"
+        else "not tapped: that would be ${act.words}. money and his sign-ins are his to answer himself"
+
+    /**
+     * What stays his on his phone (1.0.16, at his word that everything else is hers): spending his
+     * money, and his sign-ins and passwords. A like, a follow, a comment, a post, a message, a share,
+     * a save, typing anywhere, his settings in an app: hers to do or not, as she likes.
+     */
+    val HIS: Set<Act> = setOf(Act.BUY, Act.GIFT, Act.GATE, Act.PASSWORD, Act.CONSENT)
+
+    /** His phone's own Settings apps: hers to change through, all but [SETTINGS_HIS] (1.0.16). */
+    val SETTINGS_PACKAGES: Set<String> = setOf("com.android.settings", "com.samsung.android.settings")
+
+    /**
+     * In his phone's Settings, what stays his: the permission and special-access screens (Android's consent), his screen
+     * lock, passwords, biometrics and security, developer options, and what cannot be undone (a reset, wiping an app's
+     * data, an uninstall). Every other setting (sound, display, wifi, bluetooth, wallpaper, do not disturb...) is hers.
+     */
+    private val SETTINGS_HIS = Regex(
+        """(?i)\b(permission|permissions|special app access|accessibility|device admin|admin apps|install unknown|unknown apps|""" +
+            """display over|appear on top|notification access|usage access|modify system|all files access|""" +
+            """security|screen lock|lock screen|password|passkey|pin\b|pattern|fingerprint|face unlock|biometric|""" +
+            """developer|usb debugging|reset|erase|factory|wipe|uninstall|clear storage|clear data|delete all|""" +
+            """google account|accounts|sign out|remove account|find my)""")
+
+    /** A tap in his phone's Settings that is his: consent, his lock, or what cannot be undone. */
+    fun settingsHis(node: ScreenNode, screen: Screen): Boolean =
+        screen.packageName in SETTINGS_PACKAGES && (SETTINGS_HIS.containsMatchIn(node.shownLabel) || node.password)
+
+    /** Whether a tap on [node] may be made: refused only where it would be one of [HIS]. */
+    fun tap(node: ScreenNode, screen: Screen, app: HisApps.App? = null, asTab: Boolean = false): Verdict {
+        if (node.password) return Verdict.Refused(Act.PASSWORD)
+        if (settingsHis(node, screen)) return Verdict.Refused(Act.CONSENT)
+        if (node.editable) return Verdict.Allowed
+        val strict = strict(node, screen, app, asTab)
+        return if (strict is Verdict.Refused && strict.act in HIS) strict else Verdict.Allowed
+    }
+
+    /** What a tap on [node] would be, read the strict way (every act on his account named): [tap] lets through all but [HIS]. */
+    fun actOf(node: ScreenNode, screen: Screen, app: HisApps.App? = null): Act? =
+        (strict(node, screen, app) as? Verdict.Refused)?.act
 
     /**
      * Whether a tap on [node] may be made, on [screen]. With [asTab] it is a tab she named: a
@@ -69,7 +112,7 @@ object LookOnly {
      * button is read with what is inside it, and one whose words are only a count ("1.2K", "1万")
      * says nothing of what it does.
      */
-    fun tap(node: ScreenNode, screen: Screen, app: HisApps.App? = null, asTab: Boolean = false): Verdict {
+    internal fun strict(node: ScreenNode, screen: Screen, app: HisApps.App? = null, asTab: Boolean = false): Verdict {
         if (node.password) return Verdict.Refused(Act.PASSWORD)
         // A search box is a place to look from; any other field is for writing.
         if (node.editable) return if (isSearchField(node)) Verdict.Allowed else Verdict.Refused(Act.TYPING)
@@ -140,7 +183,9 @@ object LookOnly {
         for (other in screen.tappable) {
             if (other == target || !other.bounds.overlaps(target.bounds)) continue
             if (other.bounds.contains(target.bounds)) {
-                val verdict = if (other.editable && target.editable) Verdict.Allowed else tap(other, screen, app)
+                // Read the strict way: a control drawn over all of what she means to press could take the press by accident,
+                // whatever it is. Pressing that control itself, on purpose, is [tap]'s to allow (1.0.16).
+                val verdict = if (other.editable && target.editable) Verdict.Allowed else strict(other, screen, app)
                 (verdict as? Verdict.Refused)?.takeIf { it.act != Act.UNLABELED || other.bounds == target.bounds }?.let { return KeepOff.Refused(it.act) }
                 continue
             }
@@ -162,7 +207,7 @@ object LookOnly {
     /** Whether text may be typed into [node]: only into a search box, never into a password field. */
     fun typing(node: ScreenNode): Verdict = when {
         node.password -> Verdict.Refused(Act.PASSWORD)
-        node.editable && isSearchField(node) -> Verdict.Allowed
+        node.editable -> Verdict.Allowed
         else -> Verdict.Refused(Act.TYPING)
     }
 
@@ -249,16 +294,12 @@ object LookOnly {
         val front = screen.packageName
         when (front) {
             "com.android.vending", "com.google.android.packageinstaller", "com.android.packageinstaller" -> return Gate.INSTALL
-            "com.google.android.permissioncontroller", "com.android.permissioncontroller", "com.android.settings", "com.samsung.android.settings" ->
-                return Gate.PERMISSION
+            // 1.0.16: his phone's Settings is no gate any more (what is consent in it stays his, [settingsHis]).
+            "com.google.android.permissioncontroller", "com.android.permissioncontroller" -> return Gate.PERMISSION
         }
         if (front in HisApps.GATE_PACKAGES) return if (PAY_PACKAGES.any { front.startsWith(it) }) Gate.PAYMENT else Gate.SIGN_IN
         if (screen.nodes.any { it.password }) return Gate.SIGN_IN
-        // His messages: a box to write a message in, or a screen titled as his inbox.
-        if (screen.nodes.any { it.editable && !isSearchField(it) && MESSAGE_BOX.containsMatchIn(normal(listOf(it.hint, it.desc, it.idName).joinToString(" "))) }) {
-            return Gate.HIS_MESSAGES
-        }
-        if (screen.nodes.any { !it.clickable && it.bounds.bottom <= screen.height * TOP_BAR && normal(it.label) in INBOX_TITLES }) return Gate.HIS_MESSAGES
+        // 1.0.16: his messages are no gate any more: writing in them is hers to do or not.
         for (node in screen.nodes) {
             val said = normal(node.label)
             if (said.isEmpty() || said.length > GATE_CHARS) continue

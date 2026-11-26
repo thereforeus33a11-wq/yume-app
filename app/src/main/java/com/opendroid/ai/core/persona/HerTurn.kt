@@ -558,7 +558,7 @@ class HerTurn internal constructor(private val clock: () -> Long) {
                     kind == com.opendroid.ai.core.life.OutingKind.Kind.LOOK ->
                         ". his message or his voice to you, a call, or his screen going off calls the look off."
                     kind?.onHisScreen == true ->
-                        ". it ends the moment he touches his phone, writes or talks to you, and the app puts his screen back as it was."
+                        ". his finger on the screen does not end it; it ends when his screen goes off, a call comes, or he writes or talks to you, and the app puts his screen back as it was."
                     else -> ", and your outing goes on unless you end it."
                 }
 
