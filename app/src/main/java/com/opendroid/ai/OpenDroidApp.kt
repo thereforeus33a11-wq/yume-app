@@ -51,8 +51,21 @@ class OpenDroidApp : Application() {
         OnDeviceEngineReleaseMonitor(appScope) { liteRTProvider.get().releaseEngine() }
     }
 
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        // Her inner life exists before anything is injected: her engine and her senses find it ready (1.0.21).
+        com.opendroid.ai.core.life.inner.InnerLife.install(java.io.File(base.filesDir, "inner"))
+    }
+
     override fun onCreate() {
         super.onCreate()
+        com.opendroid.ai.core.life.inner.InnerBody.start(this)
+        // His switches for the sense of sound and the tuning log reach her inner life as they change.
+        appScope.launch {
+            settingsRepository.llmConfig.map { it.personaHearScene to it.personaTelemetry }.collect { (scene, telemetry) ->
+                com.opendroid.ai.core.life.inner.InnerLife.current?.let { it.sceneConsent = scene; it.telemetryOn = telemetry }
+            }
+        }
 
         // Installed first so that a crash in any later startup step is captured.
         installCrashHandler()

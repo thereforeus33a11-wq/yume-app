@@ -2335,6 +2335,7 @@ class AgentLoop @Inject constructor(
                 // prompt of a second try differs in nothing but the picture.
                 // How his message was heard, when he said it out loud to her: for this reply only.
                 val heardLine = aloudNow?.let { com.opendroid.ai.core.life.ears.EarsPrompt.aloudLine(it, hearsIt = hearsHim) }
+                if (personaOn) persona.heSaid(userMsg.text)
                 suspend fun herPrompt(picture: com.opendroid.ai.core.persona.OwnPicture?) = persona.chatSystemPrompt(
                     config = chatConfig,
                     relevantContext = relevantContext,
@@ -2662,6 +2663,7 @@ class AgentLoop @Inject constructor(
                 memoryManager.storeMessage(finalReplyMsg, sessionId)
                 // A reply of hers outside her stream (his screen, a picture of his, an answer the phone asked her for): her stream is told.
                 if (personaOn) tellStreamOfHerLine(finalReplyMsg.text, about = com.opendroid.ai.core.persona.HerTurn.ABOUT_HIS_MESSAGE)
+                if (personaOn) persona.herLine(finalReplyMsg.text)
                 // What was not said while she wrote it: all of it when nothing was, none of
                 // it when what was said does not match how the reply now begins.
                 val toSay = if (liveSpeech != null) liveSpeech.rest(finalReplyMsg.text) else finalReplyMsg.text

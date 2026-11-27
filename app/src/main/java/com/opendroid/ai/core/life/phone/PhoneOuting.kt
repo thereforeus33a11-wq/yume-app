@@ -218,6 +218,12 @@ class PhoneOuting(
             }
             val history = ArrayList<String>()
             history += OutingPrompt.historyLine(0, "for your go: line the app " + first.line, null)
+            // What she has learned in this app from the times before (1.0.21), kept on the phone.
+            com.opendroid.ai.core.life.inner.InnerLife.current?.let { inner ->
+                inner.busy(SightGate.load(0), "on his phone in ${app.name.lowercase()}")
+                val learned = com.opendroid.ai.core.life.inner.Experience.lines(app.name.lowercase(), inner.app(packageName), words)
+                if (learned.isNotBlank()) history += learned
+            }
             var seenTalk = life.hisActivityAt.value
             var seenTugs = 0
             var seenSwitches = 0
@@ -306,6 +312,13 @@ class PhoneOuting(
                 val seen: PhonePrompt.Seen = if (sight != null) {
                     val p = sight.now()
                     sightText = sight.text(lastStepAt)
+                    // Through the gate (1.0.21): what changed on the screen is put in front of her only when it is salient and
+                    // relevant enough to be noticed; otherwise it is absorbed or never reaches her. What her hands read off the
+                    // screen to act on is not affected.
+                    if (p != null && sightText.isNotBlank()) {
+                        val gate = com.opendroid.ai.core.life.inner.InnerLife.current
+                        if (gate != null && gate.gateSight(SightGate.percept(p), words, SightGate.load(steps), clock()).fate != com.opendroid.ai.core.life.inner.Attention.Fate.ATTENDED && steps > 0) sightText = ""
+                    }
                     val worth = p == null || p.needsPixels || steps == 0 || p.change.kind == Change.Kind.CUT
                     when {
                         sight.hidden() -> {
@@ -440,6 +453,19 @@ class PhoneOuting(
                         if (did.back) backs++
                         watched += did.watchedMillis
                         did.searched?.let { searches += it }
+                        // What this step taught her about the app: where a tap worked, and what failed.
+                        com.opendroid.ai.core.life.inner.InnerLife.current?.let { inner ->
+                            val opened = did.opened
+                            if (opened != null && did.tab == null) {
+                                val at = here.fingerAt
+                                val w = sight?.now()?.width ?: 0
+                                val h = sight?.now()?.height ?: 0
+                                inner.learnedApp(packageName) { a ->
+                                    com.opendroid.ai.core.life.inner.Experience.tapped(a, opened, if (at != null && w > 0) at.x.toDouble() / w else 0.5, if (at != null && h > 0) at.y.toDouble() / h else 0.5, did.misses == 0, clock())
+                                }
+                            }
+                            if (did.misses > 0) inner.learnedApp(packageName) { a -> com.opendroid.ai.core.life.inner.Experience.failed(a, "tap") }
+                        }
                         if (did.typed != null) tally.bump("typed")
                         did.guard?.let { heldBack++ }
                         did.refused?.let { refused[it.words] = (refused[it.words] ?: 0) + 1 }
@@ -495,6 +521,14 @@ class PhoneOuting(
                 }
                 val endedAt = clock()
                 callsSoFar()
+                // What the outing was to her inner life: remembered, and what worked in this app is kept.
+                com.opendroid.ai.core.life.inner.InnerLife.current?.let { inner ->
+                    inner.free()
+                    if (launched) {
+                        inner.outingEnded(words, won = goal.gains > 0, steps = steps, now = endedAt)
+                        inner.learnedApp(packageName) { a -> com.opendroid.ai.core.life.inner.Experience.walked(a, words, labels.joinToString(" > "), goal.gains > 0, endedAt) }
+                    }
+                }
                 log.end(id, endedBy, tally)
                 herNow.nothing()
                 recorder.put(

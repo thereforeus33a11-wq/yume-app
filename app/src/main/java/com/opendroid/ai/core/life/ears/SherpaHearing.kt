@@ -378,6 +378,8 @@ class SherpaHearing @Inject constructor(
                         for (e in stretch.feed(chunk, now, speech)) offer(p, e)
                         judgeDue(p)
                     }
+                    // Her low-rate sense of the room (only with his agreement for it): reduced to numbers here, the samples kept nowhere.
+                    com.opendroid.ai.core.life.inner.InnerLife.current?.hear(chunk, n, speech, hisNow, now)
                     chunk.fill(0f)
                     shorts.fill(0)
                     voiceNow(p, now, speech)

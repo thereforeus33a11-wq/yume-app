@@ -1110,6 +1110,26 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** His agreement to her continuous sense of sound (its own consent sheet), or taking it back. */
+    fun updatePersonaHearScene(enabled: Boolean) {
+        _llmConfig.value = _llmConfig.value.copy(personaHearScene = enabled)
+        viewModelScope.launch {
+            configSaver.save(
+                revert = { stored -> copy(personaHearScene = stored.personaHearScene) }
+            ) { current -> current.copy(personaHearScene = enabled) }
+        }
+    }
+
+    /** The on-device tuning log, on or off. */
+    fun updatePersonaTelemetry(enabled: Boolean) {
+        _llmConfig.value = _llmConfig.value.copy(personaTelemetry = enabled)
+        viewModelScope.launch {
+            configSaver.save(
+                revert = { stored -> copy(personaTelemetry = stored.personaTelemetry) }
+            ) { current -> current.copy(personaTelemetry = enabled) }
+        }
+    }
+
     /** Whether another voice than his may talk to her. */
     fun updatePersonaEarsOthersMayTalk(enabled: Boolean) {
         _llmConfig.value = _llmConfig.value.copy(personaEarsOthersMayTalk = enabled)

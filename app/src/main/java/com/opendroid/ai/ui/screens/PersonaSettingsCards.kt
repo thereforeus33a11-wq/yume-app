@@ -685,18 +685,6 @@ fun PersonaSettingsCard(
 
             PersonaPicturesRow(onOpenPictures)
 
-            SettingChoiceRow(
-                label = "How much of her files goes into a reply",
-                options = PersonaLibraryBudget.STEPS,
-                selected = config.personaLibraryChars,
-                onSelect = viewModel::updatePersonaLibraryChars
-            )
-            Text(
-                text = "All of her files are stored in the app. The card is in every reply; the pages that fit what you two are talking about are picked on this phone and added, up to this much.",
-                fontSize = 10.sp,
-                color = TextSecondary
-            )
-
             Box(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = config.personaChatProvider.ifBlank { SAME_AS_MAIN },
@@ -853,21 +841,6 @@ fun PersonaSettingsCard(
                 onCheckedChange = viewModel::updatePersonaCheckIns
             )
             if (config.personaCheckInsEnabled) {
-                // When she is awake is hers to say. These two are his, for the old way of waking her only: while her
-                // mind runs as one stream her own gap and the dollar cap bound her (the line under them says so).
-                SettingChoiceRow(
-                    label = OWN_TIME_OLD_GAP_LABEL,
-                    options = ownTimeGapChoices(config.personaOwnTimeMinGapMinutes),
-                    selected = config.personaOwnTimeMinGapMinutes.coerceAtLeast(1),
-                    onSelect = viewModel::updatePersonaOwnTimeMinGap
-                )
-                SettingChoiceRow(
-                    label = OWN_TIME_OLD_COUNT_LABEL,
-                    options = ownTimeCountChoices(config.personaOwnTimeMaxPerDay),
-                    selected = config.personaOwnTimeMaxPerDay.coerceAtLeast(0),
-                    onSelect = viewModel::updatePersonaOwnTimeMaxPerDay
-                )
-                Text(text = ownTimeBoundsLine(config.personaOwnTimeMaxPerDay), fontSize = 10.sp, color = TextSecondary)
                 Text(
                     text = ownTimeActsLine(config.personaActionsEnabled, config.personaRein),
                     fontSize = 10.sp,
@@ -1398,6 +1371,8 @@ private fun HerEarsSettings(
         checked = config.personaOpenMicOnlyCharging,
         onCheckedChange = viewModel::updatePersonaOpenMicOnlyCharging
     )
+    SceneConsentRow(config, viewModel)
+    TelemetryRow(config, viewModel)
     val enrolled = ears.enrolled
     FeedRow(
         name = EARS_ENROL_TITLE,
@@ -2092,6 +2067,79 @@ internal fun HerHandsStatus(config: LLMConfig) {
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
             }) { Text("Open App info") }
+        }
+    }
+}
+
+
+// ── Her sense of the room, and the tuning log (1.0.21). Each sentence says what the code does.
+
+internal const val SCENE_TITLE = "Let her hear the room"
+internal const val SCENE_HINT =
+    "While her ears are open, she also senses the sound around her once a second: how loud it is, whether there is a voice or music or quiet, " +
+        "and how keyed up your voice sounds. That is done on this phone and kept as a few numbers, never as sound. Words still come only " +
+        "from her ears' speech recognition. Most of it passes her by; she notices only some. Off until you agree."
+internal const val SCENE_CONSENT =
+    "Her microphone is already used by her ears while they are open (the notification and the mic indicator show it). " +
+        "This lets her also keep a sense of the room from that same stream: loudness, voice, music, quiet, and how tense your voice is. " +
+        "No sound is stored or sent. You can turn it off here at any time."
+internal const val TELEMETRY_TITLE = "Keep a tuning log on this phone"
+internal const val TELEMETRY_HINT =
+    "Numbers only (timings of her taps, how outings ended, what her senses scored and what she noticed, how strong her drives were), " +
+        "never screen text, never what anyone said. It stays in a file on this phone; nothing is sent. Off until you turn it on."
+
+@Composable
+private fun SceneConsentRow(config: LLMConfig, viewModel: SettingsViewModel) {
+    var asking by remember { mutableStateOf(false) }
+    SettingSwitchRow(
+        title = SCENE_TITLE,
+        description = SCENE_HINT,
+        checked = config.personaHearScene,
+        onCheckedChange = { on -> if (on) asking = true else viewModel.updatePersonaHearScene(false) }
+    )
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(SCENE_TITLE) },
+            text = { Text(SCENE_CONSENT) },
+            confirmButton = { TextButton(onClick = { asking = false; viewModel.updatePersonaHearScene(true) }) { Text("AGREE") } },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text("NO") } }
+        )
+    }
+}
+
+/** The tuning log's switch, and Export (share sheet) and Clear for what it holds. */
+@Composable
+fun TelemetryRow(config: LLMConfig, viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    SettingSwitchRow(
+        title = TELEMETRY_TITLE,
+        description = TELEMETRY_HINT,
+        checked = config.personaTelemetry,
+        onCheckedChange = viewModel::updatePersonaTelemetry
+    )
+    val log = com.opendroid.ai.core.life.inner.InnerLife.current?.telemetry
+    if (log != null) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                text = "EXPORT",
+                fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = AccentCyan,
+                modifier = Modifier.clickable {
+                    val file = log.exportFile() ?: return@clickable
+                    val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".innerlog", file)
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(android.content.Intent.createChooser(send, "Export the tuning log").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            )
+            Text(
+                text = "CLEAR",
+                fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = AccentRed,
+                modifier = Modifier.clickable { log.clear() }
+            )
         }
     }
 }

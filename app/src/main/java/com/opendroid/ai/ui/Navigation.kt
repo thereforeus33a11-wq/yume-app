@@ -378,6 +378,7 @@ fun OpenDroidNavigation(
 
 sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
     object Chat : Screen("chat", "Chat", Icons.Default.Chat)
+    object Mind : Screen("mind", "Mind", Icons.Default.Favorite)
     object Plan : Screen("plan", "Plan", Icons.Default.List)
     object Memory : Screen("memory", "Memory", Icons.Default.Star)
     object Social : Screen("social", "Social", Icons.Default.Share)
@@ -389,6 +390,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
 /** The tabs of the dashboard, in the order the bar shows them. */
 internal val DASHBOARD_TABS: List<Screen> = listOf(
     Screen.Chat,
+    Screen.Mind,
     Screen.Plan,
     Screen.Memory,
     Screen.Social,
@@ -532,10 +534,16 @@ fun MainDashboard(
                 label = "DashboardTabTransition"
             ) { tab ->
                 when (tab) {
-                    Screen.Chat -> ChatScreen(
-                        viewModel = chatViewModel,
-                        onOpenSettings = { currentTab = Screen.Settings }
-                    )
+                    Screen.Chat -> androidx.compose.foundation.layout.Column {
+                        com.opendroid.ai.ui.screens.MindStrip(onOpen = { currentTab = Screen.Mind })
+                        androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+                            ChatScreen(
+                                viewModel = chatViewModel,
+                                onOpenSettings = { currentTab = Screen.Settings }
+                            )
+                        }
+                    }
+                    Screen.Mind -> com.opendroid.ai.ui.screens.MindScreen()
                     Screen.Plan -> PlanScreen(viewModel = planViewModel)
                     Screen.Memory -> MemoryScreen(viewModel = memoryViewModel)
                     Screen.Social -> SocialScreen(viewModel = socialViewModel)

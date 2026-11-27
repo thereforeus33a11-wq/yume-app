@@ -304,6 +304,14 @@ data class LLMConfig(
     val personaOpenMic: Boolean = false,
     /** Her ears open only while the phone is charging. */
     val personaOpenMicOnlyCharging: Boolean = false,
+    /**
+     * Her continuous sense of the sound around her (1.0.21): loudness, a voice or music or quiet, how keyed up his voice is,
+     * made on the phone from the stream her ears already have, only while her open mic is on. Kept as a few numbers, never as
+     * audio. Off until he agrees to it on its own consent sheet.
+     */
+    val personaHearScene: Boolean = false,
+    /** The tuning log (1.0.21): numbers about her senses and motor timing, in a file on this phone only; he can export it. Off until he turns it on. */
+    val personaTelemetry: Boolean = false,
     /** Another voice than his may talk to her (marked as not his, and never a command); otherwise it is counted only. */
     val personaEarsOthersMayTalk: Boolean = false,
     /**

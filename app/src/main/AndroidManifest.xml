@@ -229,6 +229,17 @@
             </intent-filter>
         </service>
 
+    
+        <!-- The tuning log, handed to the share sheet only when he taps Export (1.0.21). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.innerlog"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/inner_paths" />
+        </provider>
     </application>
 
 </manifest>

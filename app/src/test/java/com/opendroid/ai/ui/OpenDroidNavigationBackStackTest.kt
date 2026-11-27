@@ -182,7 +182,7 @@ class OpenDroidNavigationBackStackTest {
             assertTrue(tab === DashboardTabSaver.restore(saved!!))
             assertTrue(tab === dashboardTab(tab.route))
         }
-        assertEquals(7, DASHBOARD_TABS.map { it.route }.distinct().size)
+        assertEquals(8, DASHBOARD_TABS.map { it.route }.distinct().size)
         // A route no tab has, as after an update that drops one, is where the dashboard starts.
         assertTrue(Screen.Chat === dashboardTab("no-such-tab"))
         assertTrue(Screen.Chat === dashboardTab(null))

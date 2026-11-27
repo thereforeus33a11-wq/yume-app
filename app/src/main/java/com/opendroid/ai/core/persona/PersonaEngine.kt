@@ -125,6 +125,12 @@ class PersonaEngine @Inject constructor(
     private val affectState = java.util.concurrent.atomic.AtomicReference(AffectModel.State())
 
     init {
+        // 1.0.21: her inner life reads how she feels from here and tells her small feelings and her urges back.
+        com.opendroid.ai.core.life.inner.InnerLife.current?.let { inner ->
+            inner.affect = { AffectModel.read(affectState.get(), clock()) }
+            inner.feel = { a -> happened(a, clock()) }
+            inner.onUrge = { _ -> scope.launch { ownTimeOnUrge() } }
+        }
         scope.launch {
             try {
                 affectState.compareAndSet(AffectModel.State(), AffectModel.decode(memory.affectRaw()))
@@ -138,12 +144,15 @@ class PersonaEngine @Inject constructor(
 
     /** Something happened to her that matters, appraised as [appraisal] ([AffectModel.appraise]); how she is is kept. Never fails the caller. */
     fun happened(appraisal: AffectModel.Appraisal, nowMillis: Long = clock()) {
-        val next = affectState.updateAndGet { AffectModel.appraise(it, appraisal, nowMillis) }
+        // As she, with her disposition, would take it ([com.opendroid.ai.core.life.inner.Traits]).
+        val mine = com.opendroid.ai.core.life.inner.InnerLife.current?.shape(appraisal) ?: appraisal
+        val next = affectState.updateAndGet { AffectModel.appraise(it, mine, nowMillis) }
         keepAffect(next)
     }
 
     /** He spoke to her at [nowMillis] ([AffectModel.heSpoke]). */
     fun heSpoke(nowMillis: Long = clock()) {
+        // The drives hear of it from [heSaid], which has his words; without them (a message of another kind), only the gap.
         val next = affectState.updateAndGet { AffectModel.heSpoke(it, nowMillis) }
         keepAffect(next)
     }
@@ -163,11 +172,40 @@ class PersonaEngine @Inject constructor(
     /** How she is at [nowMillis] ([AffectModel.read]), with [fatigue] pulling her mood down. */
     fun affectReading(nowMillis: Long = clock(), fatigue: Double = 0.0): AffectModel.Reading = AffectModel.read(affectState.get(), nowMillis, fatigue)
 
+    /** His words reached her (1.0.21): her drives, her memory of what he said and her cue for what it brings to mind. */
+    fun heSaid(text: String, nowMillis: Long = clock()) {
+        com.opendroid.ai.core.life.inner.InnerLife.current?.let {
+            it.card(store.card(), PersonaVoice.sections(store.card()), ownerName())
+            it.heSpoke(text, nowMillis)
+        }
+    }
+
+    /** A line of hers went out (1.0.21): her own phrases learn from what she actually says. */
+    fun herLine(text: String, nowMillis: Long = clock()) {
+        if (text.isNotBlank()) com.opendroid.ai.core.life.inner.InnerLife.current?.said(text, nowMillis)
+    }
+
+    /** One of her drives is past its urge: her next moment comes forward by the same rule as for an unlock, nothing more. */
+    suspend fun ownTimeOnUrge() {
+        try {
+            ownTimeOnUnlock(heLastWroteAt = null, nowMillis = clock())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Her urge did not bring her moment forward: ${e.javaClass.simpleName}")
+        }
+    }
+
     /** Her own voice sections of her card as they stand, to be said again at the end of her prompt ([PersonaVoice.reminder]). */
     fun voiceReminder(): String = PersonaVoice.reminder(store.card(), ownerName())
 
     /** Her prompt's lines of how she is, or empty at rest. Reads what is held; waits for nothing. */
-    private fun affectBlock(nowMillis: Long): String = AffectModel.lines(AffectModel.read(affectState.get(), nowMillis))
+    private fun affectBlock(nowMillis: Long): String {
+        val inner = com.opendroid.ai.core.life.inner.InnerLife.current
+        // What her body feels (the phone's state) reaches her mood, at most every ten minutes; her mind's other lines follow.
+        inner?.bodyFeelings(nowMillis)?.forEach { happened(it, nowMillis) }
+        return listOf(AffectModel.lines(AffectModel.read(affectState.get(), nowMillis)), inner?.lines(nowMillis).orEmpty()).filter { it.isNotBlank() }.joinToString("\n")
+    }
 
     /**
      * Her body for her hands on his screen at [nowMillis] (1.0.19): her sleep pressure from how long she has been awake and how
@@ -180,6 +218,7 @@ class PersonaEngine @Inject constructor(
         val awake = if (state.lastWokeAt in 1..nowMillis) nowMillis - state.lastWokeAt else 0L
         val slept = if (state.lastWokeAt > 0 && state.lastSleptMillis > 0) state.lastSleptMillis else need
         val fatigue = com.opendroid.ai.core.life.phone.MotorModel.fatigue(awake, slept)
+        com.opendroid.ai.core.life.inner.InnerLife.current?.sleep(awake, slept, nowMillis)
         val base = com.opendroid.ai.core.life.phone.MotorModel.Body(fatigue = fatigue)
         return AffectModel.bodyOf(AffectModel.read(affectState.get(), nowMillis, fatigue), base)
     }
@@ -2070,6 +2109,8 @@ class PersonaEngine @Inject constructor(
         try {
             // Her notebook as this build has it, before she goes over it: a new build can start in her sleep.
             seedOnce()
+            // Her memory of what she lived is compressed while she sleeps: details go before the gist, the gist before the feeling.
+            com.opendroid.ai.core.life.inner.InnerLife.current?.consolidate(nowMillis)
             val started = System.currentTimeMillis()
             val heldBack = config.holdsBackDetails(RouteClassifier.personaRoute(config))
             val owner = ownerName()
