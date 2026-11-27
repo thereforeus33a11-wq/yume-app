@@ -145,7 +145,7 @@ class PersonaPictureHooksTest {
         val senses = source("ui/screens/HerSensesCard.kt")
         assertTrue(senses.contains("SensesSwitch(SensesWording.SEES_TITLE, SensesWording.SEES_HINT, config.personaChatSeesImages, senses::sees)"))
         val hint = com.opendroid.ai.ui.screens.SensesWording.SEES_HINT
-        assertTrue(hint.contains("my screen when i say \"read my screen\", a picture of her,"))
+        assertTrue(hint.contains("your screen when you say \"read my screen\", a picture of her,"))
         assertTrue(hint.contains("what is on a picture of her she is told in words, from its captions"))
     }
 

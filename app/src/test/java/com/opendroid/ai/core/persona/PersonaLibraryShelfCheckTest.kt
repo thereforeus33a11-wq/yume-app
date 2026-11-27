@@ -81,7 +81,7 @@ class PersonaLibraryShelfCheckTest {
         }
         val card = File(assets, "card.md").readText()
         assertTrue(card.contains("ichiman, ten thousand yen, cash first"))
-        assertTrue(card.contains("Slut is a title you gave yourself"))
+        assertTrue(card.contains("Slut is a title i gave myself"))
         assertTrue(shelf().pages.any { it.body.contains("ichiman") })
         // The heading claims that of the cause and of nothing else.
         assertFalse(PersonaPrompts.UNDER_HEADING.contains("any of this"))
@@ -194,9 +194,9 @@ class PersonaLibraryShelfCheckTest {
         }
         val card = File(assets, "card.md").readText()
         assertTrue(card.contains("WHO GETS WHICH LANGUAGE"))
-        assertTrue(card.contains("Anyone who writes or speaks Japanese to you, or who you guess would rather"))
+        assertTrue(card.contains("Anyone who writes or speaks Japanese to me, or who i guess would rather"))
         assertTrue(card.contains("日本語でいい？"))
-        assertTrue(card.contains("Never sorry for your English."))
+        assertTrue(card.contains("Never sorry for my English."))
         // The school half of her English is hers, and nothing American-raised.
         assertTrue(card.contains("Part is school: textbook grammar, big exam words, set phrases"))
         assertTrue(card.contains("Nothing only someone raised in America would say."))

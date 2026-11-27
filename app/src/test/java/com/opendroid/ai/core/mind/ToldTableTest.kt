@@ -172,7 +172,7 @@ class ToldTableTest {
         Row("time of her own switched off or on", "he switched time of my own ",
             "core/mind/HerMindTest.kt", "with time of her own off she is told so, her next and sleep lines are answered, and she is told when he switches it on", "OWN_TIME_SWITCHED_ON"),
         Row("time of her own switched on while that day's spend is past his cap", "slowed for now: today's budget for my own time is spent.",
-            "core/mind/HerMindToldTest.kt", "with time of her own switched off, i now names no pace and no budget of it, and its slowing is told only once he switches it on", "OWN_TIME_SWITCHED_ON_SLOWED"),
+            "core/mind/HerMindToldTest.kt", "with time of her own switched off, you now names no pace and no budget of it, and its slowing is told only once he switches it on", "OWN_TIME_SWITCHED_ON_SLOWED"),
         Row("next: and sleep: while time of her own is off", "my next: line is kept as my gap for when time of my own is on again",
             "core/mind/HerMindTest.kt", "with time of her own off she is told so, her next and sleep lines are answered, and she is told when he switches it on", "NEXT_OWN_TIME_OFF"),
         Row("the rules of her stream made again for what she can do", "what i can do changed: his settings, or what the phone lets the app do",

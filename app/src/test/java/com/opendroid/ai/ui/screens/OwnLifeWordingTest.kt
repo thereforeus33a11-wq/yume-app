@@ -114,7 +114,7 @@ class OwnLifeWordingTest {
         )
         val go = PersonaOwnTime.goLine(life)!!
         assertTrue(go, go.contains("his settings ask him first: he gets a notification that i want to go off (not my words), and it starts once he lets me."))
-        assertTrue(go, go.contains("if he says not now, or does not answer within 30 minutes, it does not start, and you are told at your next moment."))
+        assertTrue(go, go.contains("if he says not now, or does not answer within 30 minutes, it does not start, and i am told at my next moment."))
         assertFalse(go, go.contains("it starts right after this moment"))
         assertTrue(PersonaOwnTime.goLine(life.copy(asks = false))!!.contains("it starts right after this moment"))
         assertEquals(30, PersonaOwnTime.OUTING_ASK_WAITS_MINUTES)

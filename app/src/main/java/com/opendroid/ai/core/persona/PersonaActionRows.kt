@@ -300,9 +300,9 @@ object PersonaActionRows {
 
     /** What her stream is told of it ([changeNotRunRecord]): plain facts, and the choice stays hers. */
     const val CHANGE_NOT_RUN_TOLD =
-        "the phone's planner changed the plan for your command while it ran, after a step had brought back other people's " +
-            "words (a notification, a message, a page): what it added or changed did not run, and your plan went on as you " +
-            "started it. a command you write yourself runs as yours."
+        "the phone's planner changed the plan for my command while it ran, after a step had brought back other people's " +
+            "words (a notification, a message, a page): what it added or changed did not run, and my plan went on as i " +
+            "started it. a command i write myself runs as mine."
 
     /**
      * What the chat bubble shows of a reply of hers that is still streaming in, and what

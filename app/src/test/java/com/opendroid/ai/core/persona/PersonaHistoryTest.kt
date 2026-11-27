@@ -470,7 +470,7 @@ class PersonaHistoryTest {
                 "Running: 6 steps",
                 PersonaPrompts.PLANNER_LABEL + goesOn + "step 4 worked, on to the next",
                 PersonaPrompts.PLANNER_LABEL + goesOn + "step 5 worked, on to the next",
-                "Message sent to Bob! / My alarm is set for 7:00 AM!"
+                "Message sent to Bob! / Your alarm is set for 7:00 AM!"
             ),
             shaped.deviceActivity
         )

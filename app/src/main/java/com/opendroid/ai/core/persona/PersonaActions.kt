@@ -384,10 +384,10 @@ object PersonaActions {
 
     /** What her stream is told of it ([notNamedRecord]): plain facts, and the choice stays hers. */
     fun notNamedTold(nothingLeft: Boolean): String =
-        "the phone's planner pointed a step of the plan for your command at a number or an address your command did not name " +
+        "the phone's planner pointed a step of the plan for my command at a number or an address my command did not name " +
             "(it stands in a notification or one of the app's lines), so that step did not run" +
-            (if (nothingLeft) " and nothing else of it was left to run." else "; the rest of your command runs.") +
-            " a command you write with that number or address in it runs as yours."
+            (if (nothingLeft) " and nothing else of it was left to run." else "; the rest of my command runs.") +
+            " a command i write with that number or address in it runs as mine."
 
     /** The note for a plan of hers that ran on her free rein with a saved macro that sends words. */
     const val STORED_WORDS_RAN = "Run on her free rein: it runs a saved macro that sends the words saved in it. They are on the plan in the chat."

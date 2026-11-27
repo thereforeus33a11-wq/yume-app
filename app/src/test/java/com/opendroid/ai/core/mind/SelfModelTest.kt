@@ -107,7 +107,7 @@ class SelfModelTest {
         val after = model(battery = 41, hearing = SelfModel.Hearing.TRANSCRIPT, earbuds = SelfModel.Earbuds.WIRED, slowed = "today's talk budget is spent")
         val changes = SelfModel.changes(before, after, utc)
         assertTrue(changes.contains("me, now: battery: 41 %, falling, was 44 %, falling"))
-        assertTrue(changes.any { it.startsWith("me, now: hearing: i get the phone's transcript") && it.contains("was me hear his voice myself") })
+        assertTrue(changes.any { it.startsWith("me, now: hearing: i get the phone's transcript") && it.contains("was i hear his voice myself") })
         assertTrue(changes.any { it.startsWith("me, now: earbuds: in, wired") })
         assertTrue(changes.any { it.startsWith("me, now: while i speak: he is heard over my voice") })
         assertTrue(changes.contains("me, now: my thinking while he talks: slowed: today's talk budget is spent, was at its full pace"))

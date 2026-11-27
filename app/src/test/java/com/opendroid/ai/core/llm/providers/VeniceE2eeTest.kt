@@ -363,13 +363,13 @@ class VeniceE2eeTest {
     @Test
     fun `her request is marked with marks of the app's own, and nothing is moved out of its place`() {
         val folded = VeniceE2eeMessages.fold("card", listOf(his("one"), hers("two"), his("three")), persona = true)
-        assertEquals("card\n\n=== EARLIER IN THIS CONVERSATION (oldest first) ===\n[he] one\n[you] two", folded.system)
+        assertEquals("card\n\n=== EARLIER IN THIS CONVERSATION (oldest first) ===\n[he] one\n[me] two", folded.system)
         assertEquals("three", folded.user)
         assertTrue(folded.marked)
 
         // A line of hers stored after his newest one stays after it.
         val trailing = VeniceE2eeMessages.fold("card", listOf(his("one"), hers("two"), his("three"), hers("four")), persona = true)
-        assertTrue(trailing.system, trailing.system.endsWith("[he] one\n[you] two\n[he] three\n[you] four"))
+        assertTrue(trailing.system, trailing.system.endsWith("[he] one\n[me] two\n[he] three\n[me] four"))
         assertEquals("(continue)", trailing.user)
         assertEquals("(continue)", VeniceE2eeMessages.fold("card", emptyList(), persona = true).user)
 
@@ -383,40 +383,40 @@ class VeniceE2eeTest {
     @Test
     fun `a reply of hers loses the app's marks and what a model wrote on in his name, and nothing else`() {
         fun unfold(reply: String) = VeniceE2eeMessages.unfoldReply(reply, marked = true)
-        assertEquals("fine. whatever", unfold("[you] fine. whatever"))
-        assertEquals("fine. whatever", unfold("  [You]fine. whatever"))
+        assertEquals("fine. whatever", unfold("[me] fine. whatever"))
+        assertEquals("fine. whatever", unfold("  [Me]fine. whatever"))
         // The model wrote his next line and an answer to it: the transcript, not her reply.
-        assertEquals("fine", unfold("fine\n[he] are you mad\n[you] no"))
-        assertEquals("fine\nreally", unfold("[you] fine\nreally\n  [He] sure?\n[you] yes\n[he] ok"))
+        assertEquals("fine", unfold("fine\n[he] are you mad\n[me] no"))
+        assertEquals("fine\nreally", unfold("[me] fine\nreally\n  [He] sure?\n[me] yes\n[he] ok"))
         // It wrote his next line and stopped there, or ran out of length inside it: a
         // question he never asked is not kept under her name.
         assertEquals("fine. its done", unfold("fine. its done\n[he] and the other one?"))
-        assertEquals("fine. its done", unfold("[you] fine. its done\n\n[he] and the oth"))
+        assertEquals("fine. its done", unfold("[me] fine. its done\n\n[he] and the oth"))
         assertEquals("fine\n>> open the map", unfold("fine\n>> open the map\n[he] wai"))
         // It said his last line over before it answered: her reply is what follows her mark.
-        assertEquals("what", unfold("[he] hello?\n[you] what"))
-        assertEquals("obviously", unfold("[he] did you feed the bees\n[you] obviously"))
-        assertEquals("obviously", unfold("  [He] did you feed the bees\n[he] well?\n  [You]   obviously\n[he] good\n[you] mm"))
-        assertEquals("two lines\nof hers", unfold("[you] [he] hello?\n[you] two lines\nof hers"))
+        assertEquals("what", unfold("[he] hello?\n[me] what"))
+        assertEquals("obviously", unfold("[he] did you feed the bees\n[me] obviously"))
+        assertEquals("obviously", unfold("  [He] did you feed the bees\n[he] well?\n  [Me]   obviously\n[he] good\n[me] mm"))
+        assertEquals("two lines\nof hers", unfold("[me] [he] hello?\n[me] two lines\nof hers"))
         // A reply is never turned into nothing: with no line of hers in it, it is handed on as it came.
         assertEquals("[he] hello?", unfold("[he] hello?"))
-        assertEquals("[he] hello?\n[he] anyone", unfold("[you] [he] hello?\n[he] anyone"))
-        assertEquals("[he] hello?\n[you]", unfold("[he] hello?\n[you]"))
-        assertEquals("[he] hello?\n[you]  \n[he] well", unfold("[he] hello?\n[you]  \n[he] well"))
+        assertEquals("[he] hello?\n[he] anyone", unfold("[me] [he] hello?\n[he] anyone"))
+        assertEquals("[he] hello?\n[me]", unfold("[he] hello?\n[me]"))
+        assertEquals("[he] hello?\n[me]  \n[he] well", unfold("[he] hello?\n[me]  \n[he] well"))
     }
 
     @Test
     fun `it is said whether a reply was ended at a line made up for him`() {
         fun ended(reply: String, marked: Boolean = true) = VeniceE2eeMessages.unfold(reply, marked).endedAtHisMark
-        assertTrue(ended("fine\n[he] are you mad\n[you] no"))
+        assertTrue(ended("fine\n[he] are you mad\n[me] no"))
         assertTrue(ended("fine. its done\n[he] and the oth"))
-        assertTrue(ended("[he] hello?\n[you] what\n[he] nothing"))
+        assertTrue(ended("[he] hello?\n[me] what\n[he] nothing"))
         // Only a mark taken off, or nothing done at all: the reply ends where the model ended it.
-        assertFalse(ended("[you] fine. whatever"))
-        assertFalse(ended("[he] hello?\n[you] what"))
+        assertFalse(ended("[me] fine. whatever"))
+        assertFalse(ended("[he] hello?\n[me] what"))
         assertFalse(ended("[he] hello?"))
         assertFalse(ended("he: hello?\nme: busy"))
-        assertFalse(ended("fine\n[he] are you mad\n[you] no", marked = false))
+        assertFalse(ended("fine\n[he] are you mad\n[me] no", marked = false))
     }
 
     @Test
@@ -435,7 +435,7 @@ class VeniceE2eeTest {
             "he: where are they\nyou: at your uncles. obviously",
             // Brackets inside a line are not the app's mark at the start of one.
             "fine. [he] is what the app calls you",
-            "tell him [you] is me",
+            "tell him [me] is me",
             "the: what",
             "she: said no",
             "then he: nothing. he said nothing",
@@ -445,7 +445,7 @@ class VeniceE2eeTest {
             assertEquals(kept, unfold(kept))
         }
         // A request that carried no marks gets its reply exactly as it came.
-        assertEquals("[you] a\n[he] b\n[you] c", VeniceE2eeMessages.unfoldReply("[you] a\n[he] b\n[you] c", marked = false))
+        assertEquals("[me] a\n[he] b\n[me] c", VeniceE2eeMessages.unfoldReply("[me] a\n[he] b\n[me] c", marked = false))
     }
 
     @Test
@@ -473,7 +473,7 @@ class VeniceE2eeTest {
     fun `a beat of her stream is folded as her stream so far, and nothing the phone told her stands as his`() {
         val window = com.opendroid.ai.core.mind.BeatPrompt.Window()
         window.add(com.opendroid.ai.core.mind.BeatPrompt.Window.Pair(1_000L, "[14:03:01.0] the phone: charger in", emptyList(), "hush", emptyList()))
-        window.add(com.opendroid.ai.core.mind.BeatPrompt.Window.Pair(2_000L, "[14:03:05.0] your ready line was not said: he kept talking", emptyList(), "<< fine", emptyList()))
+        window.add(com.opendroid.ai.core.mind.BeatPrompt.Window.Pair(2_000L, "[14:03:05.0] my ready line was not said: he kept talking", emptyList(), "<< fine", emptyList()))
         val beat = com.opendroid.ai.core.mind.BeatPrompt.request(
             prefix = "her start",
             window = window,
@@ -488,8 +488,8 @@ class VeniceE2eeTest {
 
         assertEquals(
             "her start\n\n${VeniceE2eeMessages.STREAM_HEADING}\n" +
-                "[what came] [14:03:01.0] the phone: charger in\n[you] hush\n" +
-                "[what came] [14:03:05.0] your ready line was not said: he kept talking\n[you] << fine",
+                "[what came] [14:03:01.0] the phone: charger in\n[me] hush\n" +
+                "[what came] [14:03:05.0] my ready line was not said: he kept talking\n[me] << fine",
             folded.system
         )
         assertEquals("[14:03:20.0] another voice, not his, spoke to you", folded.user)
@@ -498,11 +498,11 @@ class VeniceE2eeTest {
         assertTrue(folded.marked)
 
         // A reply that goes on to write what came next is cut there, as a line made up for him is in a talk.
-        val unfolded = VeniceE2eeMessages.unfold("hush\n[what came] [14:03:25.0] he typed: hi\n[you] say: hi", folded.marked)
+        val unfolded = VeniceE2eeMessages.unfold("hush\n[what came] [14:03:25.0] he typed: hi\n[me] say: hi", folded.marked)
         assertEquals("hush", unfolded.text)
         assertTrue(unfolded.endedAtHisMark)
-        assertEquals("hush", VeniceE2eeMessages.unfoldReply("[you] hush", folded.marked))
-        assertEquals("say: what", VeniceE2eeMessages.unfoldReply("[what came] [14:03:25.0] he typed: hi\n[you] say: what", folded.marked))
+        assertEquals("hush", VeniceE2eeMessages.unfoldReply("[me] hush", folded.marked))
+        assertEquals("say: what", VeniceE2eeMessages.unfoldReply("[what came] [14:03:25.0] he typed: hi\n[me] say: what", folded.marked))
 
         // Her talk outside her stream keeps its own marks.
         val talk = VeniceE2eeMessages.fold("card", listOf(his("one"), hers("two"), his("three")), persona = true)

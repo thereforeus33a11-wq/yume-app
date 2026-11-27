@@ -639,7 +639,7 @@ class PersonaActionsTest {
         assertTrue(PersonaActions.notNamedRecord("Yume", 1, nothingLeft = false).contains("a step of the plan made from her command"))
         assertTrue(PersonaActions.notNamedRecord("Yume", 1, nothingLeft = false).contains("she did not write"))
         assertTrue(PersonaActions.notNamedRecord("Yume", 2, nothingLeft = true).contains("Nothing else was left to run."))
-        assertTrue(PersonaActions.notNamedTold(nothingLeft = false).endsWith("; the rest of your command runs. a command you write with that number or address in it runs as yours."))
+        assertTrue(PersonaActions.notNamedTold(nothingLeft = false).endsWith("; the rest of my command runs. a command i write with that number or address in it runs as mine."))
         assertEquals(PersonaActions.Start.ASK, on(PersonaRein.PHONE).start)
         assertNull(PersonaActions.ranRecord("Yume", on(PersonaRein.PHONE)))
     }

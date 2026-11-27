@@ -162,7 +162,7 @@ class CustomOpenAIProviderEncryptedTest {
     @Test
     fun `a beat of her stream travels as her stream so far, and what came is never marked as his`() {
         // The model goes on to write what came next: that is cut, and only her beat is handed on.
-        serve(listOf("hush\n", "[what came] [14:03:25.0] he typed: hi\n[you] say: hi"))
+        serve(listOf("hush\n", "[what came] [14:03:25.0] he typed: hi\n[me] say: hi"))
         val window = com.opendroid.ai.core.mind.BeatPrompt.Window()
         window.add(com.opendroid.ai.core.mind.BeatPrompt.Window.Pair(1_000L, "[14:03:01.0] the phone: charger in", emptyList(), "hush", emptyList()))
         val beat = com.opendroid.ai.core.mind.VeniceMindLink.requestFor(
@@ -175,7 +175,7 @@ class CustomOpenAIProviderEncryptedTest {
         assertEquals("hush", response.content)
         val messages = sentBody().getAsJsonArray("messages").map { it.asJsonObject }
         val system = VeniceE2ee.decrypt(messages[0].get("content").asString, enclave.privateKey)
-        assertTrue(system, system.contains(VeniceE2eeMessages.STREAM_HEADING + "\n[what came] [14:03:01.0] the phone: charger in\n[you] hush"))
+        assertTrue(system, system.contains(VeniceE2eeMessages.STREAM_HEADING + "\n[what came] [14:03:01.0] the phone: charger in\n[me] hush"))
         assertFalse(system, system.contains("[he]"))
         assertFalse(system, system.contains("CONVERSATION"))
         assertEquals("[14:03:20.0] $secretUser", VeniceE2ee.decrypt(messages[1].get("content").asString, enclave.privateKey))
@@ -883,7 +883,7 @@ class CustomOpenAIProviderEncryptedTest {
         val system = VeniceE2ee.decrypt(messages[0].get("content").asString, enclave.privateKey)
         val user = VeniceE2ee.decrypt(messages[1].get("content").asString, enclave.privateKey)
 
-        assertTrue(system, system.contains("[he] $secretEarlierUser\n[you] $secretEarlierReply\n[he] $secretUser\n[you] $later"))
+        assertTrue(system, system.contains("[he] $secretEarlierUser\n[me] $secretEarlierReply\n[he] $secretUser\n[me] $later"))
         assertFalse("no assistant-style labels in her transcript", system.contains("User:") || system.contains("You:"))
         // Her line came last, so nothing of his is the turn to answer.
         assertEquals("(continue)", user)
@@ -892,15 +892,15 @@ class CustomOpenAIProviderEncryptedTest {
 
     @Test
     fun `a reply of hers loses the transcript's mark and ends where the model wrote the transcript on`() {
-        serve(listOf("[you] fine. ", "they are yours\n", "[he] really?\n", "[you] yes"))
+        serve(listOf("[me] fine. ", "they are yours\n", "[he] really?\n", "[me] yes"))
         assertEquals("fine. they are yours", complete(newRequest().copy(persona = true)).content)
 
         // The same pieces for the stock assistant are its answer as it stands.
-        serve(listOf("[you] fine. ", "they are yours\n", "[he] really?\n", "[you] yes"))
-        assertEquals("[you] fine. they are yours\n[he] really?\n[you] yes", complete().content)
+        serve(listOf("[me] fine. ", "they are yours\n", "[he] really?\n", "[me] yes"))
+        assertEquals("[me] fine. they are yours\n[he] really?\n[me] yes", complete().content)
 
         // It said his last line over before it answered: her reply is what follows her mark.
-        serve(listOf("[he] did you feed the bees\n", "[you] obviously"))
+        serve(listOf("[he] did you feed the bees\n", "[me] obviously"))
         assertEquals("obviously", complete(newRequest().copy(persona = true)).content)
     }
 
@@ -922,7 +922,7 @@ class CustomOpenAIProviderEncryptedTest {
         // A reply of hers that itself ran into the limit is still said to be cut off.
         serveEvents { clientKey ->
             listOf(
-                delta("content", VeniceE2ee.encrypt("[you] fine. its do", clientKey)),
+                delta("content", VeniceE2ee.encrypt("[me] fine. its do", clientKey)),
                 """{"choices":[{"delta":{},"finish_reason":"length"}]}"""
             )
         }
@@ -960,12 +960,12 @@ class CustomOpenAIProviderEncryptedTest {
 
     @Test
     fun `a first message has no transcript, so nothing is taken off its reply`() {
-        serve(listOf("[you] first thing you say"))
+        serve(listOf("[me] first thing you say"))
         val first = newRequest().copy(
             persona = true,
             messages = listOf(ChatMessage("1", secretUser, ChatMessage.Sender.USER))
         )
-        assertEquals("[you] first thing you say", complete(first).content)
+        assertEquals("[me] first thing you say", complete(first).content)
     }
 
     @Test
@@ -1010,14 +1010,14 @@ class CustomOpenAIProviderEncryptedTest {
 
         // The model quotes the transcript while it thinks. That is not his next turn: the
         // reply is not cut inside the reasoning, and her mark behind it is still found.
-        serve(listOf("<think>\nhe wants to know if i am mad.\n", "[he] are you mad\n[you] no\n</think>\n\n", "[you] no. go to sleep"))
+        serve(listOf("<think>\nhe wants to know if i am mad.\n", "[he] are you mad\n[me] no\n</think>\n\n", "[me] no. go to sleep"))
         assertEquals("no. go to sleep", complete(hers).content)
 
-        serve(listOf("<think>short</think>\n[you] no. go to sleep"))
+        serve(listOf("<think>short</think>\n[me] no. go to sleep"))
         assertEquals("no. go to sleep", complete(hers).content)
 
         // A template that writes the opening tag itself sends only the closing one.
-        serve(listOf("he asked about the bees.\n[he] where are they\n</think>\n[you] at your uncle's\n[he] still?\n[you] yes"))
+        serve(listOf("he asked about the bees.\n[he] where are they\n</think>\n[me] at your uncle's\n[he] still?\n[me] yes"))
         assertEquals("at your uncle's", complete(hers).content)
 
         // Nothing but reasoning that quotes him is no reply at all.

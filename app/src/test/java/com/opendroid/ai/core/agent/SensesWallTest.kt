@@ -28,7 +28,7 @@ class SensesWallTest {
         assertTrue(HIS_PICTURE_ATTACHED_LINE.contains("i see it myself, as he sent it"))
         assertTrue(HIS_PICTURE_ATTACHED_LINE.contains("The app checked it for kids first."))
         assertEquals(
-            "- A screenshot of his screen was taken for his last message, but kid: x. What is in it is not known to you.",
+            "- A screenshot of his screen was taken for his last message, but kid: x. What is in it is not known to me.",
             withheldLine(screenshot = true, why = "kid: x")
         )
         assertTrue(withheldLine(false, "y").startsWith("- He sent you a picture with his last message, but y."))

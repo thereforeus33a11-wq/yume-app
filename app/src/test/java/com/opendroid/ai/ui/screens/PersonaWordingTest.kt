@@ -51,7 +51,7 @@ class PersonaWordingTest {
         assertEquals("\"Bees\" and its messages will be permanently deleted.", deleteChatWarning("Bees", personaActive = false))
         assertEquals(deleteChatWarning("Bees", false), deleteChatWarning("Bees", null))
         assertEquals(
-            "\"Bees\" and its messages will be permanently deleted. What the two of you said in it that her notebook " +
+            "\"Bees\" and its messages will be permanently deleted. What the two of us said in it that my notebook " +
                 "has not read yet is kept on this phone until a notebook pass of mine has read it.",
             deleteChatWarning("Bees", personaActive = true)
         )
@@ -644,7 +644,7 @@ class PersonaWordingTest {
         assertTrue(mind.substringAfter("fun start(scope: CoroutineScope): Job {").substringBefore("val job = scope.launch {").contains("counts.sinceMillis.set(now())"))
         assertTrue(mind.contains("val counts = Counts()"))
         assertTrue(MIND_STATUS_HINT.contains("What my mind has counted since it last started"))
-        assertTrue(MIND_STATUS_HINT.contains("Each time her mind starts again it counts from nothing."))
+        assertTrue(MIND_STATUS_HINT.contains("Each time my mind starts again it counts from nothing."))
         // "412 beats": every beat begun, counted where it is begun and nowhere else.
         val startBeat = mind.substringAfter("private suspend fun startBeat(").substringBefore("private suspend fun runBeat(")
         assertEquals(1, Regex("""counts\.beats\.incrementAndGet\(\)""").findAll(mind).count())
@@ -732,7 +732,7 @@ class PersonaWordingTest {
         val ownLedger = java.io.File(main, "core/life/OwnLedger.kt").readText()
         assertTrue(ownLedger.contains("return \"Beats of my own time in 24 h: \$beats, about \$\$spent of my \$\$cap a day.\$over\""))
         val ledger = java.io.File(main, "core/mind/MindLedger.kt").readText()
-        assertTrue(ledger.contains("return \"My talk with him in 24 h: about \$\$spent of your \$\$cap a day.\$over\""))
+        assertTrue(ledger.contains("return \"My talk with him in 24 h: about \$\$spent of my \$\$cap a day.\$over\""))
         // "of your $3.00 a day" is his "Talk with her, most a day", $3 until he changes it.
         assertEquals("Talk with her, most a day", STREAM_TALK_BUDGET_LABEL)
         assertEquals(3.0, com.opendroid.ai.core.mind.Governor.DEFAULT_TALK_USD, 0.0)

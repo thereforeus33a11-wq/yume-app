@@ -28,15 +28,15 @@ internal object VeniceE2eeMessages {
      * somebody said.
      */
     private const val HIS_MARK = "[he]"
-    private const val HER_MARK = "[you]"
+    private const val HER_MARK = "[me]"
 
     /**
      * The heading and the world's mark for a beat of her stream ([fold] with `beat`): what came
      * before each beat is the world as the phone saw it (his words among the phone's events, the
      * app's lines, other voices), never a line of his, and the whole of it is her stream, not a
-     * conversation. Her side stays "[you]".
+     * conversation. Her side is "[me]".
      */
-    internal const val STREAM_HEADING = "=== YOUR STREAM SO FAR (oldest first: what came in before each beat, then what you wrote in it) ==="
+    internal const val STREAM_HEADING = "=== MY STREAM SO FAR (oldest first: what came in before each beat, then what i wrote in it) ==="
     internal const val CAME_MARK = "[what came]"
 
     /**
@@ -52,14 +52,14 @@ internal object VeniceE2eeMessages {
      * turn only asks the model to go on.
      *
      * For a request of the persona's own ([persona]) the lines of the transcript are
-     * marked "[he]" and "[you]". "User:" and "You:" pull a model towards the assistant it
+     * marked "[he]" and "[me]". "User:" and "You:" pull a model towards the assistant it
      * was trained as, and a transcript invites it to write his next line as well; see
      * [unfoldReply].
      *
      * A beat of her stream ([beat]) is not a conversation: its "user" side is the world as the
      * phone saw it, the phone's events and the app's lines and other people's words among his.
      * Its earlier pairs go under [STREAM_HEADING], the world's side marked [CAME_MARK] and hers
-     * "[you]", so that nothing the phone or the app told her stands as a line of his.
+     * "[me]", so that nothing the phone or the app told her stands as a line of his.
      */
     fun fold(systemPrompt: String, messages: List<ChatMessage>, persona: Boolean = false, beat: Boolean = false): Folded {
         val newestIsHis = messages.lastOrNull()?.sender == ChatMessage.Sender.USER
@@ -85,12 +85,12 @@ internal object VeniceE2eeMessages {
         return Folded(system, user, marked = (persona || beat) && earlier.isNotEmpty())
     }
 
-    private val LEADING_HER_MARK = Regex("""^\s*\[you\][ \t]*""", RegexOption.IGNORE_CASE)
+    private val LEADING_HER_MARK = Regex("""^\s*\[(?:me|you)\][ \t]*""", RegexOption.IGNORE_CASE)
 
     /** The other side's marks: his in a talk, the world's in a beat. Neither is ever hers. */
     private val OPENS_WITH_HIS_LINE = Regex("""^\s*\[(?:he|what came)\]""", RegexOption.IGNORE_CASE)
     private val HIS_LINE = Regex("""(?im)^[ \t]*\[(?:he|what came)\]""")
-    private val HER_LINE = Regex("""(?im)^[ \t]*\[you\][ \t]*""")
+    private val HER_LINE = Regex("""(?im)^[ \t]*\[(?:me|you)\][ \t]*""")
 
     /**
      * A reply with the transcript's marks taken off. [endedAtHisMark] is true when the
@@ -101,8 +101,8 @@ internal object VeniceE2eeMessages {
 
     /**
      * Takes the transcript's marks off a reply to a folded persona request ([marked]: the
-     * request carried them). A model that was shown "[he] ... [you] ..." may start its
-     * answer with "[you]", may say his last line over before it answers, and may go on to
+     * request carried them). A model that was shown "[he] ... [me] ..." may start its
+     * answer with "[me]" (or "[you]", as an older transcript had it), may say his last line over before it answers, and may go on to
      * write his next line and an answer to it. The marks are not part of what she said,
      * and a line the model made up for him, with what it then wrote on, is not her reply
      * to anything he said.

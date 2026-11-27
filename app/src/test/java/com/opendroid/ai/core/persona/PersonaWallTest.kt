@@ -82,6 +82,7 @@ class PersonaWallTest {
             "core/agent/FixedLines.kt", // the phone's own approval line names a command of hers by her name, and nothing more of her
             "ui/screens/ChatScreen.kt", // the phone's own rows are labelled as the phone's by the badges they are kept under
             "core/life/phone/PhoneOuting.kt", // 1.0.19: what happens on the phone is appraised by her affect model, the type only (Mind.happened)
+            "core/life/inner/HerSelf.kt", // 1.0.23: her one self-model gives the preamble of every route in her own voice
             "core/life/inner/InnerLife.kt", // 1.0.21: her inner life reads how she feels (AffectModel) and tells her small feelings back as appraisals
             "core/life/inner/Interoception.kt", // 1.0.21: what the phone's body is to her, as appraisals for her affect model
             "core/life/inner/Traits.kt", // 1.0.21: her disposition weighs the appraisals her affect model takes in

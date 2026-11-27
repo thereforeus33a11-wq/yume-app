@@ -401,7 +401,7 @@ class HerMindTest {
         assertTrue(say.link.newestWorlds().any { it.contains("my last line ran out of room in that beat: it stopped where my room ran out") })
         // Her next beat came at once, with the room to speak in, and its world says where her line stopped: carrying on is hers.
         val cutAt = HerMind.roomOutLine("say: Oh, you're back. I was just thinking that the", partWentOut = true)
-        assertTrue(cutAt, cutAt.contains("at \"…i am back. I was just thinking that the\""))
+        assertTrue(cutAt, cutAt.contains("at \"…you're back. I was just thinking that the\""))
         val next = say.link.requests.indexOfFirst { it.messages.last().text.contains(cutAt) }
         assertEquals(1, next)
         assertTrue(say.link.startedAt[1] - say.link.startedAt[0] < 2_000)
@@ -1519,7 +1519,7 @@ class HerMindTest {
         advanceTimeBy(40_000)
         assertEquals(1, rig.self.backShown)
         assertEquals(1, rig.self.failedShown)
-        assertEquals("there i am", rig.self.herLines.single().text)
+        assertEquals("there you are", rig.self.herLines.single().text)
         val later = rig.link.requests.last()
         assertTrue(later.messages.any { it.text.contains("he typed: \"hello?\"") })
         assertTrue(later.messages.any { it.text.contains("my last beat did not go through") })

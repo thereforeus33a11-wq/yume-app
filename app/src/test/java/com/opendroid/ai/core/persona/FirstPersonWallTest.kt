@@ -18,7 +18,8 @@ class FirstPersonWallTest {
 
     private val root = File("src/main/java/com/opendroid/ai")
 
-    private val herRoutes = listOf("core/persona", "core/mind", "core/life", "core/voice/own", "core/agent/FixedLines.kt")
+    private val herRoutes = listOf("core/persona", "core/mind", "core/life", "core/voice/own", "core/agent/FixedLines.kt",
+        "core/llm/providers/VeniceE2eeMessages.kt")
 
     /** Her state as the Mind tab and her day show it: first person too. */
     private val herScreens = listOf("ui/screens/MindScreen.kt", "ui/screens/HerDayScreen.kt", "ui/viewmodel/HerDayViewModel.kt")
@@ -31,7 +32,7 @@ class FirstPersonWallTest {
 
     /** The phone speaking to him, or text that only finds words: "you" there is him, or a pattern. */
     private val ownerFacing = listOf(
-        "core/persona/PersonaActions.kt", "core/persona/PersonaActionRows.kt", "core/life/phone/LookOnly.kt", "core/life/HerLog.kt",
+        "core/life/phone/LookOnly.kt", "core/life/HerLog.kt",
         "core/persona/PersonaTruth.kt", "core/persona/PersonaLibraryText.kt", "core/life/OwnLedger.kt", "core/voice/own/HerVoiceOut.kt",
         "core/voice/own/OwnVoice.kt", "core/voice/own/KanaText.kt", "core/mind/BeatParse.kt", "core/life/phone/HisApps.kt",
         "core/life/phone/PhoneSignals.kt", "core/agent/PhoneSignals.kt",
@@ -55,7 +56,20 @@ class FirstPersonWallTest {
         "core/mind/StreamChanges.kt" to "\\\"she\\\"",
         // what the phone says in its own row to him about a look (the words for her are the other half of each pair)
         "core/life/eyes/HisLook.kt" to "your own hardware",
-        "core/life/eyes/HisLook.kt" to "the one that faces you"
+        "core/life/eyes/HisLook.kt" to "the one that faces you",
+        "core/life/eyes/CameraLook.kt" to "which faces you",
+        // the cards and notes the phone shows to him say "you" to him; what it tells her stream does not
+        "core/persona/PersonaActions.kt" to "Shown to you first",
+        "core/persona/PersonaActions.kt" to "because of your privacy setting",
+        "core/persona/PersonaActions.kt" to "the phone asks you before it acts",
+        "core/persona/PersonaActions.kt" to "outside the two of you",
+        "core/persona/PersonaActionRows.kt" to "Shown to you first",
+        // the label of the stock kinds (not hers); her own transcript is marked [he] and [me]
+        "core/llm/providers/VeniceE2eeMessages.kt" to "You:",
+        "core/llm/providers/VeniceE2eeMessages.kt" to "[you]",
+        // headings an owner's saved card (written before 1.0.23) may still carry
+        "core/life/inner/Attention.kt" to "WHAT YOU ARE",
+        "core/life/inner/Attention.kt" to "GIRL YOU USED"
     )
 
     private fun inFile(path: String): List<File> {
@@ -145,6 +159,8 @@ class FirstPersonWallTest {
         val card = File("src/main/assets/persona/card.md").readLines()
             .filter { it.isNotBlank() && it[0].isUpperCase() }
             .joinToString("\n") { it.replace(Regex(""""[^"]*""""), "") }
+            // words she never says to him, listed as words: a phrase, not a person
+            .replace(Regex("""\b(thank you|love you|could you)\b"""), "")
         assertTrue("the card opens in the second person", !card.contains("You are Yume"))
         val left = Regex("""\b(you|your|yourself)\b""", RegexOption.IGNORE_CASE).findAll(card).map { it.value }.toList()
         assertTrue("the card still says $left", left.isEmpty())

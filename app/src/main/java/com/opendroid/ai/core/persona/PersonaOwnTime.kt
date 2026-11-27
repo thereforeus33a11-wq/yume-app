@@ -879,8 +879,8 @@ object PersonaOwnTime {
         return if (bare.startsWith(mark, ignoreCase = true)) bare.substring(mark.length).trim() else null
     }
 
-    /** "you:" or her name with a colon in front of a line, taken off only when a mark follows it. */
-    private val TALK_LABEL = Regex("""^(?:you|yume kisaragi|yume|kisaragi)\s*:\s*""", RegexOption.IGNORE_CASE)
+    /** "i:" (the label of her lines in the talk shown to her), "you:" as an older transcript had it, or her name with a colon in front of a line, taken off only when a mark follows it. */
+    private val TALK_LABEL = Regex("""^(?:i|me|you|yume kisaragi|yume|kisaragi)\s*:\s*""", RegexOption.IGNORE_CASE)
     private val MARKS = listOf(
         SAY, NOTE, NEXT, SLEEP, FEEL, PersonaActions.MARKER, PersonaThoughtLines.MARKER,
         // The marks of her own life: a go: and a wonder: in a moment, a do: in an outing's step.
@@ -1380,7 +1380,7 @@ object PersonaOwnTime {
             }
             append("it ends when i am done, when its ${life.maxMinutes} minutes or ${life.maxSteps} steps run out, when he presses stop, or when i lie down to sleep. ")
             append(WAITS_FOR_HIM).append(' ')
-            append(if (inStream) "when it is over, what i did is told to me in a beat of my own time. " else "when it is over me get a moment of my own with what i did. ")
+            append(if (inStream) "when it is over, what i did is told to me in a beat of my own time. " else "when it is over i get a moment of my own with what i did. ")
             append("one go: per $each: of several the last counts and the others stay thoughts. ")
             append(if (inStream) "a go: line the app cannot read stays a thought." else "a go: line the app cannot read stays a thought, and i am told at my next moment.")
         }
