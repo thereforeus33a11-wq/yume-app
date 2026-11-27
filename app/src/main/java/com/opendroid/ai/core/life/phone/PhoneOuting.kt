@@ -199,6 +199,7 @@ class PhoneOuting(
             history += OutingPrompt.historyLine(0, "for your go: line the app " + first.line, null)
             var seenTalk = life.hisActivityAt.value
             var seenTugs = 0
+            var seenSwitches = 0
             var tick = clock()
             while (true) {
                 config = mind.config()
@@ -242,12 +243,16 @@ class PhoneOuting(
                 if (screen != null) {
                     // Out of the app without a touch of his: a link of hers to another app, or his doing.
                     if (screen.packageName.isNotBlank() && screen.packageName !in current) {
-                        val switchesBefore = watch.switches
-                        watch.signal(LendWatch.Signal.Front(clock(), screen.packageName), current, own, launchers, keyboards)
+                        // A switch of his that the phone already told ([watch]'s own listener) is not told again here: it is his
+                        // doing, not a move of hers that took her out.
+                        if (watch.switches == seenSwitches) {
+                            watch.signal(LendWatch.Signal.Front(clock(), screen.packageName), current, own, launchers, keyboards)
+                        }
                         // 1.0.17: he put another app in front: she is in it now, and goes on there or goes back, as she likes.
-                        if (watch.ending == null && watch.switches > switchesBefore && screen.packageName != own &&
+                        if (watch.ending == null && watch.switches > seenSwitches && screen.packageName != own &&
                             screen.packageName !in keyboards && LookOnly.gate(screen) == null
                         ) {
+                            seenSwitches = watch.switches
                             val pkg = screen.packageName
                             val home = pkg in launchers
                             val to = HisApps.byPackage(pkg) ?: HisApps.ofLabel(if (home) "his home screen" else pkg.substringAfterLast('.'), pkg)
@@ -261,6 +266,7 @@ class PhoneOuting(
                             )
                         }
                     }
+                    else seenSwitches = watch.switches
                     if (LookOnly.gate(screen) != null) {
                         watch.signal(LendWatch.Signal.Front(clock(), HisApps.GATE_PACKAGES.first()), current, own, launchers, keyboards)
                     }

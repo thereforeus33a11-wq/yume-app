@@ -521,11 +521,14 @@ class PhoneOutingTest {
     fun `1_0_17 - he switches to another app and she is there with him, not sent home`() {
         reply("do: scroll down", "do: scroll down", "do: done")
         mind.duringStep = { n ->
+            if (n == 1) time.emit(LendWatch.Signal.Front(now.get(), tiktokPackage))
+            if (n == 1) now.addAndGet(5_000) // well after any move of hers: this is his doing
+            if (n == 1) time.emit(LendWatch.Signal.Front(now.get(), "com.example.maps"))
             if (n == 1) time.screen = Screen("com.example.maps", 1080, 2520, listOf(ScreenNode(text = "Maps", bounds = Box(0, 100, 1080, 200))))
         }
         assertEquals(OutingHost.Began.Started, go(host(), "scroll tiktok"))
         assertEquals(HerLog.EndedBy.DONE, entry().endedBy)
-        assertTrue(mind.texts.toString(), mind.texts.any { it.contains("he switched the screen to") && it.contains("you are there now") })
+        assertTrue(entry().toString().take(400), mind.texts.any { it.contains("he switched the screen to") && it.contains("you are there now") })
     }
 
     // ── Look only ───────────────────────────────────────────────────────────────────────

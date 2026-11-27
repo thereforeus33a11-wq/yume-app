@@ -479,6 +479,6 @@ class HerTurnTest {
         // The same words her offers use for them.
         val offers = java.io.File("src/main/java/com/opendroid/ai/core/persona/PersonaOwnTime.kt").readText()
         assertTrue(offers.contains("his message or his voice to you, a call, or his screen going off calls it off."))
-        assertTrue(offers.contains("it ends when his screen goes off, a call comes, or he writes or talks to you, and the app puts his screen back as it was."))
+        assertTrue(offers.contains("it ends when his screen goes off, a call comes, or you end it (go: stop), and the app puts his screen back as it was."))
     }
 }

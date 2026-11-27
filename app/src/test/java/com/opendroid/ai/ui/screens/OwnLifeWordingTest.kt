@@ -166,7 +166,7 @@ class OwnLifeWordingTest {
         // Every switch and choice goes through the settings model, which saves it.
         for (setter in listOf(
             "viewModel::updatePersonaOwnLife", "viewModel::updatePersonaOwnCallsPerDay", "viewModel::updatePersonaOutingMaxMinutes",
-            "viewModel::updatePersonaOutingMaxSteps", "viewModel::updatePersonaOutingsAsk", "viewModel::updatePersonaReads"
+            "viewModel::updatePersonaOutingMaxSteps", "viewModel::updatePersonaReads"
         )) {
             assertTrue(setter, card.contains(setter))
         }

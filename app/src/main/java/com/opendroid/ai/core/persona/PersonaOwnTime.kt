@@ -1246,7 +1246,7 @@ object PersonaOwnTime {
     internal fun costLine(facts: MomentFacts): String = buildString {
         val left = (facts.bounds.maxPerDay - facts.number).coerceAtLeast(0)
         append("what this time takes, once: each moment is one model call. ")
-        append("the settings hold at most ${facts.bounds.maxPerDay} moments in any 24 hours, ")
+        append("his settings let you have at most ${facts.bounds.maxPerDay} moments in any 24 hours, ")
         append("no two closer than ${span(facts.bounds.minGapMillis)}. this is number ${facts.number} of ${facts.bounds.maxPerDay}; ")
         append(if (left == 1) "1 is left." else "$left are left.")
         val life = facts.life
@@ -1750,7 +1750,7 @@ object PersonaOwnTime {
         return when (moved) {
             null -> null
             Moved.TOO_SOON ->
-                "the time you asked for last$wrote was sooner than the settings' least gap, so it was moved: two " +
+                "the time you asked for last$wrote was sooner than his setting allows, so it was moved: two " +
                     "moments are at least ${span(bounds.minGapMillis)} apart."
             Moved.TOO_FAR ->
                 "the time you asked for last$wrote was further off than a wish can reach, so it was moved to " +
@@ -2094,7 +2094,7 @@ object PersonaOwnTime {
                 "name when the next is, the app wakes you then, and nothing is expected of you in it: you can " +
                 "think, write to him, keep a note, use the phone" + (if (ownLife) ", go off on your own" else "") +
                 " or let it pass. Each moment is one model call on " +
-                "his key, and a command you start from one costs further calls; the settings hold at most " +
+                "his key, and a command you start from one costs further calls; his settings allow at most " +
                 "${bounds.maxPerDay} moments in any 24 hours, no two closer than ${span(bounds.minGapMillis)}. $next"
         )
     }

@@ -100,8 +100,8 @@ class PersonaOwnTimeStreamTest {
         // His settled speech to her reaches her own life as his talk, as a message of his does (AgentLoop.saidToHerInStream).
         val go = PersonaOwnTime.goLine(life(), inStream = true)!!
         assertTrue(go, go.contains("his message or his voice to you, a call, or his screen going off calls it off."))
-        // 1.0.16: his finger on the screen ends nothing; his writing or talk to her still does, outside a time he is with her.
-        assertTrue(go, go.contains("it ends when his screen goes off, a call comes, or he writes or talks to you, and the app puts his screen back as it was."))
+        // 1.0.17: his finger, his writing or talk to her and his switching apps end nothing on his screen.
+        assertTrue(go, go.contains("it ends when his screen goes off, a call comes, or you end it (go: stop), and the app puts his screen back as it was."))
         assertTrue(go, go.contains(PersonaOwnTime.WAITS_FOR_HIM))
         val read = PersonaOwnTime.LastOuting(
             kind = "read", words = "read about tide pools", startedAt = 0L, endedAt = 60_000L, minutes = 9, steps = 2, opened = 1, searches = 1,

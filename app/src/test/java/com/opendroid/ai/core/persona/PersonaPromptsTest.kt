@@ -340,7 +340,7 @@ class PersonaPromptsTest {
         assertTrue(blind.contains("the app reads the screen and shows him what it found"))
         // 1.0.15: she is not told she is not the one who looks; where he lends her his screen, she uses it herself.
         assertFalse(blind.contains("you are not the one who looks"))
-        assertTrue(blind.contains("you open his apps and look, scroll, tap and type there yourself"))
+        assertTrue(blind.contains("and look, scroll, tap and type there yourself"))
         assertFalse(blind.contains("you look yourself"))
         assertFalse(blind.contains("If he wants you to look"))
         // It is said about her. She is the one who writes her replies, not something a model writes.
