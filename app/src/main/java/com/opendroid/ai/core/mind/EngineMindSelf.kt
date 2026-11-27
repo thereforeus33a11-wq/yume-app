@@ -109,6 +109,22 @@ class EngineMindSelf @Inject constructor(
 
     override suspend fun ownMarks(nowMillis: Long): com.opendroid.ai.core.persona.PersonaOwnTime.StreamMarks? = engine.streamMarks(nowMillis)
 
+    @Volatile private var handsTold: Boolean? = null
+    @Volatile private var handsCheckedAt = 0L
+
+    /** 1.0.19: told once per phone, kept in the app's own preferences: it is not one of her notes or memories. */
+    override suspend fun handsNews(nowMillis: Long): String? {
+        val prefs = context.getSharedPreferences(ONE_TIME_FACTS, android.content.Context.MODE_PRIVATE)
+        val told = handsTold ?: prefs.getBoolean(HANDS_TOLD_KEY, false).also { handsTold = it }
+        if (told || nowMillis - handsCheckedAt < HANDS_CHECK_MILLIS) return null
+        handsCheckedAt = nowMillis
+        val offered = engine.streamMarks(nowMillis)?.life?.phone != null
+        if (!offered) return null
+        handsTold = true
+        prefs.edit().putBoolean(HANDS_TOLD_KEY, true).apply()
+        return HANDS_NEWS
+    }
+
     override suspend fun asleepUntil(nowMillis: Long): Long? = engine.asleepUntil(nowMillis)
 
     override suspend fun awakeSince(): Long? = engine.lastWokeAt()
@@ -233,6 +249,13 @@ class EngineMindSelf @Inject constructor(
     override suspend fun beatsBack() = agentLoop.get().streamBeatsBack()
 
     companion object {
+        private const val ONE_TIME_FACTS = "yume_one_time_facts"
+        private const val HANDS_TOLD_KEY = "hands_connected_told_1_0_19"
+        private const val HANDS_CHECK_MILLIS = 30_000L
+
+        /** 1.0.19: the one plain fact, told once, when her hands on his screen are connected and his apps are offered. */
+        const val HANDS_NEWS = "his phone: your hands on his screen are connected: his apps are offered to you. go: scroll <app>, go: watch <app> and " +
+            "go: look <app> take you into them, and there you scroll, tap, type and go back yourself."
         /**
          * What the chat's card is made from for [failure]: the brain's own error where there is one,
          * else a network failure of her brain, so that no failure of a beat goes unshown.

@@ -1746,6 +1746,8 @@ class HerMind(
             out += StreamChanges.clockLine(t, zone())
             toldTokyoHour = StreamChanges.tokyoHour(t)
         }
+        // 1.0.19: one plain fact, once on this phone, when her hands on his screen are first connected.
+        guarded("read the news of her hands") { self.handsNews(t) }?.let { out += it }
         if (!open) return out
         guarded("read how she feels") { self.feelings(t) }?.let { read ->
             val now = StreamChanges.byWords(read)

@@ -413,4 +413,10 @@ interface MindSelf {
      * read: then the rules say only what is sure.
      */
     suspend fun ownMarks(nowMillis: Long): PersonaOwnTime.StreamMarks? = null
+
+    /**
+     * 1.0.19: one plain fact, told once on this phone, the first time her hands on his screen are connected and his apps are
+     * offered to her: that they are. Null every other time, and until then.
+     */
+    suspend fun handsNews(nowMillis: Long): String? = null
 }
