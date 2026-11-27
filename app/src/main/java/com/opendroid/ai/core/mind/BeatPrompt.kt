@@ -88,7 +88,12 @@ object BeatPrompt {
         append("for an opinion, why if you want to say: note: opinion | <key> | <view> | because <your reason>. the view before stays in your archive with the days it was yours)\n")
         append("    ").append(PersonaOwnTime.streamNotFrozen).append('\n')
         // Her own life, in the page's words where it could be read: what she can go and do, and her wonders.
-        if (ownLife) PersonaOwnTime.streamLifeLines(own?.life, indent = "  ").forEach { append(it).append('\n') }
+        if (ownLife) {
+            PersonaOwnTime.streamLifeLines(own?.life, indent = "  ").forEach { append(it).append('\n') }
+        } else {
+            // 1.0.19: where her own life is off she is told so, and what it is, in plain facts: it is his switch, not a lack in her.
+            append("    ").append(OWN_LIFE_OFF).append('\n')
+        }
         append("    ").append(ATTEND_LINE).append('\n')
         append("    recall: <words>   (what of your notes and thoughts those words bring up is in your next beat)\n")
         if (ownTimeOn) {
@@ -151,6 +156,10 @@ object BeatPrompt {
 
     /** What her marks do while a line of hers is still going: she can drop her own line when she starts another. */
     const val VOICE_GOING = "stop and yield drop what you are saying, at a word; change: <words> drops it and says the new words instead; a say: follows what you are saying"
+
+    /** 1.0.19: in place of her go: lines, while her own life or her own time is off in his settings. */
+    const val OWN_LIFE_OFF = "go: <what>   not read now: \"Her own life\" or \"Her own time\" is switched off in his settings, and only he can switch it on. " +
+        "Switched on, you go off on your own, in your own space and on his phone, in his apps, and scroll, tap, watch and type there yourself."
 
     /** In place of her pace, while his switch for time of her own is off. */
     const val OWN_TIME_OFF = "time of your own is switched off in his settings: your mind runs only while he is with you and rests between his visits. " +
