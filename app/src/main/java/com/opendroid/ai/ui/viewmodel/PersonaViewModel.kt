@@ -15,13 +15,11 @@ import com.opendroid.ai.core.mind.MindPresence
 import com.opendroid.ai.core.mind.MindSettings
 import com.opendroid.ai.core.persona.PersonaLibrary
 import com.opendroid.ai.core.persona.PersonaMemory
-import com.opendroid.ai.core.persona.PersonaNotes
 import com.opendroid.ai.core.persona.PersonaOwnTime
 import com.opendroid.ai.core.persona.PersonaSleep
 import com.opendroid.ai.core.persona.PersonaStore
 import com.opendroid.ai.core.persona.PersonaThoughts
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -30,77 +28,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** What a screen has to say about a saved edit of the card and the built-in card of this version. */
-enum class CardEditNotice {
-    /** Nothing: there is no saved edit, or it stands on the built-in card as it is now. */
-    NONE,
-
-    /** The built-in card is another one than the edit was made on. */
-    BUILT_IN_CHANGED,
-
-    /** The edit is older than the record of what it was made on. */
-    CANNOT_TELL
-}
-
-internal fun PersonaStore.EditBase.toNotice(): CardEditNotice = when (this) {
-    PersonaStore.EditBase.NONE, PersonaStore.EditBase.CURRENT -> CardEditNotice.NONE
-    PersonaStore.EditBase.CHANGED -> CardEditNotice.BUILT_IN_CHANGED
-    PersonaStore.EditBase.UNKNOWN -> CardEditNotice.CANNOT_TELL
-}
-
-/**
- * What the card screen says after lines were handed to her: [added] are the notes that
- * went into her notebook out of [lineCount] lines, and [notRead] the lines that are no
- * notes. A line that is not added is named, so that he does not believe she has it.
- * [shortened] is how many of the notes were too long and were cut by this hand-over
- * ([PersonaNotes.Reading.shortened]). A note that was cut long ago and still carries the
- * mark is not counted: nothing was taken from it now. The mark is said to be in the
- * note, not at its end, because a thread keeps its status behind it.
- */
-internal fun notesStatusFor(
-    lineCount: Int,
-    added: List<PersonaNotes.Note>,
-    notRead: List<String>,
-    shortened: Int = 0
-): String {
-    if (added.isEmpty()) return "Nothing added. Each line has to read: kind | key | note"
-    val cutPart = when (shortened) {
-        0 -> ""
-        1 -> " 1 note was longer than ${PersonaNotes.NOTE_CEILING_CHARS} characters and was cut there; it is marked [cut]."
-        else -> " $shortened notes were longer than ${PersonaNotes.NOTE_CEILING_CHARS} characters and were cut there; they are marked [cut]."
-    }
-    if (notRead.isEmpty()) return "Added ${added.size}. They are in her notebook now.$cutPart"
-    val named = notRead.take(MAX_LINES_NAMED).joinToString("; ") { line ->
-        "\"" + (if (line.length > MAX_LINE_NAMED_CHARS) line.take(MAX_LINE_NAMED_CHARS) + "..." else line) + "\""
-    }
-    val more = if (notRead.size > MAX_LINES_NAMED) " and ${notRead.size - MAX_LINES_NAMED} more" else ""
-    return "Added ${added.size} of $lineCount lines. The rest did not fit the form: $named$more.$cutPart"
-}
-
-private const val MAX_LINES_NAMED = 3
-private const val MAX_LINE_NAMED_CHARS = 60
-
-/**
- * What the card screen says once her notebook was emptied: how many notes went, and how
- * many rows of her archive with them (the old texts of notes she wrote over, and the
- * notes she or the notebook let go).
- */
-internal fun emptiedLine(notes: Int, archived: Int): String {
-    if (notes == 0 && archived == 0) return "Her notebook was empty already."
-    if (notes == 0) {
-        val archivePart = if (archived == 1) "1 archived note was deleted." else "$archived archived notes were deleted."
-        return "Her notebook is empty now: it held no notes, but $archivePart The starting notes are not written again."
-    }
-    val with = if (notes == 1) "it" else "them"
-    val archivePart = when (archived) {
-        0 -> ""
-        1 -> " 1 archived note went with $with."
-        else -> " $archived archived notes went with $with."
-    }
-    val notesPart = if (notes == 1) "1 note was deleted." else "$notes notes were deleted."
-    return "Her notebook is empty now: $notesPart$archivePart The starting notes are not written again."
-}
 
 /**
  * What the card screen says about her own time, in times and counts only: when her last
@@ -345,10 +272,6 @@ class PersonaViewModel @Inject constructor(
     var thoughtsLine by mutableStateOf("")
         private set
 
-    /** What came of the last time her private thoughts were emptied. */
-    var thoughtsStatus by mutableStateOf("")
-        private set
-
     /** What the screen says about her own time ([ownTimeStatusLines]). Empty until it has been asked. */
     var ownTimeLines by mutableStateOf<List<String>>(emptyList())
         private set
@@ -394,117 +317,9 @@ class PersonaViewModel @Inject constructor(
         }
     }
 
-    /** Deletes every private thought of hers, unseen. Only his own confirmed action on this screen calls it. */
-    fun emptyThoughts() {
-        viewModelScope.launch {
-            val status = try {
-                val deleted = thoughts.wipe()
-                if (deleted == 0) "There were no thoughts of hers to delete." else
-                    "Her private thoughts are deleted: $deleted of them. None was shown."
-            } catch (e: IOException) {
-                "Her private thoughts could not be deleted. They are still on this phone."
-            }
-            // The count first, so that the screen never shows the old one beside the new status.
-            val summary = thoughts.summary()
-            thoughtsLine = thoughtsCountLine(summary.count, summary.oldestAtMillis)
-            thoughtsStatus = status
-        }
-    }
-
     /** What the library holds, for the line under its setting. Empty until it has been read. */
     var librarySummary by mutableStateOf("")
         private set
-
-    /** The text field in which the owner hands her notes, and what came of the last hand-over. */
-    var notesDraft by mutableStateOf("")
-        private set
-    var notesStatus by mutableStateOf("")
-        private set
-
-    fun onNotesDraftChange(text: String) {
-        notesDraft = text
-        notesStatus = ""
-    }
-
-    /**
-     * Puts the lines of the draft into her notebook, on this phone. Each line is
-     * `kind | key | note`, the form her own notes have. Nothing is sent anywhere.
-     *
-     * A notebook that was copied on another phone after its start says so in its first
-     * line. It is then taken over as the notebook it is: the starting notes are not
-     * written into it a second time. A starting note in it that the build on the other
-     * phone wrote, and she never rewrote, is given the wording of this build, once its
-     * lines are all in ([PersonaMemory.refreshStartingNotes]); what she wrote is hers.
-     *
-     * What is said afterwards is what happened: how many lines were added, which lines
-     * were not because they are no notes, and how many notes were too long and were cut
-     * by this hand-over.
-     */
-    fun giveNotes() {
-        val text = notesDraft
-        viewModelScope.launch {
-            val reading = PersonaNotes.read(text)
-            val notes = reading.notes
-            val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
-            val notRead = lines.filter { PersonaNotes.parseLine(it) == null }
-            if (notes.isNotEmpty()) {
-                withContext(Dispatchers.IO) {
-                    val handedOver = PersonaNotes.carriesStartedMark(text)
-                    // Started before its lines go in: a first start of hers here that comes in between
-                    // would write in the starting notes she let go on the other phone.
-                    if (handedOver) memory.markStarted()
-                    memory.apply(notes)
-                    // Only once its lines are in: a look over the notebook from before them must not count for them.
-                    if (handedOver) {
-                        memory.handedOver()
-                        memory.refreshStartingNotes(store.seedNotes(), store.previousSeedNotes())
-                    }
-                }
-            }
-            notesStatus = notesStatusFor(lines.size, notes, notRead, shortened = reading.shortened.size)
-            if (notes.isNotEmpty() && notRead.isEmpty()) notesDraft = ""
-        }
-    }
-
-    /**
-     * Hands [toClipboard] her whole notebook as `kind | key | note` lines, the form
-     * [giveNotes] takes, so that it can be carried to another install. A notebook that
-     * has had its start says so in a first line of its own ([PersonaNotes.STARTED_MARK]).
-     * The notes are only read here; where the text goes after that is the clipboard's business.
-     */
-    fun copyNotebook(toClipboard: (String) -> Unit) {
-        viewModelScope.launch {
-            val (notes, started) = withContext(Dispatchers.IO) { memory.notes() to memory.isStarted() }
-            if (notes.isEmpty()) {
-                notesStatus = "Her notebook is empty. Nothing was copied."
-                return@launch
-            }
-            // Whether it has had its starting notes travels with it, so they are not written in again there.
-            toClipboard(PersonaNotes.export(notes, started))
-            notesStatus = "Copied ${notes.size} notes. On the other phone, paste them into the field above " +
-                "and add them: that is how her notebook is moved."
-        }
-    }
-
-    /** How many rows her archive holds, for the question asked before her notebook is emptied. Null until it has been read. */
-    var archivedCount by mutableStateOf<Int?>(null)
-        private set
-
-    /** Reads how many rows her archive holds. That count is all this screen ever reads of it. */
-    fun loadArchiveCount() {
-        archivedCount = null
-        viewModelScope.launch {
-            archivedCount = withContext(Dispatchers.IO) { memory.archiveCount() }
-        }
-    }
-
-    /** Deletes every note of hers, her archive and how she feels. The starting notes are not written again afterwards. */
-    fun emptyNotebook() {
-        viewModelScope.launch {
-            val deleted = withContext(Dispatchers.IO) { memory.empty() }
-            notesStatus = emptiedLine(deleted.notes, deleted.archived)
-        }
-    }
 
     fun loadLibrarySummary() {
         if (librarySummary.isNotEmpty()) return
@@ -526,89 +341,11 @@ class PersonaViewModel @Inject constructor(
     var isLoading by mutableStateOf(true)
         private set
 
-    /** True when a saved edit, not the bundled card, is what she runs on. */
-    var usesSavedEdit by mutableStateOf(false)
-        private set
-    var hasUnsavedChanges by mutableStateOf(false)
-        private set
-
-    /** What there is to say about the saved edit and the built-in card of this version. */
-    var editNotice by mutableStateOf(CardEditNotice.NONE)
-        private set
-
-    /** Why the last save, restore or choice did not go through; empty when it did. */
-    var cardError by mutableStateOf("")
-        private set
-
-    private data class Stored(val text: String, val edited: Boolean, val notice: CardEditNotice)
-
-    private fun readStored() = Stored(store.card(), store.hasOverride(), store.editBase().toNotice())
-
-    /** Shows what is stored. With [keepTyped] the text in the editor, saved or not, is left as he has it. */
-    private fun show(stored: Stored, keepTyped: Boolean = false) {
-        if (!keepTyped) {
-            cardText = stored.text
-            hasUnsavedChanges = false
-        }
-        usesSavedEdit = stored.edited
-        editNotice = stored.notice
-        cardError = ""
-    }
-
+    /** Her card as it stands, to be read: nothing in this model writes it. */
     init {
         viewModelScope.launch {
-            show(withContext(Dispatchers.IO) { readStored() })
+            cardText = withContext(Dispatchers.IO) { store.card() }
             isLoading = false
         }
-    }
-
-    fun onTextChange(text: String) {
-        cardText = text
-        hasUnsavedChanges = true
-    }
-
-    /**
-     * Changes what is stored and then shows what is stored. A write that fails leaves
-     * the text in the editor as it is and says so on the screen: storage that is full is
-     * no reason to lose what he typed, or to take the app down with it.
-     */
-    private fun change(failure: String, keepTyped: Boolean = false, then: () -> Unit = {}, write: () -> Unit) {
-        viewModelScope.launch {
-            val stored = try {
-                withContext(Dispatchers.IO) {
-                    write()
-                    readStored()
-                }
-            } catch (e: IOException) {
-                cardError = failure
-                return@launch
-            }
-            show(stored, keepTyped)
-            then()
-        }
-    }
-
-    /**
-     * Saves the text; she uses it from her next reply. Saving an empty card restores the
-     * bundled one. [then] runs once the text is stored, and not at all when it could not be.
-     */
-    fun save(then: () -> Unit = {}) {
-        val text = cardText
-        change("The card could not be saved. Your text is still here; the card she runs on is unchanged.", then = then) {
-            store.saveCard(text)
-        }
-    }
-
-    /** Removes the saved edit, so that she runs on the built-in card of this version. */
-    fun restoreBundled() {
-        change("Your edit could not be removed. She still runs on it.") { store.saveCard("") }
-    }
-
-    /**
-     * Keeps the saved edit although the built-in card is another one now. Only the notice
-     * goes: what he is typing in the editor at that moment is not touched.
-     */
-    fun keepEdit() {
-        change("That could not be stored. Nothing was changed.", keepTyped = true) { store.keepEdit() }
     }
 }

@@ -12,6 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.setValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.opendroid.ai.ui.viewmodel.PersonaViewModel
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +50,7 @@ import kotlinx.coroutines.delay
  * same state in a line.
  */
 @Composable
-fun MindScreen() {
+fun MindScreen(onOpenHerDay: () -> Unit = {}) {
     val view by produceState<InnerLife.View?>(initialValue = InnerLife.current?.view(), InnerLife.current) {
         while (true) {
             value = InnerLife.current?.view()
@@ -52,7 +60,13 @@ fun MindScreen() {
     val v = view
     Box(modifier = Modifier.fillMaxSize().background(DarkBackground)) {
         if (v == null) {
-            Text("Her mind is not running yet.", color = TextSecondary, modifier = Modifier.padding(24.dp))
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("Her mind is not running yet.", color = TextSecondary, modifier = Modifier.padding(vertical = 24.dp))
+                HerCardPanels(onOpenHerDay)
+            }
             return@Box
         }
         LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -107,6 +121,7 @@ fun MindScreen() {
                     Hint("These move very slowly with what she lives, and weigh how she feels and notices; they never decide for her.")
                 }
             }
+            item { HerCardPanels(onOpenHerDay) }
             item { Spacer(24) }
         }
     }
@@ -169,6 +184,74 @@ private fun Meter(label: String, value: Double) {
         Text(label, fontSize = 12.sp, color = TextSecondary, modifier = Modifier.fillMaxWidth(0.38f))
         Box(modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(BorderColor)) {
             Box(modifier = Modifier.fillMaxWidth(value.toFloat().coerceIn(0f, 1f)).height(6.dp).background(AccentCyan))
+        }
+    }
+}
+
+
+/** Over what the Mind tab says of her own time: times and counts, and nothing of hers. */
+internal const val OWN_TIME_STATUS_HINT =
+    "When her last moment was and what it came to, when the next is due, and whether attempts failed: times and " +
+        "counts only. Nothing of what she wrote or thought is shown or read for it."
+
+/** Over what the Mind tab says of her mind as one stream: what is counted, since when, and that it is numbers only. */
+internal const val MIND_STATUS_HINT =
+    "What her mind has counted since it last started: its beats, and what became of her voice and of the lines she " +
+        "had ready while the two of you talked. Counts and times only: nothing you or she said is shown or read for it. " +
+        "Each time her mind starts again it counts from nothing."
+
+/** Over what the Mind tab says of her own life: counts, times and places, and nothing of hers. */
+internal const val OWN_LIFE_STATUS_HINT =
+    "Her calls on her own in the last 24 hours with an estimated price, what she is doing now, her outings and " +
+        "how many things she wonders about: counts, times and places only. Nothing she wrote, read or thought is " +
+        "shown. \"Her day\" lists what she did, entry by entry."
+
+/** Over her card in the Mind tab: it is to be read, and nobody edits it. */
+internal const val CARD_VIEW_HINT =
+    "This is the text she started from. It is read-only: nobody edits it, you included. From here she changes " +
+        "only through what she lives: what she remembers, what she is into, how she talks, how her disposition drifts. " +
+        "{{owner}} stands for your profile name."
+
+/** Her card to read, then the counts and times about her days. Nothing here changes who she is. */
+@Composable
+private fun HerCardPanels(onOpenHerDay: () -> Unit, viewModel: PersonaViewModel = hiltViewModel()) {
+    LaunchedEffect(Unit) {
+        viewModel.loadThoughtsCount()
+        viewModel.loadOwnTimeStatus()
+        viewModel.loadMindStatus()
+        viewModel.loadOwnLifeStatus()
+    }
+    var cardOpen by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Panel("WHO SHE IS (HER CARD, READ-ONLY)") {
+            Hint(CARD_VIEW_HINT)
+            if (viewModel.isLoading) {
+                Hint("Reading her card.")
+            } else if (viewModel.cardText.isBlank()) {
+                Hint("This build has no card.")
+            } else {
+                TextButton(onClick = { cardOpen = !cardOpen }) {
+                    Text(if (cardOpen) "Hide her card" else "Read her card", color = AccentCyan)
+                }
+                if (cardOpen) SelectionContainer { Line(viewModel.cardText) }
+            }
+        }
+        Panel("HER OWN TIME") {
+            Hint(OWN_TIME_STATUS_HINT)
+            viewModel.ownTimeLines.forEach { Line(it) }
+        }
+        Panel("HER MIND, ONE STREAM") {
+            Hint(MIND_STATUS_HINT)
+            viewModel.mindLines.forEach { Line(it) }
+        }
+        Panel("HER OWN LIFE") {
+            Hint(OWN_LIFE_STATUS_HINT)
+            viewModel.ownLifeLines.forEach { Line(it) }
+            OutlinedButton(onClick = onOpenHerDay, modifier = Modifier.fillMaxWidth()) { Text("Her day", color = TextPrimary) }
+        }
+        Panel("HER PRIVATE THOUGHTS") {
+            Hint("How many there are and since when, and nothing else: the app shows them nowhere.")
+            Line(viewModel.thoughtsLine)
         }
     }
 }

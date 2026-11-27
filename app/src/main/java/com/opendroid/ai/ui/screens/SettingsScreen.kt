@@ -83,7 +83,6 @@ fun SettingsScreen(
     onNavigateToPermissions: () -> Unit = {},
     onNavigateToCrashLog: () -> Unit = {},
     onNavigateToRoutines: () -> Unit = {},
-    onNavigateToPersonaCard: () -> Unit = {},
     onNavigateToPersonaPictures: () -> Unit = {},
     onNavigateToPictureModels: () -> Unit = {},
     onNavigateToBrainTrial: () -> Unit = {},
@@ -1800,7 +1799,7 @@ fun SettingsScreen(
             item { PrivacyCard(config, viewModel) }
 
             // Persona: who writes the chat replies and how she is woken
-            item { PersonaSettingsCard(config, viewModel, providers, onNavigateToPersonaCard, onNavigateToPersonaPictures, onNavigateToPictureModels, onTryBrain = onNavigateToBrainTrial, onMakeReferenceSheets = onNavigateToReferenceSheets) }
+            item { PersonaSettingsCard(config, viewModel, providers, onNavigateToPersonaPictures, onNavigateToPictureModels, onTryBrain = onNavigateToBrainTrial, onMakeReferenceSheets = onNavigateToReferenceSheets) }
             // Under her card and its "Try her brain": his phone as she lives in it, her Stop, her access and her setup.
             item { HerPhoneRowCard(onNavigateToHerPhone) }
 

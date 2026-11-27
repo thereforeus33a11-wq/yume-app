@@ -625,7 +625,6 @@ fun PersonaSettingsCard(
     config: LLMConfig,
     viewModel: SettingsViewModel,
     providers: List<String>,
-    onEditCard: () -> Unit = {},
     onOpenPictures: () -> Unit = {},
     onTryPictureModels: () -> Unit = {},
     onTryBrain: () -> Unit = {},
@@ -654,15 +653,12 @@ fun PersonaSettingsCard(
             // one must not open with her switch and her settings.
             val cardState = card ?: return@Column
             if (!cardState.present) {
-                // A build without a card runs as the stock app: none of the settings below
-                // would do anything, so they are not offered. The editor still is, because
-                // saving a card there is how she is added.
+                // A build without a card runs as the stock app: none of the settings below would do anything, so they are not offered.
                 Text(
-                    text = "This build has no character card, so the app runs as stock OpenDroid and there is nothing to set here. A card can be added in the editor.",
+                    text = "This build has no character card, so the app runs as stock OpenDroid and there is nothing to set here.",
                     fontSize = 12.sp,
                     color = TextSecondary
                 )
-                CardEditorRow(description = "Add the text that makes her who she is.", action = "ADD", onEditCard = onEditCard)
                 WakePhrasesField(config, viewModel, personaActive = false)
                 return@Column
             }
@@ -675,15 +671,8 @@ fun PersonaSettingsCard(
             // That no line in her voice is fixed.
             Text(text = FIXED_LINES_NOTE, fontSize = 10.sp, color = TextSecondary)
 
-            CardEditorRow(description = "Read or edit the text that makes her who she is.", action = "EDIT", onEditCard = onEditCard)
-            // Her notebook stands on the card screen. Nothing here named it, so it could
-            // only be found by opening the card and scrolling past it.
-            CardEditorRow(title = NOTEBOOK_ROW_TITLE, description = NOTEBOOK_ROW_HINT, action = "OPEN", onEditCard = onEditCard)
-            CardEditNoticeRow(
-                notice = cardState.notice,
-                onUseBuiltIn = presence::useBuiltInCard,
-                onKeepMine = presence::keepEditedCard
-            )
+            // Her card is read-only (1.0.22): it can be read in the Mind tab and nobody rewrites it. She changes only by living.
+            Text(text = CARD_READ_ONLY_NOTE, fontSize = 10.sp, color = TextSecondary)
 
             PersonaPicturesRow(onOpenPictures)
 
@@ -784,7 +773,7 @@ fun PersonaSettingsCard(
                 onCheckedChange = viewModel::updatePersonaPromptCacheExtended
             )
             // His tap only: her reply prompt to the models he picks, side by side.
-            CardEditorRow(title = TRY_BRAIN_TITLE, description = TRY_BRAIN_HINT, action = "TRY", onEditCard = onTryBrain)
+            ActionRow(title = TRY_BRAIN_TITLE, description = TRY_BRAIN_HINT, action = "TRY", onOpen = onTryBrain)
 
             // Whether her model is sent pictures has one switch, under HER OWN SENSES.
             Text(text = SEES_POINTER, fontSize = 10.sp, color = TextSecondary)
@@ -819,8 +808,8 @@ fun PersonaSettingsCard(
                     checked = config.personaPictureMatch,
                     onCheckedChange = viewModel::updatePersonaPictureMatch
                 )
-                CardEditorRow(title = TRY_PICTURE_MODELS_TITLE, description = TRY_PICTURE_MODELS_HINT, action = "TRY", onEditCard = onTryPictureModels)
-                CardEditorRow(title = MAKE_REFERENCE_SHEETS_TITLE, description = MAKE_REFERENCE_SHEETS_HINT, action = "MAKE", onEditCard = onMakeReferenceSheets)
+                ActionRow(title = TRY_PICTURE_MODELS_TITLE, description = TRY_PICTURE_MODELS_HINT, action = "TRY", onOpen = onTryPictureModels)
+                ActionRow(title = MAKE_REFERENCE_SHEETS_TITLE, description = MAKE_REFERENCE_SHEETS_HINT, action = "MAKE", onOpen = onMakeReferenceSheets)
             }
             SettingSwitchRow(
                 title = OWN_VOICE_TITLE,
@@ -1522,11 +1511,11 @@ internal const val NOTEBOOK_ROW_HINT =
 
 /** A row that opens the card screen: for the card itself, or under another [title] for what else is on that screen. */
 @Composable
-private fun CardEditorRow(description: String, action: String, onEditCard: () -> Unit, title: String = "Character card") {
+private fun ActionRow(description: String, action: String, onOpen: () -> Unit, title: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onEditCard() },
+            .clickable { onOpen() },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -2158,3 +2147,8 @@ fun TelemetryRow(config: LLMConfig, viewModel: SettingsViewModel) {
         }
     }
 }
+
+/** Said under her switch: the card is hers to live out, not his to rewrite. */
+internal const val CARD_READ_ONLY_NOTE =
+    "Her character card is read-only. You can read it in the Mind tab; nobody edits it. She changes only through what she lives: " +
+        "what she remembers, what she is into, how she talks, and how her disposition drifts."

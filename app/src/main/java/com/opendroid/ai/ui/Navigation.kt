@@ -53,7 +53,6 @@ object OpenDroidRoutes {
     const val PERMISSIONS = "permissions"
     const val CRASH_LOG = "crash_log"
     const val ROUTINES = "routines"
-    const val PERSONA_CARD = "persona_card"
     const val PERSONA_PICTURES = "persona_pictures"
     const val PICTURE_MODELS = "picture_models"
     const val REFERENCE_SHEETS = "reference_sheets"
@@ -186,8 +185,8 @@ fun OpenDroidNavigation(
                 onNavigateToRoutines = {
                     navController.navigate(OpenDroidRoutes.ROUTINES)
                 },
-                onNavigateToPersonaCard = {
-                    navController.navigate(OpenDroidRoutes.PERSONA_CARD)
+                onNavigateToHerDay = {
+                    navController.navigate(OpenDroidRoutes.HER_DAY)
                 },
                 onNavigateToPersonaPictures = {
                     navController.navigate(OpenDroidRoutes.PERSONA_PICTURES)
@@ -205,15 +204,6 @@ fun OpenDroidNavigation(
                     navController.navigate(OpenDroidRoutes.REFERENCE_SHEETS)
                 },
                 startOnSettings = startOnSettings
-            )
-        }
-
-        composable(OpenDroidRoutes.PERSONA_CARD) {
-            val personaViewModel = hiltViewModel<com.opendroid.ai.ui.viewmodel.PersonaViewModel>()
-            com.opendroid.ai.ui.screens.PersonaCardScreen(
-                viewModel = personaViewModel,
-                onNavigateBack = { navController.leave(OpenDroidRoutes.PERSONA_CARD) },
-                onOpenHerDay = { navController.navigate(OpenDroidRoutes.HER_DAY) }
             )
         }
 
@@ -417,7 +407,7 @@ fun MainDashboard(
     onNavigateToPermissions: () -> Unit = {},
     onNavigateToCrashLog: () -> Unit = {},
     onNavigateToRoutines: () -> Unit = {},
-    onNavigateToPersonaCard: () -> Unit = {},
+    onNavigateToHerDay: () -> Unit = {},
     onNavigateToPersonaPictures: () -> Unit = {},
     onNavigateToPictureModels: () -> Unit = {},
     onNavigateToBrainTrial: () -> Unit = {},
@@ -543,7 +533,7 @@ fun MainDashboard(
                             )
                         }
                     }
-                    Screen.Mind -> com.opendroid.ai.ui.screens.MindScreen()
+                    Screen.Mind -> com.opendroid.ai.ui.screens.MindScreen(onOpenHerDay = onNavigateToHerDay)
                     Screen.Plan -> PlanScreen(viewModel = planViewModel)
                     Screen.Memory -> MemoryScreen(viewModel = memoryViewModel)
                     Screen.Social -> SocialScreen(viewModel = socialViewModel)
@@ -564,7 +554,6 @@ fun MainDashboard(
                         onNavigateToPermissions = onNavigateToPermissions,
                         onNavigateToCrashLog = onNavigateToCrashLog,
                         onNavigateToRoutines = onNavigateToRoutines,
-                        onNavigateToPersonaCard = onNavigateToPersonaCard,
                         onNavigateToPersonaPictures = onNavigateToPersonaPictures,
                         onNavigateToPictureModels = onNavigateToPictureModels,
                         onNavigateToBrainTrial = onNavigateToBrainTrial,

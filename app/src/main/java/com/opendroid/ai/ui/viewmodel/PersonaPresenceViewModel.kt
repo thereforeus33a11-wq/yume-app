@@ -46,22 +46,16 @@ class PersonaPresenceViewModel @Inject constructor(
      * saved edit. [cardTokens]: how long the card is, by the estimate the providers go
      * by when they decide whether a prompt fits a model.
      */
-    data class CardState(val present: Boolean, val notice: CardEditNotice, val cardTokens: Int = 0)
+    data class CardState(val present: Boolean, val cardTokens: Int = 0)
 
     /** Read again whenever the saved card changes; null until it has been read once. */
     val card: StateFlow<CardState?> = store.changes
         .map<Int, CardState?> {
             val text = store.card()
-            CardState(text.isNotBlank(), store.editBase().toNotice(), PromptBudget.estimateTokens(text))
+            CardState(text.isNotBlank(), PromptBudget.estimateTokens(text))
         }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-
-    /** Removes the saved edit, so that the built-in card of this version is used. */
-    fun useBuiltInCard() = change { store.saveCard("") }
-
-    /** Keeps the saved edit and stops the notice until the built-in card changes again. */
-    fun keepEditedCard() = change { store.keepEdit() }
 
     companion object {
         /** The longer side of a picture of hers shown in the chat. */
@@ -73,16 +67,5 @@ class PersonaPresenceViewModel @Inject constructor(
          * she talks, so that no screen reaches into her own code.
          */
         internal fun imagesReachHerModel(config: LLMConfig): Boolean = PersonaEngine.imagesReachChatModel(config)
-    }
-
-    // A write that fails changes nothing, and the notice simply stays where it is.
-    private fun change(write: () -> Unit) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                write()
-            } catch (e: IOException) {
-                android.util.Log.w("PersonaPresence", "The choice about the card was not stored: ${e.javaClass.simpleName}")
-            }
-        }
     }
 }
