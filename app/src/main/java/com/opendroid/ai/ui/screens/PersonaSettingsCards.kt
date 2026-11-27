@@ -1331,7 +1331,7 @@ internal fun earsModelLine(status: com.opendroid.ai.core.life.ears.EarsModelStor
     return when {
         status.ready -> "The models are on the phone. Speech is turned into words here, and nowhere else."
         status.downloading -> "Downloading: ${mb(status.doneBytes)} of ${mb(status.totalBytes)} MB."
-        status.waiting -> "Waiting for Wi-Fi (or for free space) to download ${mb(status.totalBytes)} MB."
+        status.waiting -> "Waiting for an unmetered Wi-Fi (or for free space) to download ${mb(status.totalBytes)} MB. Tap below to use mobile data instead."
         status.failed != null -> "The download stopped: ${status.failed}"
         else -> "Not on the phone yet: ${mb(status.totalBytes)} MB, over Wi-Fi only, from the speech models' own release page."
     }
@@ -1382,6 +1382,16 @@ private fun HerEarsSettings(
             }
         }
     )
+    if (status?.waiting == true) {
+        Text(
+            text = "USE MOBILE DATA INSTEAD",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            color = AccentCyan,
+            modifier = Modifier.clickable { ears.downloadAnyNetwork(recognizer) }
+        )
+    }
     SettingSwitchRow(
         title = EARS_CHARGING_TITLE,
         description = EARS_CHARGING_HINT,

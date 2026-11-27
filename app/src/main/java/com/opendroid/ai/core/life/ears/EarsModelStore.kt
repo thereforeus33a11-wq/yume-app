@@ -53,15 +53,16 @@ class EarsModelStore @Inject constructor(@ApplicationContext private val context
      * Starts getting what [recognizer] needs, at his tap. It waits for Wi-Fi if the phone is
      * not on it. A download under way for another choice is replaced.
      */
-    fun download(recognizer: EarsModels.Recognizer) {
+    fun download(recognizer: EarsModels.Recognizer, anyNetwork: Boolean = false) {
         val request = OneTimeWorkRequestBuilder<EarsModelWorker>()
             .setConstraints(
                 Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.UNMETERED)
+                    // Wi-Fi only unless he taps to use mobile data too (1.0.21): a phone whose Wi-Fi is marked metered waited forever.
+                    .setRequiredNetworkType(if (anyNetwork) NetworkType.CONNECTED else NetworkType.UNMETERED)
                     .setRequiresStorageNotLow(true)
                     .build()
             )
-            .setInputData(workDataOf(EarsModelWorker.RECOGNIZER to recognizer.name))
+            .setInputData(workDataOf(EarsModelWorker.RECOGNIZER to recognizer.name, EarsModelWorker.ANY_NETWORK to anyNetwork))
             .addTag(TAG)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request)
@@ -124,7 +125,8 @@ class EarsModelWorker(appContext: Context, params: WorkerParameters) : Coroutine
         val partials = File(root, EarsModelStore.PARTIAL)
         // WorkManager waits for an unmetered network; this is the second look, since the
         // owner said Wi-Fi only.
-        if (!unmetered()) return@withContext Result.retry()
+        val any = inputData.getBoolean(ANY_NETWORK, false)
+        if (!any && !unmetered()) return@withContext Result.retry()
         try {
             setForeground(ModelDownloadForegroundInfoFactory.create(applicationContext, id))
         } catch (e: Exception) {
@@ -145,7 +147,7 @@ class EarsModelWorker(appContext: Context, params: WorkerParameters) : Coroutine
                 return@withContext fail("not enough free space: about ${EarsModels.peakBytes(model) / (1024 * 1024)} MB are needed")
             }
             val base = before
-            val outcome = download.fetch(model.url, model.size, part, keepGoing = { !isStopped && unmetered() }) { have ->
+            val outcome = download.fetch(model.url, model.size, part, keepGoing = { !isStopped && (any || unmetered()) }) { have ->
                 setProgressAsync(workDataOf(DONE_BYTES to base + have, TOTAL_BYTES to total))
             }
             when (outcome) {
@@ -188,6 +190,7 @@ class EarsModelWorker(appContext: Context, params: WorkerParameters) : Coroutine
     companion object {
         private const val TAG = "EarsModels"
         const val RECOGNIZER = "recognizer"
+        const val ANY_NETWORK = "any_network"
 
         /** No name of the app's owner, no device: a reader of public files. */
         const val USER_AGENT = "YumeEars/1.0 (model download)"

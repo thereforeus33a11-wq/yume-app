@@ -65,6 +65,12 @@ class EarsViewModel @Inject constructor(
         models.download(recognizer)
     }
 
+    /** Downloads over mobile data too, at his tap on it (the default waits for an unmetered network). */
+    fun downloadAnyNetwork(recognizer: EarsModels.Recognizer) {
+        notice = ""
+        models.download(recognizer, anyNetwork = true)
+    }
+
     fun cancelDownload() = models.cancel()
 
     /** Deletes every model of her ears from the phone. Her ears stay closed until they are downloaded again. */
