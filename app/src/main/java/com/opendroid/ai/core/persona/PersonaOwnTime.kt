@@ -1314,6 +1314,8 @@ object PersonaOwnTime {
         val phone: com.opendroid.ai.core.life.phone.PhoneTime.Offer? = null,
         /** He lends her his screen, but the app's accessibility service (her hands on it) is off: only he can turn it on. */
         val screenNeedsHim: Boolean = false,
+        /** 1.0.19: why no app of his is offered where none is: his switch, her hands, or no app found. */
+        val screenWhy: com.opendroid.ai.core.life.OwnLifeLink.ScreenWhy = com.opendroid.ai.core.life.OwnLifeLink.ScreenWhy.NONE,
         /** 1.0.16: her own settings in the app as they stand ([com.opendroid.ai.core.life.HerSettings.now]); empty: not told. */
         val settings: String = ""
     )
@@ -1324,7 +1326,8 @@ object PersonaOwnTime {
      * it and what she gets back.
      */
     internal fun goLine(life: Life, inStream: Boolean = false): String? {
-        if (life.runnable.isEmpty()) return null
+        // 1.0.19: where nothing can be gone and done, the true reason her hands on his screen are not offered still reaches her.
+        if (life.runnable.isEmpty()) return screenFact(life)?.let { "  go: <what>               nothing can be gone and done now. $it" }
         // In her stream there are beats, not moments; what moves (looks and phone time left, his screen now) is in the tail of
         // her own time ([streamLeftLines]), so that the rules, which stay the same for many beats, stay true.
         val each = if (inStream) "beat" else "moment"
@@ -1347,7 +1350,8 @@ object PersonaOwnTime {
             val camera = life.camera?.takeIf { OutingKind.Kind.LOOK in life.runnable }
             if (camera != null) append(lookLine(camera, life.asks, inStream)).append('\n')
             if (phone != null) append(phoneLine(phone, inStream)).append('\n')
-            if (life.screenNeedsHim && !inStream) append("      ").append(SCREEN_NEEDS_HIM).append('\n')
+            // 1.0.19: said in her stream too: its rules are read again every half minute and made again when this changes.
+            screenFact(life)?.let { append("      ").append(it).append('\n') }
             if (life.settings.isNotEmpty()) append(settingsLine(life.settings)).append('\n')
             if (!reads) {
                 append("  one go: per $each: of several the last counts and the others stay thoughts. ")
@@ -1438,7 +1442,28 @@ object PersonaOwnTime {
      */
     internal const val SCREEN_NEEDS_HIM =
         "his screen: your hands on it are not connected yet: the app's accessibility service is off on his phone, " +
-            "and only he can turn it on (settings, accessibility, installed apps, yume). once it is on, his apps are offered to you here."
+            "and only he can turn it on (settings, accessibility, installed apps, yume; after an update it may need switching off and on once, " +
+            "and where the switch is greyed out, app info, the three dots, allow restricted settings). once it is on, his apps are offered to you here."
+
+    /** 1.0.19: his switch for lending her his screen is off. */
+    internal const val SCREEN_LEND_OFF =
+        "his screen: \"Lend her your screen\" is switched off in her settings, so his apps are not offered to you here; " +
+            "only he can switch it on."
+
+    /** 1.0.19: her hands are connected, and the phone shows the app no app of his to open. */
+    internal const val SCREEN_NO_APPS =
+        "his screen: your hands on it are connected, but no app of his was found to open on this phone, so none is offered here."
+
+    /**
+     * 1.0.19: the plain reason no app of his is offered, where none is and the phone was read; null where one is.
+     * Where only the old flag is set, it is the accessibility service.
+     */
+    internal fun screenFact(life: Life): String? = when {
+        life.screenNeedsHim || life.screenWhy == com.opendroid.ai.core.life.OwnLifeLink.ScreenWhy.NO_HANDS -> SCREEN_NEEDS_HIM
+        life.screenWhy == com.opendroid.ai.core.life.OwnLifeLink.ScreenWhy.LEND_OFF -> SCREEN_LEND_OFF
+        life.screenWhy == com.opendroid.ai.core.life.OwnLifeLink.ScreenWhy.NO_APPS -> SCREEN_NO_APPS
+        else -> null
+    }
 
     /** The most of his apps the `go:` offer names. */
     const val MAX_APPS_NAMED = 8
@@ -1918,7 +1943,7 @@ object PersonaOwnTime {
     internal fun streamLeftLines(life: Life): List<String> = buildList {
         life.camera?.takeIf { OutingKind.Kind.LOOK in life.runnable }?.let(::lookLeftLine)?.takeIf { it.isNotEmpty() }?.let { add("go: look: $it") }
         life.phone?.takeIf { OutingKind.Kind.SCROLL in life.runnable }?.let(::phoneLeftLine)?.takeIf { it.isNotEmpty() }?.let { add("go: on his screen: $it") }
-        if (life.screenNeedsHim) add(SCREEN_NEEDS_HIM)
+        screenFact(life)?.let { add(it) }
     }
 
     /**

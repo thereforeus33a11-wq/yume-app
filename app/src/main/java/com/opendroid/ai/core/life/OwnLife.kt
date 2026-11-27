@@ -91,9 +91,14 @@ interface OwnLifeLink {
         val phone: com.opendroid.ai.core.life.phone.PhoneTime.Offer? = null,
         /** He lends her his screen, but the accessibility service (her hands on it) is off. */
         val screenNeedsHim: Boolean = false,
+        /** 1.0.19: why no app of his is offered, where none is ([ScreenWhy.NONE]: one is, or the phone is not read). */
+        val screenWhy: ScreenWhy = ScreenWhy.NONE,
         /** 1.0.16: her own settings in the app as they stand ([HerSettings.now]), hers to change with `go: set`. */
         val settings: String = ""
     )
+
+    /** 1.0.19: the plain reason her hands on his screen are not offered now. */
+    enum class ScreenWhy { NONE, NO_HANDS, LEND_OFF, NO_APPS }
 
     /** What a reply of hers is told: what she did on her own since he last talked to her, and what she is doing now. */
     data class ForReply(
@@ -219,8 +224,21 @@ class OwnLife internal constructor(
             paidSearch = com.opendroid.ai.core.life.reading.VeniceSearch.on(config),
             phone = phone,
             screenNeedsHim = phone == null && config.personaLendScreen && phoneTime?.phone()?.hands == false,
+            screenWhy = screenWhy(config, phone != null),
             settings = HerSettings.now(config)
         )
+    }
+
+    /** 1.0.19: why no app of his is offered: his switch, her hands, or no app found. NONE where one is offered or the phone is not read. */
+    private fun screenWhy(config: LLMConfig, offered: Boolean): OwnLifeLink.ScreenWhy {
+        if (offered) return OwnLifeLink.ScreenWhy.NONE
+        val time = phoneTime ?: return OwnLifeLink.ScreenWhy.NONE
+        return when {
+            !config.personaLendScreen -> OwnLifeLink.ScreenWhy.LEND_OFF
+            !time.phone().hands -> OwnLifeLink.ScreenWhy.NO_HANDS
+            time.installed().isEmpty() -> OwnLifeLink.ScreenWhy.NO_APPS
+            else -> OwnLifeLink.ScreenWhy.NONE
+        }
     }
 
     override suspend fun wonder(lines: List<Wonders.Line>, atMillis: Long) {
