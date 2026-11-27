@@ -777,7 +777,7 @@ private fun isIgnoringBatteryOptimizations(context: Context): Boolean =
     (context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)
         ?.isIgnoringBatteryOptimizations(context.packageName) == true
 
-private fun isAccessibilityServiceEnabled(context: Context): Boolean {
+internal fun isAccessibilityServiceEnabled(context: Context): Boolean {
     if (OpenDroidAccessibilityService.getInstance() != null) {
         return true
     }

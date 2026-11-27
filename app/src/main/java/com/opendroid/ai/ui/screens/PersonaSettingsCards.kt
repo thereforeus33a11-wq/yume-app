@@ -895,7 +895,7 @@ internal const val OWN_LIFE_TITLE = "Her own life"
 /** What the switch is, what it lets her do, what ends an outing and what of it reaches him. */
 internal const val OWN_LIFE_HINT =
     "With this on, a moment of her own can send her off on an outing of her own: she reads Wikipedia, a page " +
-        "by its link, or the news from her feeds, in her own space and not on your phone. An outing runs by " +
+        "by its link, or the news from her feeds, in her own space, and goes on your phone, in your apps, where you lend her your screen (below). An outing runs by " +
         "itself in the app's service, one model call to the model her replies come from for each step, until she " +
         "is done, its minutes or steps run out, you press Stop (on the notification or her Yume tile in quick " +
         "settings), she lies down to sleep, or the calls on her own run low. When you write or talk to her while she is out, " +
@@ -917,19 +917,16 @@ internal const val OWN_LIFE_CALLS_HINT =
 /** What asking first does, either way. */
 internal const val LEND_TITLE = "Lend her your screen"
 
-/** What lending her the screen is: his own apps, look only, when it may start, what ends it and what is kept. */
+/** What lending her the screen is: his own apps, what she does there, when it may start, what ends it and what is kept. */
 internal val LEND_HINT =
-    "With this on, a moment of hers may borrow your screen for one of your social or video apps (TikTok, YouTube, " +
-        "Instagram, X and the like): the app opens on your unlocked screen and she scrolls, opens posts and comments, " +
-        "searches and watches, moving like a person. She has no accounts of her own, so it is your app and your account, " +
-        "and she only looks: the app never taps a like, follow, subscribe, comment, reply, post, message, share, save, buy " +
-        "or gift, never opens your inbox, notifications or profile, and types only into a search box. Her searches and the " +
-        "videos and posts she opens are made from your account, so they show in that app's search and watch history and " +
-        "can change what it recommends to you. It starts only " +
-        "while your phone is unlocked and untouched for a minute, never during a call or while your music or a video plays, " +
-        "and ends the moment you touch the phone, lock it, or a call or a notification comes up: your screen goes back to " +
-        "what you had. The sound is off while she is on it. Her log and the phone's record show what she opened and " +
-        "searched. With \"Ask me before each outing\" on, you are asked first each time."
+    "With this on, a moment of hers, or a line of hers while you talk, may take your screen for one of your apps (TikTok, YouTube, " +
+        "Instagram, X, any app on your phone): it opens on your unlocked screen and she scrolls, taps, opens posts and comments, " +
+        "searches, watches and types, moving like a person. It is your app and your account, so what she does there is done as you: " +
+        "her searches and the videos and posts she opens show in that app's history and can change what it recommends to you. " +
+        "A permission, an install, your screen lock and wiping or uninstalling something stay yours. It starts only " +
+        "while your phone is unlocked and not in a call, and ends when you press Stop, lock the phone, or a call comes: " +
+        "your screen goes back to what you had. Your finger on the screen and your words to her do not end it. The sound is off while she is on it. " +
+        "Her log and the phone's record show what she opened and searched. It needs the Yume accessibility service to be on (see Her hands, above)."
 
 internal const val OUTINGS_ASK_TITLE = "Ask me before each outing"
 internal val OUTINGS_ASK_HINT =
@@ -1126,7 +1123,11 @@ fun HerOwnLifeCard(
             if (!config.personaOwnLife) return@Column
             if (!config.personaCheckInsEnabled || config.personaOwnTimeMaxPerDay <= 0) {
                 Text(text = OWN_LIFE_NEEDS_OWN_TIME, fontSize = 11.sp, color = AccentCyan)
+                if (!config.personaCheckInsEnabled) {
+                    TextButton(onClick = { viewModel.updatePersonaCheckIns(true) }) { Text(OWN_TIME_SWITCH_ON_BUTTON) }
+                }
             }
+            HerHandsStatus(config)
             SettingChoiceRow(
                 label = "Model calls on her own in any 24 hours",
                 options = ownCallsChoices(config.personaOwnCallsPerDay),
@@ -2029,3 +2030,58 @@ fun HerStreamCard(config: LLMConfig, viewModel: SettingsViewModel, presence: Per
     }
 }
 
+
+
+/** 1.0.19: her hands on his screen, as the phone has them now: what is on, what is off and where to switch it on. */
+internal const val HANDS_TITLE = "Her hands on your screen"
+internal const val OWN_TIME_SWITCH_ON_BUTTON = "Switch her own time on"
+internal const val HANDS_CONNECTED = "Connected: the Yume accessibility service is on and running, so she can scroll, tap and type in your apps."
+internal const val HANDS_NOT_RUNNING =
+    "Switched on in Android, but not running yet. Switch Yume off and on again in Accessibility (this happens after an update)."
+internal const val HANDS_OFF =
+    "Off: Android's Yume accessibility service is not on, so she cannot scroll, tap or type in your apps. Switch it on in Android " +
+        "Settings, Accessibility, Installed apps, Yume. Where the switch is greyed out: App info, the three dots, Allow restricted settings."
+internal const val HANDS_LEND_OFF = "\"Lend her your screen\" is off below, so your apps are not offered to her."
+
+@Composable
+internal fun HerHandsStatus(config: LLMConfig) {
+    val context = LocalContext.current
+    var refresh by remember { mutableStateOf(0) }
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) refresh++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val running = refresh >= 0 && com.opendroid.ai.accessibility.OpenDroidAccessibilityService.getInstance() != null
+    val enabled = running || (refresh >= 0 && isAccessibilityServiceEnabled(context))
+    Text(text = HANDS_TITLE, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+    Text(
+        text = when {
+            running -> HANDS_CONNECTED
+            enabled -> HANDS_NOT_RUNNING
+            else -> HANDS_OFF
+        },
+        fontSize = 11.sp,
+        color = if (running) TextSecondary else AccentCyan
+    )
+    if (running && !config.personaLendScreen) Text(text = HANDS_LEND_OFF, fontSize = 11.sp, color = AccentCyan)
+    if (!running) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = {
+                context.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }) { Text("Open Accessibility") }
+            TextButton(onClick = {
+                context.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        .setData(android.net.Uri.fromParts("package", context.packageName, null))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }) { Text("Open App info") }
+        }
+    }
+}
