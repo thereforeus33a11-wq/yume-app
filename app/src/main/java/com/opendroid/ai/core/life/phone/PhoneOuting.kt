@@ -18,6 +18,8 @@ import com.opendroid.ai.core.life.eyes.HerEyes
 import com.opendroid.ai.core.record.OutingEntries
 import com.opendroid.ai.core.record.PhoneRecorder
 import com.opendroid.ai.core.persona.AffectModel
+import com.opendroid.ai.core.life.vision.Change
+import com.opendroid.ai.core.life.vision.Perceiver
 import com.opendroid.ai.data.models.LLMConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -187,6 +189,7 @@ class PhoneOuting(
         // The packages of the app she is in: the one she opened, or the one he switched to and she followed (1.0.17).
         var current: Collection<String> = app.packages
         var watching: AutoCloseable? = null
+        var sight: Perceiver? = null
         var quiet: AutoCloseable? = null
         try {
             // His yes was tapped in the shade, which a tap there does not close: closed first, so it is not taken for a notification over her app.
@@ -196,6 +199,9 @@ class PhoneOuting(
             }
             quiet = time.quiet()
             var config = mind.config()
+            // 1.0.20: her continuous sight, where her eyes are on (his switch and his consent): it looks at his screen by itself
+            // while she is on it, on the phone, and nothing leaves the phone by it.
+            sight = eyes?.takeIf { it.sees(config) }?.let { time.sight(PhoneGoal.tokens(words), scope) }?.also { it.start() }
             val frames = eyes?.takeIf { it.open(config, clock()) }?.let { minOf(HerEyes.perOuting(config), MAX_FRAMES) } ?: 0
             var framesLeft = frames
             val ownEyes = frames > 0 && eyes?.ownEyes(config) == true
@@ -216,6 +222,7 @@ class PhoneOuting(
             var seenTugs = 0
             var seenSwitches = 0
             var tick = clock()
+            var lastStepAt = startedAt
             while (true) {
                 config = mind.config()
                 watch.ending?.let {
@@ -290,10 +297,33 @@ class PhoneOuting(
                         break
                     }
                 }
-                // A fresh look at the screen through her eyes, while they are open and looks are left.
+                // Her eyes. With her sight on, the screen is in front of her live (the percept, kept by the loop, about once a
+                // second), and a picture goes to the describer or her model only where the sight says the node tree is not
+                // enough, and then only the part worth looking at. Without it: one look per step, while looks are left.
                 val pictures = ArrayList<String>()
-                val seen = if (framesLeft > 0 && eyes?.open(config, clock()) == true) {
-                    look(packageName, tally, pictures).also { (_, sent) -> if (sent) framesLeft-- }.first
+                val wantsPicture = framesLeft > 0 && eyes?.open(config, clock()) == true
+                var sightText = ""
+                val seen: PhonePrompt.Seen = if (sight != null) {
+                    val p = sight.now()
+                    sightText = sight.text(lastStepAt)
+                    val worth = p == null || p.needsPixels || steps == 0 || p.change.kind == Change.Kind.CUT
+                    when {
+                        sight.hidden() -> {
+                            tally.bump(HIDDEN_SCREENS)
+                            PhonePrompt.Seen.Hidden
+                        }
+                        wantsPicture && worth -> {
+                            val region = p?.region?.takeIf { it.area < p.width.toLong() * p.height * DETAIL_MAX_SHARE }
+                            look(sight.frame(region), tally, pictures).also { (_, sent) -> if (sent) framesLeft-- }.first
+                        }
+                        else -> PhonePrompt.Seen.Live(
+                            if (frames == 0) "your sight below is live, and no picture is sent anywhere on this outing"
+                            else if (framesLeft <= 0) "your sight below is live; no pictures are left on this outing to look closer"
+                            else "your sight below is live; the screen's own labels are enough, so no picture was sent"
+                        )
+                    }
+                } else if (framesLeft > 0 && eyes?.open(config, clock()) == true) {
+                    look(time.frame(packageName), tally, pictures).also { (_, sent) -> if (sent) framesLeft-- }.first
                 } else {
                     PhonePrompt.Seen.NotSeen(if (frames > 0) "no looks are left on this outing" else "your eyes are not open on this outing")
                 }
@@ -328,11 +358,13 @@ class PhoneOuting(
                     goal = goal,
                     framesLeft = if (frames > 0) framesLeft else null,
                     ownEyes = ownEyes,
+                    sight = sightText,
                     inStream = mind.inStream()
                 )
                 herNow.stepped()
                 untoldDrops = 0
                 val lookedAt = clock()
+                lastStepAt = lookedAt
                 val step = mind.step(PhonePrompt.text(facts, here, seen), sayUsed, lookedAt, kid != null, pictures, app.name)
                 pictures.clear()
                 val now = clock()
@@ -396,6 +428,8 @@ class PhoneOuting(
                             else -> null
                         }
                         felt?.let { mind.happened(it, clock()) }
+                        // Her eyes go where her finger went.
+                        here.fingerAt?.let { sight?.attend(it.x, it.y, "where you touched") }
                         took(did, tally, app)
                         if (did.opened != null && did.tab == null) {
                             taps++
@@ -432,6 +466,11 @@ class PhoneOuting(
                     watching?.close()
                 } catch (e: Exception) {
                     Log.w(TAG, "The watch on his screen did not close: ${e.javaClass.simpleName}")
+                }
+                try {
+                    sight?.close()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Her sight did not close: ${e.javaClass.simpleName}")
                 }
                 // Her app was launched: the screen is given back, whatever ended it, the app still opening too.
                 val launched = space?.launched == true
@@ -529,9 +568,9 @@ class PhoneOuting(
      * describer, the age check first either way. What she is shown of it, and whether it went out
      * (a look used). A picture she sees herself goes into [pictures] for the step only (I6).
      */
-    private suspend fun look(packageName: String, tally: HerLog.Tally, pictures: MutableList<String>): Pair<PhonePrompt.Seen, Boolean> {
+    private suspend fun look(frame: PhoneTime.Frame, tally: HerLog.Tally, pictures: MutableList<String>): Pair<PhonePrompt.Seen, Boolean> {
         val eyes = eyes ?: return PhonePrompt.Seen.NotSeen("your eyes are not open") to false
-        return when (val frame = time.frame(packageName)) {
+        return when (frame) {
             PhoneTime.Frame.Hidden -> {
                 tally.bump(HIDDEN_SCREENS)
                 PhonePrompt.Seen.Hidden to false
@@ -633,6 +672,9 @@ class PhoneOuting(
 
         /** The most pictures of his screen on one outing, whatever her eyes allow. */
         const val MAX_FRAMES = 8
+
+        /** A region of the screen is looked at closely only where it is smaller than this share of it; else the whole window. */
+        const val DETAIL_MAX_SHARE = 0.6
 
         /** The most labels of what she opened kept for her next moment and the log. */
         const val MAX_LABELS = 5

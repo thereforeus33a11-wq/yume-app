@@ -44,6 +44,8 @@ object PhonePrompt {
         val framesLeft: Int? = null,
         /** She sees the screen herself: her brain sees, so a picture of it rides on her step. */
         val ownEyes: Boolean = false,
+        /** Her live sight of the screen in words (1.0.20), or empty when her sight is not on. */
+        val sight: String = "",
         /** The step is a beat of her stream: her lines there are her stream's ([OutingPrompt.STREAM_WRITE]). */
         val inStream: Boolean = false
     )
@@ -65,12 +67,15 @@ object PhonePrompt {
         /** Looked at, but the age check could not tell: nothing of it is shown. */
         data class Unchecked(val seer: String) : Seen()
 
+        /** No picture this step, because her live sight is on and what it says is enough ([why], in the app's words). */
+        data class Live(val why: String) : Seen()
+
         /** No picture this step, and why, in the app's words. */
         data class NotSeen(val why: String) : Seen()
     }
 
     /** The block about the outing, then what is on his screen. */
-    fun text(facts: Facts, space: PhoneSpace, seen: Seen): String = block(facts) + "\n" + onScreen(space, seen, facts.minutesIn)
+    fun text(facts: Facts, space: PhoneSpace, seen: Seen): String = block(facts) + "\n" + onScreen(space, seen, facts.minutesIn, facts.sight)
 
     /** The block about a phone-time outing, up to the heading of what is on his screen. */
     fun block(facts: Facts): String = buildString {
@@ -143,12 +148,13 @@ object PhonePrompt {
      * tabs and the search. With something marked as a kid's on it, its words are withheld and a
      * marked item is one line.
      */
-    fun onScreen(space: PhoneSpace, seen: Seen, minute: Int): String = buildString {
+    fun onScreen(space: PhoneSpace, seen: Seen, minute: Int, sight: String = ""): String = buildString {
         val name = space.app.name.lowercase()
         append(ON_SCREEN_HEADING).append('\n')
         val where = if (space.depth <= 0) "its first screen" else if (space.depth == 1) "one screen in" else "${space.depth} screens in"
         append(name).append(" · ").append(where).append(" · minute ").append(minute).append('\n')
         append("picture: ").append(seenLine(seen, name)).append('\n')
+        if (sight.isNotBlank()) append(sight.trimEnd()).append('\n')
         val screen = space.screen
         if (screen == null) {
             append("(the app could not read the screen)")
@@ -218,6 +224,7 @@ object PhonePrompt {
             OutingPrompt.fenced(seen.words.replace(Regex("""\s*\n\s*"""), " ").trim()) + if (seen.cutOff) " (its words were cut off)" else ""
         Seen.Hidden -> "$name hides its screen from pictures (a protected screen), so neither you nor a describer can see it: you have its labels below."
         is Seen.Kid -> "kid: the app marks this screen kid (${OutingPrompt.fenced(seen.flag.why)}), so it shows you neither the picture nor words about it."
+        is Seen.Live -> seen.why
         is Seen.Unchecked -> "looked at, but ${KidGuard.noAges(seen.seer)}, so the app does not show it to you."
         is Seen.NotSeen -> "no picture this step: ${seen.why}. you have its labels below."
     }

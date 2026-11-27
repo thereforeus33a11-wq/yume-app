@@ -27,6 +27,12 @@ interface PhoneTime {
     suspend fun frame(packageName: String): Frame
 
     /**
+     * Her continuous sight of his screen while the outing runs (1.0.20), looking by itself on [scope]; null where the phone
+     * cannot give it (a test's phone, an old android). The caller starts it and closes it.
+     */
+    fun sight(goal: Set<String>, scope: kotlinx.coroutines.CoroutineScope): com.opendroid.ai.core.life.vision.Perceiver? = null
+
+    /**
      * Watches his screen while it is lent: every signal of a touch, a tap, the screen, a call and
      * the window in front goes to [onSignal], from any thread, until the handle is closed. The bar
      * that tells him she is on it shows for as long, with [app]'s name.

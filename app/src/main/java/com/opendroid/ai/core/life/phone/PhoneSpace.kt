@@ -421,6 +421,9 @@ class PhoneSpace(
         return Did("searched ${app.name} for \"${short(words)}\"; ${typed.hand}", searched = words)
     }
 
+    /** Where her finger last came off the glass, or null before any touch (her eyes go there). */
+    val fingerAt: HumanMotion.Point? get() = finger
+
     /** The box she last tapped, where her next words go. */
     private var lastField: Box? = null
 

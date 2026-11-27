@@ -14,8 +14,12 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
 import androidx.core.content.edit
 import com.opendroid.ai.accessibility.LentScreenHands
+import com.opendroid.ai.accessibility.MlKitPixelReader
 import com.opendroid.ai.accessibility.OpenDroidAccessibilityService
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.opendroid.ai.core.life.vision.Capture
+import com.opendroid.ai.core.life.vision.Perceiver
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -55,6 +59,10 @@ class HisScreen @Inject constructor(@ApplicationContext private val context: Con
         // His hand: something of his touched the phone, in this app too, his scrolling in the app in front among it.
         hand.event(kindOf(type), packageName, atMillis, lent = watching != null)
         if (watching == null) return
+        // Her sight looks again sooner when the screen says it changed.
+        if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED || type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || type == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+            sight?.poke()
+        }
         when (type) {
             AccessibilityEvent.TYPE_TOUCH_INTERACTION_START -> watching(LendWatch.Signal.Touch(atMillis))
             AccessibilityEvent.TYPE_VIEW_CLICKED, AccessibilityEvent.TYPE_VIEW_LONG_CLICKED, AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED ->
@@ -161,7 +169,10 @@ class HisScreen @Inject constructor(@ApplicationContext private val context: Con
             }
         }
 
-        override suspend fun screen(): Screen? = withContext(Dispatchers.Main) { service()?.let { LentScreenHands.read(it, System.currentTimeMillis()) } }
+        override suspend fun screen(): Screen? {
+            val read = withContext(Dispatchers.Main) { service()?.let { LentScreenHands.read(it, System.currentTimeMillis()) } } ?: return null
+            return withPixels(read)
+        }
 
         override suspend fun touch(touch: HumanMotion.Touch): Boolean {
             val service = service() ?: return false
@@ -186,6 +197,45 @@ class HisScreen @Inject constructor(@ApplicationContext private val context: Con
 
         // 1.0.16: she finds an app on his home screen or in his drawer, as a person does, not by a launch shortcut.
         override val findsByHand: Boolean get() = true
+    }
+
+    /** Her continuous sight while an outing runs (1.0.20); the loop is the outing's, and it is closed with it. */
+    @Volatile private var sight: Perceiver? = null
+
+    override fun sight(goal: Set<String>, scope: CoroutineScope): Perceiver? {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
+        val metrics = context.resources.displayMetrics
+        return Perceiver(
+            shoot = {
+                val service = service()
+                if (service == null) {
+                    Capture.None("the app's accessibility service is off")
+                } else {
+                    withContext(Dispatchers.Main) {
+                        val systemOver = Fronts.of(LentScreenHands.windowsOf(service), metrics.widthPixels, metrics.heightPixels, ownPackage).second
+                        LentScreenHands.shot(service, systemOver) { System.currentTimeMillis() }
+                    }
+                }
+            },
+            read = { withContext(Dispatchers.Main) { service()?.let { LentScreenHands.read(it, System.currentTimeMillis()) } } },
+            scope = scope,
+            clock = System::currentTimeMillis,
+            goal = goal,
+            pixels = MlKitPixelReader { metrics.widthPixels }
+        ).also { sight = it }
+    }
+
+    /**
+     * Where the node tree says too little (a game, a drawn or web screen, a launcher that hides its labels), the words
+     * read off the picture of the screen on the phone are added as nodes at the places they are (1.0.20). Never where a
+     * password box is on the screen, and never from a protected window.
+     */
+    private suspend fun withPixels(read: Screen): Screen {
+        val eyes = sight ?: return read
+        if (!LauncherSeen.sparse(read) || read.nodes.any { it.password }) return read
+        eyes.now(PIXEL_FRESH_MILLIS)
+        val extra = eyes.pixelNodes().filter { p -> read.nodes.none { it.bounds == p.bounds } }
+        return if (extra.isEmpty()) read else read.copy(nodes = read.nodes + extra)
     }
 
     override suspend fun frame(packageName: String): PhoneTime.Frame {
@@ -350,6 +400,7 @@ class HisScreen @Inject constructor(@ApplicationContext private val context: Con
     }
 
     private companion object {
+        const val PIXEL_FRESH_MILLIS = 600L
         const val TAG = "HisScreen"
         const val POLL_MILLIS = 1_000L
 

@@ -64,6 +64,13 @@ interface Eyes {
 
     /** Whether she looks with her own eyes as [config] stands: a picture goes to her own model, not to the describer. */
     fun ownEyes(config: LLMConfig): Boolean = false
+
+    /**
+     * Whether her eyes are on at all, by his switch and his consent sheet (1.0.20): what her continuous sight works from
+     * (the picture of his screen looked at on the phone, nothing sent) needs this and nothing else. A picture that goes
+     * out to the describer or her model still needs [open].
+     */
+    fun sees(config: LLMConfig): Boolean = false
 }
 
 /**
@@ -220,6 +227,8 @@ class HerEyes internal constructor(
     }
 
     override fun open(config: LLMConfig, nowMillis: Long): Boolean = gate(config, nowMillis) == null
+
+    override fun sees(config: LLMConfig): Boolean = config.personaEyes && consentCovers(config)
 
     override fun leftToday(config: LLMConfig, nowMillis: Long): Int? {
         val calls = ledger.calls() ?: return null

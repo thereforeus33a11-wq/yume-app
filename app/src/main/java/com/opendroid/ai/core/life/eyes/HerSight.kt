@@ -87,6 +87,8 @@ class HerSight internal constructor(
 
     override fun ownEyes(config: LLMConfig): Boolean = brainSees(config)
 
+    override fun sees(config: LLMConfig): Boolean = eyes.sees(config)
+
     override suspend fun describe(image: ByteArray, source: Describe.Source): HerEyes.Seen =
         see(image, source, OwnLedger.Start.STEP, forHim = false)
 

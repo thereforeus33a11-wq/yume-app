@@ -19,6 +19,7 @@ import com.opendroid.ai.core.life.phone.PhoneTime
 import com.opendroid.ai.core.life.phone.Screen
 import com.opendroid.ai.core.life.phone.ScreenNode
 import com.opendroid.ai.core.life.phone.WindowSeen
+import com.opendroid.ai.core.life.vision.Capture
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.ByteArrayOutputStream
@@ -342,6 +343,68 @@ internal object LentScreenHands {
             }
         }
     }
+
+    /**
+     * One capture of the app window in front for her continuous sight (1.0.20): the active application window alone, on
+     * the same terms as [frame]: Android 14 or later, never the whole display, none while a system window is over the
+     * app, a protected or black window as [Capture.Hidden]. Android spaces captures by about a second; asking sooner is
+     * answered with [Capture.None] and `soon`, which is no fault. The work of making the glance is done on a background
+     * thread, never the main one.
+     */
+    suspend fun shot(service: AccessibilityService, systemOver: Boolean, atMillis: () -> Long): Capture {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return Capture.None("this android cannot take a picture of the app's window alone")
+        if (systemOver) return Capture.None("a notification or the shade is over the app, so the app takes no picture", soon = true)
+        val windowId = try {
+            val apps = service.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+            (apps.firstOrNull { it.isActive } ?: apps.firstOrNull())?.id
+        } catch (e: Exception) {
+            null
+        } ?: return Capture.None("the app's window could not be found alone, so the app takes no picture", soon = true)
+        return suspendCancellableCoroutine { going ->
+            val callback = object : AccessibilityService.TakeScreenshotCallback {
+                override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
+                    val buffer = screenshot.hardwareBuffer
+                    val result: Capture = try {
+                        val wrapped = Bitmap.wrapHardwareBuffer(buffer, screenshot.colorSpace)
+                        val bitmap = wrapped?.copy(Bitmap.Config.ARGB_8888, false)
+                        wrapped?.recycle()
+                        if (bitmap == null) {
+                            Capture.None("the picture could not be read")
+                        } else {
+                            val shot = AndroidShot(bitmap, atMillis())
+                            if (FrameCheck.hidden(IntArray(shot.glance.luma.size) { shot.glance.luma[it].toInt() and 0xff })) {
+                                shot.close()
+                                Capture.Hidden
+                            } else {
+                                Capture.Got(shot)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Capture.None("the picture could not be read")
+                    } finally {
+                        buffer.close()
+                    }
+                    if (going.isActive) going.resume(result) else (result as? Capture.Got)?.shot?.close()
+                }
+
+                override fun onFailure(errorCode: Int) {
+                    val result = when (errorCode) {
+                        AccessibilityService.ERROR_TAKE_SCREENSHOT_SECURE_WINDOW -> Capture.Hidden
+                        AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT -> Capture.None("android asked her to wait a moment between looks", soon = true)
+                        else -> Capture.None("android did not give a picture of the app's window")
+                    }
+                    if (going.isActive) going.resume(result)
+                }
+            }
+            try {
+                service.takeScreenshotOfWindow(windowId, SHOT_EXECUTOR, callback)
+            } catch (e: Exception) {
+                if (going.isActive) going.resume(Capture.None("android did not give a picture of the app's window"))
+            }
+        }
+    }
+
+    private val SHOT_EXECUTOR: java.util.concurrent.Executor by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "her-sight").apply { isDaemon = true } } }
 
     /** Brightness samples of [bitmap], on a grid of about 24 by 24. */
     private fun luma(bitmap: Bitmap): IntArray {

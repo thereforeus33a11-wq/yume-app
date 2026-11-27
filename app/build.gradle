@@ -328,6 +328,10 @@ dependencies {
     // Readable text from the pages she reads on her own (MIT).
     implementation 'org.jsoup:jsoup:1.18.3'
 
+    // Her sight reads text off the picture of his screen on the phone where the screen's own labels say too little:
+    // ML Kit's bundled (no network) text recognition, Latin script.
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+
     // Google ML Kit GenAI Prompt API (Android AI Core)
     implementation 'com.google.mlkit:genai-prompt:1.0.0-beta2'
 

@@ -86,9 +86,29 @@ class Perceiver(
                 } catch (e: Exception) {
                     errors++
                 }
-                pause(gap())
+                waitGap(gap())
             }
         }
+    }
+
+    @Volatile private var poked = false
+    @Volatile private var lastTickAt = 0L
+
+    /** The screen says something changed (an accessibility event): the next look comes sooner, but not within [MIN_GAP] of the last. */
+    fun poke() {
+        poked = true
+    }
+
+    /** Waits [gap] in slices, ending early when the screen is said to have changed and [MIN_GAP] has passed. */
+    private suspend fun waitGap(gap: Long) {
+        var left = gap
+        while (left > 0 && !closed) {
+            if (poked && clock() - lastTickAt >= MIN_GAP) break
+            val slice = minOf(SLICE, left)
+            pause(slice)
+            left -= slice
+        }
+        poked = false
     }
 
     /** The milliseconds to the next look: shorter while the screen moves, longer while it is still, longer again after failures. */
@@ -121,6 +141,7 @@ class Perceiver(
                     shotAt = clock()
                     percept = next
                     looks++
+                    lastTickAt = clock()
                 }
                 Capture.Hidden -> {
                     errors = 0
@@ -229,6 +250,8 @@ class Perceiver(
 
     companion object {
         const val BASE_GAP = 1_000L
+        const val MIN_GAP = 450L
+        const val SLICE = 100L
         const val BUSY_GAP = 700L
         const val STILL_GAP = 1_600L
         const val MAX_GAP = 4_000L

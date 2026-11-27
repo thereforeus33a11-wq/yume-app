@@ -38,6 +38,9 @@ class PhoneGoal(words: String, private val kind: OutingKind.Kind) {
     var refusals = 0
         private set
 
+    /** Scrolls in a row with nothing coming of them after which a scroll is not made: in an outing whose point is to scroll a feed, more. */
+    private val limit: Int = if (kind == OutingKind.Kind.SCROLL) MAX_AIMLESS_FEED else MAX_AIMLESS
+
     /** Words of her goal on [screen] now. */
     fun hits(screen: Screen?): Int {
         if (wanted.isEmpty() || screen == null) return 0
@@ -46,7 +49,7 @@ class PhoneGoal(words: String, private val kind: OutingKind.Kind) {
     }
 
     /** Whether the next [verb] is a scroll she may not make yet: [MAX_AIMLESS] in a row brought nothing. */
-    fun blocks(verb: PhoneVerb): Boolean = verb is PhoneVerb.Scroll && aimless >= MAX_AIMLESS
+    fun blocks(verb: PhoneVerb): Boolean = verb is PhoneVerb.Scroll && aimless >= limit
 
     /** What she is told when a scroll is not carried out. */
     fun told(): String {
@@ -83,7 +86,7 @@ class PhoneGoal(words: String, private val kind: OutingKind.Kind) {
     fun lines(): String = buildString {
         if (aimless >= 2) {
             append("you have scrolled $aimless times in a row and nothing has come of it")
-            append(if (aimless >= MAX_AIMLESS) ": another scroll will not be made. " else ": ${MAX_AIMLESS - aimless} more like that and scrolling is closed to you for now. ")
+            append(if (aimless >= limit) ": another scroll will not be made. " else ": ${limit - aimless} more like that and scrolling is closed to you for now. ")
             append("what are you after here? ")
         }
         lastGain?.let { append("last thing that got you somewhere: $it. ") }
@@ -94,6 +97,9 @@ class PhoneGoal(words: String, private val kind: OutingKind.Kind) {
     companion object {
         /** Scrolls in a row with nothing coming of them after which she must choose something else. */
         const val MAX_AIMLESS = 4
+
+        /** The same in an outing she went on to scroll a feed: scrolling is what she came for, and the screen moves under each one. */
+        const val MAX_AIMLESS_FEED = 10
 
         /** The words of a goal worth looking for on a screen: three letters or more. */
         fun tokens(words: String): Set<String> =
