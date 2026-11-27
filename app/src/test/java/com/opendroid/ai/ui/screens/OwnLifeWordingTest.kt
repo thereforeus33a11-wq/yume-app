@@ -121,7 +121,7 @@ class OwnLifeWordingTest {
         for ((why, ending) in listOf(
             HerLog.NotStarted.HE_SAID_NO to "his settings ask him first, and he said not now.",
             HerLog.NotStarted.NOT_ANSWERED to "his settings ask him first, and he did not answer within 30 minutes.",
-            HerLog.NotStarted.WAITING to "another go: of yours was still waiting for his yes."
+            HerLog.NotStarted.WAITING to "another go: of mine was still waiting for his yes."
         )) {
             val line = PersonaOwnTime.goMissedLine(PersonaOwnTime.GoMissed("read about trains", why.name), life.runnable)
             assertEquals("my last go: line did not start: \"read about trains\". $ending", line)

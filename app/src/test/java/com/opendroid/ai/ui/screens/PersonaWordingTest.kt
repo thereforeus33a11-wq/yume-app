@@ -691,7 +691,7 @@ class PersonaWordingTest {
         assertEquals(1, Regex("""counts\.readySaid\.incrementAndGet\(\)""").findAll(mind).count())
         assertEquals(1, Regex("""counts\.readyNotSaid\.incrementAndGet\(\)""").findAll(mind).count())
         val sayArmed = mind.substringAfter("private fun sayArmed(").substringBefore("// ── Beats ──")
-        assertTrue(sayArmed.contains("timeline.tell(t, \"your \${armed.what} went to him in the chat, not aloud: \${notAloudWhy(t)}\")\n            false"))
+        assertTrue(sayArmed.contains("timeline.tell(t, \"my \${armed.what} went to him in the chat, not aloud: \${notAloudWhy(t)}\")\n            false"))
         assertEquals(2, Regex("""speakLine\(armed\.words, t, onOwn = (true|false), voiceId = armed\.voiceId\)\n            true""").findAll(sayArmed).count())
 
         // The screen shows them under the settings card's own name, read when the screen is opened.
