@@ -27,7 +27,7 @@ class InnerLifeTest {
         val b = life()
         now += hour
         val text = b.lines(now, cueWords = setOf("ramen", "shibuya"))
-        assertTrue(text, text.contains("you remember") || text.contains("you know"))
+        assertTrue(text, text.contains("i remember") || text.contains("i know"))
         assertEquals(1, b.view(now).knows)
         assertTrue(b.view(now).memories.isNotEmpty())
     }

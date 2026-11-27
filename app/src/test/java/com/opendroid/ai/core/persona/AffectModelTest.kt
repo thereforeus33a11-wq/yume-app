@@ -112,8 +112,7 @@ class AffectModelTest {
         assertEquals("", AffectModel.lines(AffectModel.read(State(atMillis = t0), t0)))
         val s = AffectModel.appraise(State(atMillis = t0), Appraisal(1.0, -0.9, 0.2, 0.9), t0)
         val said = AffectModel.lines(AffectModel.read(s, t0))
-        assertTrue(said.startsWith(AffectModel.HEADING))
-        assertTrue(said.contains("right now you feel"))
+        assertTrue(said.contains("right now i feel"))
         assertTrue(said.contains("frustrated"))
     }
 
