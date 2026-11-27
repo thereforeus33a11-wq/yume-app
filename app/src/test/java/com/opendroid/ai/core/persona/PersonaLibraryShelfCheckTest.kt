@@ -85,8 +85,8 @@ class PersonaLibraryShelfCheckTest {
         assertTrue(shelf().pages.any { it.body.contains("ichiman") })
         // The heading claims that of the cause and of nothing else.
         assertFalse(PersonaPrompts.UNDER_HEADING.contains("any of this"))
-        assertTrue(PersonaPrompts.UNDER_HEADING.contains("what this says was done to you, and what it says your ring really is, is not something you know"))
-        assertTrue(PersonaPrompts.UNDER_HEADING.contains("are yours, and yours to say: as your card has them to begin with, and as your own notes have them where you have changed"))
+        assertTrue(PersonaPrompts.UNDER_HEADING.contains("what this says was done to me, and what it says my ring really is, is not something i know"))
+        assertTrue(PersonaPrompts.UNDER_HEADING.contains("are mine, and mine to say: as my card has them to begin with, and as my own notes have them where i have changed"))
     }
 
     @Test

@@ -63,7 +63,15 @@ class FirstPersonWallTest {
         "core/persona/PersonaActions.kt" to "because of your privacy setting",
         "core/persona/PersonaActions.kt" to "the phone asks you before it acts",
         "core/persona/PersonaActions.kt" to "outside the two of you",
+        "core/persona/PersonaActions.kt" to "holds about you",
+        "core/persona/PersonaActions.kt" to "only once you have seen them",
+        "core/persona/PersonaActions.kt" to "behind your lock screen",
+        "core/persona/PersonaActions.kt" to "written with your screen",
+        // the notes the chat keeps for him about what was done with a command of hers, said about her
+        "core/persona/PersonaActions.kt" to "She is told",
+        "core/persona/PersonaActions.kt" to "she did not write",
         "core/persona/PersonaActionRows.kt" to "Shown to you first",
+        "core/persona/PersonaActionRows.kt" to "She is told",
         // the label of the stock kinds (not hers); her own transcript is marked [he] and [me]
         "core/llm/providers/VeniceE2eeMessages.kt" to "You:",
         "core/llm/providers/VeniceE2eeMessages.kt" to "[you]",

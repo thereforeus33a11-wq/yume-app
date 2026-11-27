@@ -91,7 +91,7 @@ class PersonaOwnTimeStreamTest {
         assertTrue(go.contains("when it is over, what i did is told to me in a beat of my own time."))
         // The page's go line is as it was.
         val page = PersonaOwnTime.goLine(life())!!
-        assertTrue(page.contains("when it is over me get a moment of my own with what i did."))
+        assertTrue(page.contains("when it is over i get a moment of my own with what i did."))
         assertTrue(page.contains("his screen is off now, so a look now would not start."))
     }
 

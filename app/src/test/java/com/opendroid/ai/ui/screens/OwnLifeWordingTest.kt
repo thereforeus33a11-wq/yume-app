@@ -124,7 +124,7 @@ class OwnLifeWordingTest {
             HerLog.NotStarted.WAITING to "another go: of yours was still waiting for his yes."
         )) {
             val line = PersonaOwnTime.goMissedLine(PersonaOwnTime.GoMissed("read about trains", why.name), life.runnable)
-            assertEquals("your last go: line did not start: \"read about trains\". $ending", line)
+            assertEquals("my last go: line did not start: \"read about trains\". $ending", line)
         }
     }
 

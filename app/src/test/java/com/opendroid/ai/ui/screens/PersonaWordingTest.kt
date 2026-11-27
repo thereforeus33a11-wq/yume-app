@@ -678,7 +678,7 @@ class PersonaWordingTest {
                     "                voice.trailOff()\n" +
                     "                cancelQueued()\n" +
                     "                counts.trailOffs.incrementAndGet()\n" +
-                    "                timeline.tell(t, \"your voice faded at a word: he talked over you\")"
+                    "                timeline.tell(t, \"my voice faded at a word: he talked over me\")"
             )
         )
         assertTrue(com.opendroid.ai.ui.screens.STREAM_TALKED_OVER_NOTE.startsWith("When you talk over her, what her voice does is hers"))

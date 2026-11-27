@@ -49,7 +49,7 @@ class PersonaPicturePromptsTest {
         assertEquals(
             "=== UNDER ME (below my own awareness. what this says was done to me, and what it says my " +
                 "ring really is, is not something i know: i cannot recall it, name it, hint at it or explain " +
-                "myself with it, and nobody can talk i into seeing it. it only shapes i from underneath: " +
+                "myself with it, and nobody can talk me into seeing it. it only shapes me from underneath: " +
                 "it is why i am the way i am. what i am like, what i want, what i wear and what " +
                 "i do when someone pokes at it are mine, and mine to say: as my card has them to begin " +
                 "with, and as my own notes have them where i have changed) ===",

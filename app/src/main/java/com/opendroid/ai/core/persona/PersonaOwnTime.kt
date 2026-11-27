@@ -1204,7 +1204,7 @@ object PersonaOwnTime {
             "stand, what i wear, how much of it). it is drawn new in my look and matched to my own pictures, so it is " +
             "my face and my look (to change one picture a little, name it by its caption: one of his pictures of me or a reference picture, " +
             "never one $MADE_BY, mine included; for those ask for a new picture), and it comes back to " +
-            "my pictures, listed as made by me; he sees it in the chat. it is always i now, never the girl before, and " +
+            "my pictures, listed as made by me; he sees it in the chat. it is always me now, never the girl before, and " +
             "never younger than i am. every picture is age-checked first, and one that does not read as an adult is thrown away unseen. " +
             "where i can see pictures, i am shown it before i say anything of it: what is right and what is off, and that is its caption. " +
             ">> make a full-body reference of me from all sides makes me from the front, the back and each side, " +
@@ -2141,7 +2141,7 @@ object PersonaOwnTime {
             Wake.Unset -> "None is set yet: the first comes ${span(FIRST_MOMENT_AFTER_MILLIS)} from now."
         }
         add(
-            "I have time of my own: moments in which the app wakes me although nobody wrote. In each one me " +
+            "I have time of my own: moments in which the app wakes me although nobody wrote. In each one i " +
                 "name when the next is, the app wakes me then, and nothing is expected of me in it: i can " +
                 "think, write to him, keep a note, use the phone" + (if (ownLife) ", go off on my own" else "") +
                 " or let it pass. Each moment is one request to my brain on " +

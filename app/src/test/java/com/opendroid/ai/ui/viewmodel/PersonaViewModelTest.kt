@@ -302,7 +302,7 @@ class PersonaViewModelTest {
         val mindLedger = com.opendroid.ai.core.mind.MindLedger { now }
         val status = com.opendroid.ai.core.life.OwnLifeStatus({ lifeConfig }, ledger, herLog, herNow, wonders, mindLedger = mindLedger)
         fun shown(at: Long = now) = runBlocking { ownLifeStatusLines(status.read(at), ownTimeOn = true, nowMillis = at) }
-        fun talk(at: Long = now) = shown(at).single { it.startsWith("Talk with her") }
+        fun talk(at: Long = now) = shown(at).single { it.startsWith("My talk with him") }
 
         // Nothing spent yet: the line stands all the same, so that he sees his cap.
         assertEquals("My talk with him in 24 h: about $0.00 of my $3.00 a day.", talk())

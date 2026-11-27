@@ -1141,8 +1141,8 @@ class PersonaOwnTimeTest {
         val line = PersonaOwnTime.PICTURE_LINE
         assertTrue(line.startsWith("  >> make a picture of me ..."))
         // The wall stands in her own time as in a reply.
-        assertTrue(line.contains("it is always i now, never the girl before, and never younger than i am."))
-        assertTrue(PersonaPrompts.MAKES_PICTURES_LINE.contains("It is always i now, never the girl before, and never younger than i am."))
+        assertTrue(line.contains("it is always me now, never the girl before, and never younger than i am."))
+        assertTrue(PersonaPrompts.MAKES_PICTURES_LINE.contains("It is always me now, never the girl before, and never younger than i am."))
         assertTrue(line.contains(">> make a full-body reference of me from all sides"))
         assertTrue(PersonaPrompts.MAKES_PICTURES_LINE.contains(">> make a full-body reference of me from all sides"))
         // Where she sees, she is shown what she made before she says anything of it, in both.
