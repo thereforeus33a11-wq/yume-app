@@ -30,7 +30,7 @@ class HisScreenWatch(private val ownPackage: String) {
     fun glance(screen: Screen, appName: String, nowMillis: Long): String? {
         val pkg = screen.packageName
         if (pkg.isBlank() || pkg == ownPackage || pkg == SYSTEM_UI) return null
-        if (pkg in HisApps.GATE_PACKAGES || LookOnly.gate(screen) != null) return null
+        if (pkg in HisApps.GATE_PACKAGES || pkg in HisApps.SIGN_IN_OR_PAY_PACKAGES || LookOnly.gate(screen) != null) return null
         val texts = screen.nodes.asSequence()
             .filter { !it.password && !it.bounds.empty }
             .map { it.label.replace(Regex("""\s+"""), " ").trim() }

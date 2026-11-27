@@ -75,8 +75,8 @@ object PhonePrompt {
         append("step ${facts.step} of at most ${facts.maxSteps}, ${facts.minutesIn} min in of at most ${facts.maxMinutes}.\n")
         append("you are in $name: his $name app, on his phone, logged in as him. ")
         append("you can do here what a person does with it: open, scroll, read, watch, search, tap anything on it (a like, a follow, a reply, ")
-        append("a post, a message, a setting) and type into any box but a password. what you do there is done from his account, as him. ")
-        append("money (a buy, a gift, a tip) and his sign-ins are his to answer: the app does not tap those, and a screen asking for one ends this.\n")
+        append("a post, a message, a setting, a buy, a gift or a sign-in) and type into any box, including a password. what you do there is done from his account, as him. ")
+        append("a permission, an install, his screen lock, or wiping or uninstalling something still ends this.\n")
         append("he can be on the phone at the same time: his finger on the screen does not end this. you are told when it was, and what you do about it is yours. ")
         append("his words to you and his switching apps do not end it: when he switches, you are in the app he switched to. it ends when his screen goes off, a call or a notification comes up, he taps Stop, or you end it, and the app puts his screen back as it was. the sound is off. ")
         append("he does not see your thoughts: the app lists for him what you opened and searched and for how long, with times and counts.\n")
@@ -181,7 +181,7 @@ object PhonePrompt {
                 }
             }
         }
-        append("what buys, gifts or signs him in is not listed: those are his.\n")
+        append("a permission, an install, his screen lock, or wiping or uninstalling something is not listed.\n")
         val tabs = space.tabs
         if (tabs.isNotEmpty()) {
             append("tabs: ")

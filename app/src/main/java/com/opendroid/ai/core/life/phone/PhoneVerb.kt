@@ -39,7 +39,7 @@ sealed class PhoneVerb {
     /** Her [words] typed into a box on the screen: a comment, a reply, a message, a post, anything (1.0.16). */
     data class Type(val words: String) : PhoneVerb()
 
-    /** Something that stays his before anything is tapped: buying, a gift or a tip ([LookOnly.HIS]). */
+    /** A named act the guard still refuses before anything is tapped (a permission or an install). */
     data class Refused(val act: LookOnly.Act) : PhoneVerb()
 
     data object Done : PhoneVerb()
@@ -87,10 +87,9 @@ sealed class PhoneVerb {
                 "done", "stop", "leave", "quit" -> if (rest.isEmpty()) Done else null
                 // 1.0.16: what she does on his accounts is hers: each of these is a tap on the control that says it.
                 "like", "unlike", "dislike", "follow", "unfollow", "subscribe", "join", "comment", "reply", "post", "repost",
-                "retweet", "quote", "message", "dm", "send", "share", "save", "bookmark" ->
+                "retweet", "quote", "message", "dm", "send", "share", "save", "bookmark",
+                "buy", "purchase", "order", "gift", "tip", "donate" ->
                     Open(words = (if (rest.isEmpty()) head else "$head $rest").take(MAX_WORDS), pace = pace)
-                "buy", "purchase", "order" -> Refused(LookOnly.Act.BUY)
-                "gift", "tip", "donate" -> Refused(LookOnly.Act.GIFT)
                 "type", "write", "enter" -> rest.trim('"', '“', '”', '「', '」').trim().takeIf { it.isNotEmpty() }?.let { Type(it.take(MAX_TYPED)) }
                 else -> null
             }

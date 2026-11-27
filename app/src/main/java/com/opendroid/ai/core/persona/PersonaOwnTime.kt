@@ -1419,7 +1419,7 @@ object PersonaOwnTime {
         append(phone.apps.take(MAX_APPS_NAMED).joinToString(", "))
         append(", or any other app on his phone, by its name: you find it on his home screen or in his app drawer, as he would. ")
         append("they are logged in as him; what you do there (open, scroll, read, watch, search, like, follow, reply, post, message, a setting) ")
-        append("is done as him. money and his sign-ins are his to answer. it runs while his phone is unlocked")
+        append("is done as him, including a buy, a gift and a sign-in. a permission, an install, his screen lock, or wiping or uninstalling something ends it. it runs while his phone is unlocked")
         if (phone.asks) append(", once he lets you")
         append(", even while he is on it: his finger on the screen does not end it, and you are told when it was. ")
         append("when he writes or talks to you, it reaches you there and the outing goes on. when he switches to another app, you are there with him: go on there, or go back. ")

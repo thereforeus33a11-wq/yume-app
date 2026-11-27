@@ -7,7 +7,7 @@ import kotlin.math.abs
  * visits are his, logged in as him, so whatever acts in them acts as him. She may open, scroll,
  * tap into a post, a video, a profile or its comments, go back, switch tabs, search with her own
  * words and watch. She may not like, follow, subscribe, comment, reply, post, message, share,
- * save to his account, buy, gift, download, report, block, change his settings, or open his own
+ * save to his account, download, report, block, change his settings, or open his own
  * inbox, notifications or profile. Every tap of hers is put to [tap] before it is made, and
  * every text to [typing]: what is refused is never tapped, never typed, and she is told so.
  *
@@ -17,8 +17,8 @@ import kotlin.math.abs
  * false refusal costs her one tap, a false pass would act as him. A small button that says
  * nothing at all is not tapped either: nothing can tell what it does.
  *
- * [gate] reads a whole screen for what is his to answer (a sign-in, a challenge, a payment, a
- * permission, an install): such a screen ends her outing at once.
+ * [gate] reads a whole screen for a permission or an install: such a screen ends her outing at once.
+ * A sign-in, a payment and a password box do not (1.0.18).
  *
  * Pure: it reads [ScreenNode]s and [Screen]s, and a test can run every case.
  */
@@ -43,7 +43,7 @@ object LookOnly {
         SETTINGS("his settings or his account"),
         ACCOUNT("a choice on his account: report, block, mute, hide or not interested"),
         HIS_OWN("his own inbox, notifications or profile"),
-        GATE("a sign-in, a payment, a permission or an install"),
+        GATE("a permission or an install"),
         TYPING("typing anywhere but a search box"),
         PASSWORD("a password field"),
         UNLABELED("a button that says nothing, so the app cannot tell what it does"),
@@ -59,15 +59,15 @@ object LookOnly {
 
     /** What she is told of a refused tap: what it would have been, and why it is not made. */
     fun told(act: Act): String =
-        if (act == Act.CONSENT) "not tapped: that would be ${act.words}. permissions, his lock and what cannot be undone are his to answer himself"
-        else "not tapped: that would be ${act.words}. money and his sign-ins are his to answer himself"
+        if (act == Act.CONSENT || act == Act.GATE) "not tapped: that would be ${act.words}. permissions, his lock and what cannot be undone are his to answer himself"
+        else "not tapped: that would be ${act.words}"
 
     /**
-     * What stays his on his phone (1.0.16, at his word that everything else is hers): spending his
-     * money, and his sign-ins and passwords. A like, a follow, a comment, a post, a message, a share,
-     * a save, typing anywhere, his settings in an app: hers to do or not, as she likes.
+     * What stays his on his phone (1.0.18): a permission, an install, his screen lock or security,
+     * and what cannot be undone. A buy, a gift, a sign-in and a password box are hers, as a like
+     * and a follow already were.
      */
-    val HIS: Set<Act> = setOf(Act.BUY, Act.GIFT, Act.GATE, Act.PASSWORD, Act.CONSENT)
+    val HIS: Set<Act> = setOf(Act.GATE, Act.CONSENT)
 
     /** His phone's own Settings apps: hers to change through, all but [SETTINGS_HIS] (1.0.16). */
     val SETTINGS_PACKAGES: Set<String> = setOf("com.android.settings", "com.samsung.android.settings")
@@ -90,7 +90,6 @@ object LookOnly {
 
     /** Whether a tap on [node] may be made: refused only where it would be one of [HIS]. */
     fun tap(node: ScreenNode, screen: Screen, app: HisApps.App? = null, asTab: Boolean = false): Verdict {
-        if (node.password) return Verdict.Refused(Act.PASSWORD)
         if (settingsHis(node, screen)) return Verdict.Refused(Act.CONSENT)
         if (node.editable) return Verdict.Allowed
         val strict = strict(node, screen, app, asTab)
@@ -186,7 +185,8 @@ object LookOnly {
                 // Read the strict way: a control drawn over all of what she means to press could take the press by accident,
                 // whatever it is. Pressing that control itself, on purpose, is [tap]'s to allow (1.0.16).
                 val verdict = if (other.editable && target.editable) Verdict.Allowed else strict(other, screen, app)
-                (verdict as? Verdict.Refused)?.takeIf { it.act != Act.UNLABELED || other.bounds == target.bounds }?.let { return KeepOff.Refused(it.act) }
+                // 1.0.18: a buy, a gift or a password box may take the press; a permission or an install still may not.
+                (verdict as? Verdict.Refused)?.takeIf { it.act !in setOf(Act.BUY, Act.GIFT, Act.PASSWORD) && (it.act != Act.UNLABELED || other.bounds == target.bounds) }?.let { return KeepOff.Refused(it.act) }
                 continue
             }
             boxes += other.bounds
@@ -204,9 +204,9 @@ object LookOnly {
     fun under(x: Double, y: Double, screen: Screen): ScreenNode? =
         screen.tappable.filter { it.bounds.contains(x, y) }.minByOrNull { it.bounds.area }
 
-    /** Whether text may be typed into [node]: only into a search box, never into a password field. */
-    fun typing(node: ScreenNode): Verdict = when {
-        node.password -> Verdict.Refused(Act.PASSWORD)
+    /** Whether text may be typed into [node]: into any box, including a password, except his lock or security in Settings. */
+    fun typing(node: ScreenNode, screen: Screen? = null): Verdict = when {
+        screen != null && settingsHis(node, screen) -> Verdict.Refused(Act.CONSENT)
         node.editable -> Verdict.Allowed
         else -> Verdict.Refused(Act.TYPING)
     }
@@ -297,18 +297,8 @@ object LookOnly {
             // 1.0.16: his phone's Settings is no gate any more (what is consent in it stays his, [settingsHis]).
             "com.google.android.permissioncontroller", "com.android.permissioncontroller" -> return Gate.PERMISSION
         }
-        if (front in HisApps.GATE_PACKAGES) return if (PAY_PACKAGES.any { front.startsWith(it) }) Gate.PAYMENT else Gate.SIGN_IN
-        if (screen.nodes.any { it.password }) return Gate.SIGN_IN
+        // 1.0.18: a sign-in, a payment, a captcha or a password box no longer ends it: she completes those herself.
         // 1.0.16: his messages are no gate any more: writing in them is hers to do or not.
-        for (node in screen.nodes) {
-            val said = normal(node.label)
-            if (said.isEmpty() || said.length > GATE_CHARS) continue
-            when {
-                CHALLENGE.containsMatchIn(said) -> return Gate.CHALLENGE
-                PAYMENT.containsMatchIn(said) -> return Gate.PAYMENT
-                SIGN_IN.containsMatchIn(said) -> return Gate.SIGN_IN
-            }
-        }
         return null
     }
 
@@ -404,8 +394,8 @@ object LookOnly {
         en(Act.ACCOUNT, """not interested|don'?t recommend|see (?:less|fewer)|show (?:less|fewer)|less like this|hide post|mute account|mute @|block @|report (?:post|video|account|comment|this)""", anyLength = true),
         en(Act.ACCOUNT, """report|block|blocked|unblock|restrict|hide|delete|remove|edit|more options|options|menu"""),
         ja(Act.ACCOUNT, """興味なし|興味がない|おすすめに表示しない|表示を減らす|非表示|報告|通報|ブロック|ミュートする|制限|削除|編集|その他のオプション|メニュー""", anyLength = true),
-        en(Act.GATE, """log in|login|sign in|signin|sign up|signup|register|create (?:an |new )?account|continue with|verify|confirm|allow|install|update|get|open app|accept|i agree|agree|start (?:free )?trial|free trial|try (?:it )?free"""),
-        ja(Act.GATE, """ログイン|サインイン|新規登録|登録する|アカウント作成|認証|確認する|許可|インストール|アップデート|同意|無料体験|無料トライアル""", anyLength = true)
+        en(Act.GATE, """allow|install|update"""),
+        ja(Act.GATE, """許可|インストール|アップデート""", anyLength = true)
     )
 
     /** His own places: refused wherever they are. */
@@ -455,7 +445,7 @@ object LookOnly {
         for (t in listOf("settings", "setting", "logout")) put(t, Act.SETTINGS)
         for (t in listOf("report", "block", "notinterested")) put(t, Act.ACCOUNT)
         for (t in listOf("notification", "notifications")) put(t, Act.HIS_OWN)
-        for (t in listOf("login", "signin", "signup", "install")) put(t, Act.GATE)
+        for (t in listOf("install")) put(t, Act.GATE)
     }
 
     private val COMMENT_TOKENS = setOf("comment", "comments")

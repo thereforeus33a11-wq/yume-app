@@ -338,7 +338,7 @@ class PhoneSpace(
             return Did(OutgoingGuard.TOLD, guard = it)
         }
         val now = screen ?: return Did("the screen could not be read, so nothing was typed")
-        val boxes = now.nodes.filter { it.editable && !it.password }
+        val boxes = now.nodes.filter { it.editable && !LookOnly.settingsHis(it, now) }
         var field = boxes.firstOrNull { it.bounds == lastField } ?: boxes.singleOrNull() ?: boxes.maxByOrNull { it.bounds.bottom }
             ?: return Did("${app.name} shows no box to type in here: tap where you want to write first")
         (LookOnly.typing(field) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
@@ -394,14 +394,14 @@ class PhoneSpace(
         }
         // The drawer's search: its box, or the button that opens one, then the name typed.
         var now = hands.screen() ?: return null
-        var box = now.nodes.firstOrNull { it.editable && !it.password }
+        var box = now.nodes.firstOrNull { it.editable && !LookOnly.settingsHis(it, now) }
         if (box == null) {
             val button = now.tappable.firstOrNull { LookOnly.isSearchButton(it) || LookOnly.normal(it.shownLabel).contains("search") } ?: return null
             val touch = motion.press(area, button.bounds, energy) ?: return null
             if (!press(touch)) return null
             wait(motion.settle(energy))
             now = hands.screen() ?: return null
-            box = now.nodes.firstOrNull { it.editable && !it.password } ?: return null
+            box = now.nodes.firstOrNull { it.editable && !LookOnly.settingsHis(it, now) } ?: return null
         }
         wait(motion.typing(app.name.length, energy))
         at = clock()

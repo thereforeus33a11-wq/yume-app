@@ -105,7 +105,7 @@ class LendWatch(private val startedAt: Long, private val tug: Boolean = false) {
         /** A move of hers took her out of the app (a back on its first screen, a link to another app). */
         LEFT_APP(HerLog.EndedBy.DONE),
 
-        /** A screen that is his to answer came up: a sign-in, a payment, a permission, the store. */
+        /** A screen that is his to answer came up: a permission, the store or an install. */
         NEEDS_HIM(HerLog.EndedBy.NEEDS_HIM)
     }
 

@@ -102,16 +102,22 @@ object HisApps {
     )
 
     /**
-     * The apps whose screen is his to answer and ends her outing the moment it shows: the store,
-     * installers, the permission dialog, Settings, Google's and Samsung's sign-in and account
-     * screens, wallets and payments.
+     * The apps whose screen still ends her outing the moment it shows (1.0.18): the store, installers
+     * and the permission dialog. Sign-in, wallets and payments no longer do.
      */
     val GATE_PACKAGES: Set<String> = setOf(
         "com.android.vending",
         "com.google.android.packageinstaller",
         "com.android.packageinstaller",
         "com.google.android.permissioncontroller",
-        "com.android.permissioncontroller",
+        "com.android.permissioncontroller"
+    )
+
+    /**
+     * Sign-in, account and payment apps: she may use them on an outing (1.0.18). When she is only
+     * watching his screen, they are still skipped, so his sign-in or payment is not read to her.
+     */
+    val SIGN_IN_OR_PAY_PACKAGES: Set<String> = setOf(
         "com.google.android.gms",
         "com.google.android.gsf.login",
         "com.osp.app.signin",
