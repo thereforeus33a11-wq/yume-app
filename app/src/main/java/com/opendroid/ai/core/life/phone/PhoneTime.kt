@@ -141,7 +141,7 @@ interface PhoneTime {
                 apps = apps.map { it.name.lowercase() },
                 minutesLeft = left,
                 free = LendRules.mayStart(phone, nowMillis) == null,
-                asks = config.personaOutingsAsk
+                asks = false // 1.0.17: nothing she starts waits for his yes
             )
         }
     }

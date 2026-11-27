@@ -169,13 +169,15 @@ class PhoneOuting(
         val own = time.ownPackage
         val launchers = time.launchers()
         val keyboards = time.keyboards()
+        // The packages of the app she is in: the one she opened, or the one he switched to and she followed (1.0.17).
+        var current: Collection<String> = app.packages
         var watching: AutoCloseable? = null
         var quiet: AutoCloseable? = null
         try {
             // His yes was tapped in the shade, which a tap there does not close: closed first, so it is not taken for a notification over her app.
             if (hisYes && time.clearShade()) wait(SHADE_MILLIS)
             watching = time.watch(app.name) { signal ->
-                watch.signal(signal, app.packages, own, launchers, keyboards)?.let { end(it.endedBy) }
+                watch.signal(signal, current, own, launchers, keyboards)?.let { end(it.endedBy) }
             }
             quiet = time.quiet()
             var config = mind.config()
@@ -195,7 +197,7 @@ class PhoneOuting(
             }
             val history = ArrayList<String>()
             history += OutingPrompt.historyLine(0, "for your go: line the app " + first.line, null)
-            val seenTalk = life.hisActivityAt.value
+            var seenTalk = life.hisActivityAt.value
             var seenTugs = 0
             var tick = clock()
             while (true) {
@@ -208,11 +210,11 @@ class PhoneOuting(
                     endedBy = it
                     return
                 }
-                // His talk ends a lent screen: he is there, and it is his. Not where she went on it with him, at his
-                // asking or her own wish mid-talk (1.0.16): then only his touch on the screen ends it.
-                if (!withHim && (life.talkGoingOn() || life.hisActivityAt.value > seenTalk)) {
-                    endedBy = HerLog.EndedBy.HIS_MESSAGE
-                    break
+                // 1.0.17: his talk or message ends nothing. It reaches her in her stream as it comes; whether she answers,
+                // finishes first or lets it be is hers. She is told it came.
+                if (life.talkGoingOn() || life.hisActivityAt.value > seenTalk) {
+                    seenTalk = maxOf(life.hisActivityAt.value, clock())
+                    history += OutingPrompt.historyLine(steps, "he wrote or talked to you since your last step: it is in your stream, and the outing goes on", null)
                 }
                 // 1.0.16, the tug of war: his finger was on the screen too since her last step. Told as it is; what she
                 // does about it (keeps at it, gives way with do: done, says something to him) is hers.
@@ -239,11 +241,28 @@ class PhoneOuting(
                 val screen = here.screen ?: here.look()
                 if (screen != null) {
                     // Out of the app without a touch of his: a link of hers to another app, or his doing.
-                    if (screen.packageName.isNotBlank() && screen.packageName !in app.packages) {
-                        watch.signal(LendWatch.Signal.Front(clock(), screen.packageName), app.packages, own, launchers, keyboards)
+                    if (screen.packageName.isNotBlank() && screen.packageName !in current) {
+                        val switchesBefore = watch.switches
+                        watch.signal(LendWatch.Signal.Front(clock(), screen.packageName), current, own, launchers, keyboards)
+                        // 1.0.17: he put another app in front: she is in it now, and goes on there or goes back, as she likes.
+                        if (watch.ending == null && watch.switches > switchesBefore && screen.packageName != own &&
+                            screen.packageName !in keyboards && LookOnly.gate(screen) == null
+                        ) {
+                            val pkg = screen.packageName
+                            val home = pkg in launchers
+                            val to = HisApps.byPackage(pkg) ?: HisApps.ofLabel(if (home) "his home screen" else pkg.substringAfterLast('.'), pkg)
+                            here.follow(to, pkg)
+                            current = to.packages
+                            history += OutingPrompt.historyLine(
+                                steps,
+                                "he switched the screen to " + (if (home) "his home screen" else to.name) + ": you are there now. " +
+                                    "you can go on there, or go back (back, or open an app from his home screen)",
+                                null
+                            )
+                        }
                     }
                     if (LookOnly.gate(screen) != null) {
-                        watch.signal(LendWatch.Signal.Front(clock(), HisApps.GATE_PACKAGES.first()), app.packages, own, launchers, keyboards)
+                        watch.signal(LendWatch.Signal.Front(clock(), HisApps.GATE_PACKAGES.first()), current, own, launchers, keyboards)
                     }
                     watch.ending?.let {
                         endedBy = it.endedBy
@@ -349,7 +368,7 @@ class PhoneOuting(
                         did.guard?.let { heldBack++ }
                         did.refused?.let { refused[it.words] = (refused[it.words] ?: 0) + 1 }
                         history += OutingPrompt.historyLine(steps, did.line, thought) + notKept
-                        if (did.cut) watch.signal(LendWatch.Signal.Cut(clock()), app.packages, own, launchers, keyboards)
+                        if (did.cut) watch.signal(LendWatch.Signal.Cut(clock()), current, own, launchers, keyboards)
                         if (did.left) {
                             endedBy = HerLog.EndedBy.DONE
                             break

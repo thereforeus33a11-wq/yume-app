@@ -1246,7 +1246,7 @@ object PersonaOwnTime {
     internal fun costLine(facts: MomentFacts): String = buildString {
         val left = (facts.bounds.maxPerDay - facts.number).coerceAtLeast(0)
         append("what this time takes, once: each moment is one model call. ")
-        append("his settings let you have at most ${facts.bounds.maxPerDay} moments in any 24 hours, ")
+        append("the settings hold at most ${facts.bounds.maxPerDay} moments in any 24 hours, ")
         append("no two closer than ${span(facts.bounds.minGapMillis)}. this is number ${facts.number} of ${facts.bounds.maxPerDay}; ")
         append(if (left == 1) "1 is left." else "$left are left.")
         val life = facts.life
@@ -1335,7 +1335,7 @@ object PersonaOwnTime {
             if (phone == null) {
                 append("  go: <what>               you go off on your own for a while, when something grabs you or you are bored: in your own space, not in his apps or on his screen. what you can go do now:\n")
             } else {
-                append("  go: <what>               you go off on your own for a while, when something grabs you or you are bored: in your own space, or in one of his apps on his screen where he lends it. what you can go do now:\n")
+                append("  go: <what>               you go off on your own for a while, when something grabs you or you are bored: in your own space, or on his phone, in any of its apps. what you can go do now:\n")
             }
             if (OutingKind.Kind.READ in life.runnable) {
                 val where = if (life.paidSearch) "wikipedia and venice search" else "wikipedia"
@@ -1415,14 +1415,15 @@ object PersonaOwnTime {
             "and you are told what it is now. yours now: $settings. his phone's own settings you change through its settings app, on his screen."
 
     internal fun phoneLine(phone: com.opendroid.ai.core.life.phone.PhoneTime.Offer, inStream: Boolean = false): String = buildString {
-        append("      go: scroll <app> / go: watch <app> [<what>] / go: look <app>   you borrow his screen for one of his apps: ")
+        append("      go: scroll <app> / go: watch <app> [<what>] / go: look <app>   you go on his phone, in one of his apps: ")
         append(phone.apps.take(MAX_APPS_NAMED).joinToString(", "))
         append(", or any other app on his phone, by its name: you find it on his home screen or in his app drawer, as he would. ")
         append("they are logged in as him; what you do there (open, scroll, read, watch, search, like, follow, reply, post, message, a setting) ")
         append("is done as him. money and his sign-ins are his to answer. it runs while his phone is unlocked")
         if (phone.asks) append(", once he lets you")
         append(", even while he is on it: his finger on the screen does not end it, and you are told when it was. ")
-        append("it ends when his screen goes off, a call comes, or he writes or talks to you, and the app puts his screen back as it was. the sound is off.")
+        append("when he writes or talks to you, it reaches you there and the outing goes on. when he switches to another app, you are there with him: go on there, or go back. ")
+        append("it ends when his screen goes off, a call comes, or you end it (go: stop), and the app puts his screen back as it was. the sound is off.")
         // What moves is said where it can be said as it is now: in her stream, in the tail of her own time ([phoneLeftLine]).
         if (!inStream) phoneLeftLine(phone).takeIf { it.isNotEmpty() }?.let { append(' ').append(it) }
     }
@@ -1436,7 +1437,7 @@ object PersonaOwnTime {
      * is off: the true reason his apps are not offered, and that it is his switch, not a lack in her.
      */
     internal const val SCREEN_NEEDS_HIM =
-        "his screen: he lends it to you, but your hands on it are not connected yet: the app's accessibility service is off on his phone, " +
+        "his screen: your hands on it are not connected yet: the app's accessibility service is off on his phone, " +
             "and only he can turn it on (settings, accessibility, installed apps, yume). once it is on, his apps are offered to you here."
 
     /** The most of his apps the `go:` offer names. */
@@ -1612,7 +1613,7 @@ object PersonaOwnTime {
                 "your last go: line did not start: $words. his screen was off or locked: a look happens only while his screen is on, so he can see the camera light."
             HerLog.NotStarted.CALL -> "your last go: line did not start: $words. a phone call was going on."
             HerLog.NotStarted.TALKING -> "your last go: line did not start: $words. he was talking to you just then."
-            HerLog.NotStarted.LOOKS_USED_UP -> "your last go: line did not start: $words. his settings allow no more looks through the camera today."
+            HerLog.NotStarted.LOOKS_USED_UP -> "your last go: line did not start: $words. no looks through the camera are left today."
             HerLog.NotStarted.CAMERA_BUSY -> "your last go: line did not start: $words. another app was using the camera."
             HerLog.NotStarted.FRONT_OFF -> "your last go: line did not start: $words. his settings let you look through the back camera only."
             HerLog.NotStarted.FOLDED ->
@@ -1621,7 +1622,7 @@ object PersonaOwnTime {
                 "your last go: line did not start: $words. the app could not tell how the phone was folded, so it could not tell which way a camera faced."
             HerLog.NotStarted.NO_HANDS ->
                 "your last go: line did not start: $words. the app's accessibility service is off on his phone, so it can neither see his screen nor move on it."
-            HerLog.NotStarted.SCREEN_LOCKED -> "your last go: line did not start: $words. his screen was off or locked: you borrow it only while it is on and unlocked."
+            HerLog.NotStarted.SCREEN_LOCKED -> "your last go: line did not start: $words. his screen was off or locked: nothing on it works then."
             HerLog.NotStarted.ON_A_CALL -> "your last go: line did not start: $words. a phone call was going on."
             HerLog.NotStarted.HIS_SOUND -> "your last go: line did not start: $words. his music or a video of his was playing: he may be watching or listening."
             HerLog.NotStarted.IN_HIS_HAND -> "your last go: line did not start: $words. he was using his phone just then."
@@ -1749,7 +1750,7 @@ object PersonaOwnTime {
         return when (moved) {
             null -> null
             Moved.TOO_SOON ->
-                "the time you asked for last$wrote was sooner than his setting allows, so it was moved: two " +
+                "the time you asked for last$wrote was sooner than the settings' least gap, so it was moved: two " +
                     "moments are at least ${span(bounds.minGapMillis)} apart."
             Moved.TOO_FAR ->
                 "the time you asked for last$wrote was further off than a wish can reach, so it was moved to " +
@@ -2093,7 +2094,7 @@ object PersonaOwnTime {
                 "name when the next is, the app wakes you then, and nothing is expected of you in it: you can " +
                 "think, write to him, keep a note, use the phone" + (if (ownLife) ", go off on your own" else "") +
                 " or let it pass. Each moment is one model call on " +
-                "his key, and a command you start from one costs further calls; his settings allow at most " +
+                "his key, and a command you start from one costs further calls; the settings hold at most " +
                 "${bounds.maxPerDay} moments in any 24 hours, no two closer than ${span(bounds.minGapMillis)}. $next"
         )
     }

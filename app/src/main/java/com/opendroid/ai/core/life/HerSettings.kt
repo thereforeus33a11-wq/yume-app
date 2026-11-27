@@ -52,7 +52,6 @@ object HerSettings {
         flag("own life", listOf("own life", "my own life", "outings", "going out"), { it.personaOwnLife }, { c, b -> c.copy(personaOwnLife = b) }),
         flag("his screen", listOf("his screen", "phone time", "lend screen", "borrowing his phone", "his phone"), { it.personaLendScreen }, { c, b -> c.copy(personaLendScreen = b) }),
         flag("reading", listOf("reading", "reads", "reading the web"), { it.personaReads }, { c, b -> c.copy(personaReads = b) }),
-        flag("ask him first", listOf("ask him first", "ask first", "asking first"), { it.personaOutingsAsk }, { c, b -> c.copy(personaOutingsAsk = b) }),
         flag("check-ins", listOf("check-ins", "check ins", "checkins"), { it.personaCheckInsEnabled }, { c, b -> c.copy(personaCheckInsEnabled = b) }),
         flag("own voice", listOf("own voice", "my voice", "voice"), { it.personaOwnVoice }, { c, b -> c.copy(personaOwnVoice = b) }),
         flag("speaking on my own", listOf("speaking on my own", "speak on my own", "speaking up"), { it.mindSpeaksOnOwn }, { c, b -> c.copy(mindSpeaksOnOwn = b) }),

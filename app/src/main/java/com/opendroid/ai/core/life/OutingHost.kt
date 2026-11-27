@@ -453,12 +453,13 @@ class OutingHost internal constructor(
         // 1.0.16: started while he is with her (talking or writing to her in the last minute), on his asking or
         // her own wish: she goes on his phone right then. No wait for him to put it down; his touch still ends it.
         val withHim = parsed is OutingKind.Parsed.Phone && withHimNow(nowMillis)
-        val why = whyNot(config, parsed, nowMillis, asking = config.personaOutingsAsk && !withHim, hisYesAt = if (withHim) nowMillis else 0L)
+        // 1.0.17: what she starts is hers to start. No question to him first and no wait for his yes, whatever the old
+        // "ask him first" switch says; his Stop is what ends it.
+        val why = whyNot(config, parsed, nowMillis, asking = false, hisYesAt = if (withHim) nowMillis else 0L)
         if (why != null) {
             notStarted(words, parsed.kind, why)
             return Began.NotStarted(why)
         }
-        if (config.personaOutingsAsk && !withHim) return ask(words, parsed, config, nowMillis)
         return begin(words, parsed, nowMillis, hisYes = withHim, withHim = withHim)
     }
 

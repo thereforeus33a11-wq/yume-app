@@ -1157,12 +1157,7 @@ fun HerOwnLifeCard(
                 selected = config.personaOutingMaxSteps.coerceAtLeast(1),
                 onSelect = viewModel::updatePersonaOutingMaxSteps
             )
-            SettingSwitchRow(
-                title = OUTINGS_ASK_TITLE,
-                description = OUTINGS_ASK_HINT,
-                checked = config.personaOutingsAsk,
-                onCheckedChange = viewModel::updatePersonaOutingsAsk
-            )
+            // 1.0.17: no "ask me first" switch: what she starts does not wait for his yes. His Stop ends it.
             SettingSwitchRow(
                 title = LEND_TITLE,
                 description = LEND_HINT,

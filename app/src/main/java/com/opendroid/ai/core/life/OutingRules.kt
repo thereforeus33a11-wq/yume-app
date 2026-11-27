@@ -119,11 +119,12 @@ object OutingRules {
 
     private val TABLE: Map<Event, Map<Activity, Rule>> = mapOf(
         // His talk reaches her outing as something she hears and her stream takes it: whether she comes back is hers
-        // (HER_PRINCIPLES, "Nothing obliges her"). A look through the camera is called off, because the camera would face
-        // him while he types (his privacy); his screen lent to her is his again.
-        Event.HIS_TALK to row(Rule.CONTINUE, Rule.CANCEL, Rule.KEEP_LISTENING, Rule.END, Rule.CONTINUE),
+        // (HER_PRINCIPLES, "Nothing obliges her"), on his screen too (1.0.17). A look through the camera is called off,
+        // because the camera would face him while he types (his privacy, the camera's consent).
+        Event.HIS_TALK to row(Rule.CONTINUE, Rule.CANCEL, Rule.KEEP_LISTENING, Rule.CONTINUE, Rule.CONTINUE),
         Event.STOP to row(Rule.END, Rule.CANCEL, Rule.NONE, Rule.END, Rule.END),
-        Event.HE_TOUCHES to row(Rule.NONE, Rule.NONE, Rule.NONE, Rule.END_AT_ONCE, Rule.CONTINUE),
+        // 1.0.16/1.0.17: his finger on his screen while she is on it is a tug of war, no ending.
+        Event.HE_TOUCHES to row(Rule.NONE, Rule.NONE, Rule.NONE, Rule.CONTINUE, Rule.CONTINUE),
         Event.SCREEN_OFF to row(Rule.CONTINUE, Rule.ABORT, Rule.CONTINUE, Rule.END, Rule.PAUSE),
         Event.PHONE_CALL to row(Rule.CONTINUE, Rule.ABORT, Rule.PAUSE, Rule.END, Rule.END),
         Event.ASLEEP to row(Rule.END, Rule.REFUSE, Rule.CLOSE_AND_CLEAR, Rule.END, Rule.END),

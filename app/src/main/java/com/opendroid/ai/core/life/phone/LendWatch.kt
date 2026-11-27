@@ -81,6 +81,10 @@ class LendWatch(private val startedAt: Long, private val tug: Boolean = false) {
     @Volatile var tugs: Int = 0
         private set
 
+    /** 1.0.17: how often he put another app in front while she was on it (a tug of war only). */
+    @Volatile var switches: Int = 0
+        private set
+
     /** What took the screen back. */
     enum class Ending(val endedBy: HerLog.EndedBy) {
         /** He touched the screen, tapped, typed, or her touch was cut off by his. */
@@ -203,6 +207,12 @@ class LendWatch(private val startedAt: Long, private val tug: Boolean = false) {
         }
         if (found == Ending.TOUCHED && tug) {
             tugs++
+            return null
+        }
+        // 1.0.17: in a tug of war, another app in front by his doing is no ending either: she can follow him there or
+        // go back, as she likes ([switches], told to her at her next step).
+        if (found == Ending.OTHER_APP && tug) {
+            switches++
             return null
         }
         if (found != null) ending = found

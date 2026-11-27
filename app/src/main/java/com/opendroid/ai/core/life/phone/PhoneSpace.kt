@@ -24,9 +24,9 @@ import com.opendroid.ai.core.life.OutingKind
  * what it counts as. Other people's words stay in [screen]; a [Did] line names a label at most.
  */
 class PhoneSpace(
-    val app: HisApps.App,
+    app: HisApps.App,
     /** The installed package of [app] that is opened. */
-    val packageName: String,
+    packageName: String,
     private val hands: Hands,
     private val motion: HumanMotion,
     private val his: OutgoingGuard.His,
@@ -35,6 +35,23 @@ class PhoneSpace(
     private val wait: suspend (Long) -> Unit,
     private val limits: Limits = Limits()
 ) {
+    /** The app she is in: the one she opened, or (1.0.17) the one he switched to and she followed ([follow]). */
+    var app: HisApps.App = app
+        private set
+
+    var packageName: String = packageName
+        private set
+
+    /**
+     * 1.0.17: he switched the screen to [newApp] ([newPackage]) while she was on it: she is in that app now, as
+     * anyone holding the phone with him would be. Its screen is read afresh.
+     */
+    fun follow(newApp: HisApps.App, newPackage: String) {
+        app = newApp
+        packageName = newPackage
+        screen = null
+    }
+
     /** The code's hands on his screen: the accessibility service, behind a door a test replaces. */
     interface Hands {
         /** Opens [packageName] on his screen. */

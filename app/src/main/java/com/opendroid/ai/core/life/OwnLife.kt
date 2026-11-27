@@ -212,7 +212,8 @@ class OwnLife internal constructor(
             left = ledger.left(cap, nowMillis),
             roomAgainAt = ledger.roomAgainAt(cap, nowMillis),
             wonders = wonders.open(),
-            asks = config.personaOutingsAsk,
+            // 1.0.17: nothing she starts waits for his yes.
+            asks = false,
             camera = camera,
             eyes = config.personaEyes && com.opendroid.ai.core.life.eyes.HerEyes.consentCovers(config),
             paidSearch = com.opendroid.ai.core.life.reading.VeniceSearch.on(config),

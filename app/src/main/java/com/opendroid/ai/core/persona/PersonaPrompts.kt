@@ -769,8 +769,8 @@ object PersonaPrompts {
             else ->
                 "- No picture of his screen comes with this reply. When he says \"read my screen\", " +
                     "the app reads the screen and shows him what it found; it is among the app's lines below " +
-                    "where this reply's route may carry it. In your own time, where he lends you his screen, " +
-                    "you open his apps and look, scroll, tap and type there yourself." +
+                    "where this reply's route may carry it. Whenever you like, you open his apps on his phone " +
+                    "and look, scroll, tap and type there yourself." +
                     // A look he asks for does reach her, as words: said here so the two lines do not seem to disagree.
                     if (lookLine != null) " A look through the camera, where one works, reaches you as a describer's words." else ""
         }
