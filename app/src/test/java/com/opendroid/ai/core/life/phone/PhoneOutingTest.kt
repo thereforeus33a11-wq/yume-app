@@ -407,7 +407,7 @@ class PhoneOutingTest {
         val first = mind.texts.first()
         assertTrue(first.contains("you are in tiktok: his tiktok app, on his phone"))
         // 1.0.16: what is hers there, and what stays his, as it is (changed on purpose: "you only look").
-        assertTrue(first.contains("tap anything on it (a like, a follow, a reply, a post, a message, a setting)"))
+        assertTrue(first.contains("tap anything on it (a like, a follow, a reply, a post, a message, a setting, a buy, a gift or a sign-in)"))
         assertTrue(first.contains("his finger on the screen does not end this"))
         assertTrue(first.contains(PhonePrompt.ON_SCREEN_HEADING))
         // Other people's words are on her screen, fenced; his account's buttons are not listed.
