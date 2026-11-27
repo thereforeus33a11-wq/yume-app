@@ -823,7 +823,7 @@ class PhoneSpace(
      */
     private fun remembered(words: String, now: Screen): ScreenNode? {
         val spot = com.opendroid.ai.core.life.inner.InnerLife.current?.app(now.packageName)
-            ?.let { com.opendroid.ai.core.life.inner.Experience.whereWas(it, words) }
+            ?.let { com.opendroid.ai.core.life.inner.Experience.whereWas(it, words, clock()) }
         return byMemory(spot, words, now.width, now.height, items.ifEmpty { now.tappable })
     }
 

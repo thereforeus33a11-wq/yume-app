@@ -357,6 +357,11 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
         ensure()
         episodes = Episodes.consolidate(episodes, now)
         facts = Episodes.consolidate(facts, now)
+        // 1.0.22: what stood out is replayed, and the replayed memories can run together into a dream of her own.
+        val (replayed, ofThem) = Episodes.replay(episodes, now)
+        episodes = replayed
+        Episodes.dream(episodes, ofThem, now)?.let { episodes = episodes + it }
+        apps = Experience.consolidate(apps, now)
         traits = Traits.fade(traits, now)
         dirty = true
         flushLocked(now)

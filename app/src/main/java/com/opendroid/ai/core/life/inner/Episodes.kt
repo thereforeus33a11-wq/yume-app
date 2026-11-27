@@ -116,6 +116,63 @@ object Episodes {
         return if (next.size <= MAX_EPISODES) next else next.sortedByDescending { strength(it, now) }.take(MAX_EPISODES).sortedBy { it.atMillis }
     }
 
+    // ── Replay and dreaming (1.0.22) ──────────────────────────────────────────────────
+
+    /** Episodes replayed in one sleep. */
+    const val REPLAY_K = 3
+    /** How much of a negative feeling a replay takes off, at full arousal: sleep keeps what happened and softens how it felt (Walker). */
+    const val REPLAY_SOFTEN = 0.15
+    /** No second dream within this many hours of the last. */
+    const val DREAM_GAP_HOURS = 12
+
+    /** What stands out to be replayed: how stirred she was and how strongly it still holds. */
+    fun salience(e: Episode, now: Long): Double = (0.25 + e.arousal) * (0.3 + abs(e.valence)) * (1.0 + exp(strength(e, now)).coerceAtMost(4.0))
+
+    /**
+     * Her sleep replays the [REPLAY_K] most salient episodes that are not dreams (the way the hippocampus replays what
+     * mattered, Wilson and McNaughton): each is another presentation, so it lasts, and a negative feeling is softened a
+     * little in the replay. Which ones is the salience of what she lived; there is nothing chosen by hand.
+     */
+    fun replay(all: List<Episode>, now: Long, k: Int = REPLAY_K): Pair<List<Episode>, List<Episode>> {
+        val chosen = all.filter { it.kind != "dream" }.sortedWith(compareByDescending<Episode> { salience(it, now) }.thenBy { it.id }).take(k)
+        val ids = chosen.map { it.id }.toSet()
+        val next = all.map { e ->
+            if (e.id !in ids) e
+            else e.copy(
+                retrievals = (e.retrievals + now).takeLast(MAX_RETRIEVALS),
+                valence = if (e.valence < 0) e.valence * (1 - REPLAY_SOFTEN * e.arousal) else e.valence
+            )
+        }
+        return next to next.filter { it.id in ids }
+    }
+
+    /**
+     * A dream from what was replayed: the most salient of them joined with the one that shares most of its cues (or, with
+     * none that does, the next most salient), as memories run together in sleep. It is made only of her own episodes: the
+     * gists and a detail from each, blurred as a detail past its trace is, with the feelings averaged. It is kept as an
+     * episode of its own kind, weak, so that it may come back to her by a cue and may not. Null when there is nothing to
+     * join, or she dreamed within [DREAM_GAP_HOURS].
+     */
+    fun dream(all: List<Episode>, replayed: List<Episode>, now: Long): Episode? {
+        if (replayed.size < 2) return null
+        if (all.any { it.kind == "dream" && now - it.atMillis < DREAM_GAP_HOURS * 3_600_000L }) return null
+        val ranked = replayed.sortedWith(compareByDescending<Episode> { salience(it, now) }.thenBy { it.id })
+        val base = ranked.first()
+        val others = ranked.drop(1)
+        val partner = others.maxWithOrNull(compareBy<Episode> { o -> o.tags.count { it in base.tags } }.thenBy { -others.indexOf(it) }) ?: return null
+        return Episode(
+            id = "dream-$now",
+            atMillis = now,
+            kind = "dream",
+            gist = "a dream: ${base.gist}, and in it, ${partner.gist}",
+            details = (base.details.take(1) + partner.details.take(1)).map { it.copy(reconstructed = true) },
+            tags = base.tags + partner.tags,
+            valence = (base.valence + partner.valence) / 2,
+            arousal = 0.8 * (base.arousal + partner.arousal) / 2,
+            consolidated = true
+        )
+    }
+
     /** How much of an episode is likely to be left, for deciding what to let go: the best of its three traces. */
     fun strength(e: Episode, now: Long): Double = max(activation(e, now, D_GIST), max(activation(e, now, D_FEEL) - 1.0, activation(e, now, D_VERBATIM)))
 

@@ -1,6 +1,7 @@
 package com.opendroid.ai.core.life.inner
 
 import kotlin.math.max
+import kotlin.math.pow
 
 /**
  * What she has learned on the phone, kept per app on the phone (1.0.21), so she gets better at it over days: where things
@@ -52,9 +53,25 @@ object Experience {
         return a.copy(spots = spots, failures = if (worked) a.failures else a.failures.bump("tap:$k"))
     }
 
-    /** Where [name] was the last times a tap on it worked, if it was reliable enough to try there (more hits than misses). */
-    fun whereWas(a: App, name: String): Pair<Double, Double>? =
-        a.spots[label(name)]?.takeIf { it.hits > it.misses }?.let { it.x to it.y }
+    /** A place held in mind fades with days as a trace does (a power law, d = 0.5) and is kept by the taps that worked there. */
+    const val SPOT_KEPT = 0.35
+
+    /** How well [s] is still remembered at [now]: the taps that worked there minus those that did not, faded by age. */
+    fun spotStrength(s: Spot, now: Long): Double {
+        val days = ((now - s.atMillis).coerceAtLeast(0)) / 86_400_000.0
+        return (s.hits - s.misses) * (1.0 + days).pow(-0.5)
+    }
+
+    /**
+     * Where [name] was the last times a tap on it worked, if it was reliable enough to try there (more hits than misses)
+     * and, when [now] is given, not forgotten ([spotStrength] at least [SPOT_KEPT]).
+     */
+    fun whereWas(a: App, name: String, now: Long? = null): Pair<Double, Double>? =
+        a.spots[label(name)]?.takeIf { it.hits > it.misses && (now == null || spotStrength(it, now) >= SPOT_KEPT) }?.let { it.x to it.y }
+
+    /** In sleep the places she no longer remembers are let go ([spotStrength] below [SPOT_KEPT]). */
+    fun consolidate(all: Map<String, App>, now: Long): Map<String, App> =
+        all.mapValues { (_, a) -> a.copy(spots = a.spots.filterValues { spotStrength(it, now) >= SPOT_KEPT }) }
 
     /** The way [steps] for [goal] ended in [won] at [now]. */
     fun walked(a: App, goal: String, steps: String, won: Boolean, now: Long): App {
