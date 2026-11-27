@@ -755,17 +755,18 @@ object PersonaPrompts {
         // about her: no line of her prompt speaks of a model that writes her replies, as
         // if she were what is written and something else did the writing.
         val screenLine = attachedLine?.takeIf { !inOwnTime && !onOuting }?.trimEnd('\n') ?: when {
-            onOuting && onLook -> "- You cannot see his screen now: no screenshot is taken for a look of yours."
-            onOuting -> "- You cannot see his screen now: no screenshot is taken while you are out on your own."
-            inOwnTime && inStream -> "- You cannot see his screen in your stream: no screenshot is taken for it."
-            inOwnTime -> "- You cannot see his screen now: no screenshot is taken for a moment of your own."
+            onOuting && onLook -> "- No screenshot of his screen is taken for a look of yours."
+            onOuting -> "- No screenshot of his screen is taken while you are out on your own; on his phone you work from the page the app shows you."
+            inOwnTime && inStream -> "- No screenshot of his screen is taken for your stream; on his phone, where a go: line offers it, you work from the page the app shows you."
+            inOwnTime -> "- No screenshot of his screen is taken for a moment of your own; on his phone, where a go: line offers it, you work from the page the app shows you."
             screenshotAttached ->
                 "- A screenshot of his screen is attached to his last message. If you say anything of it, say only what is really in it."
             seesScreenshots ->
-                "- You cannot see his screen in this reply: no screenshot came with his last message. " +
+                "- No screenshot of his screen came with his last message. " +
                     "When he says \"read my screen\" with another app in front, a screenshot comes to you " +
                     "with that message and you look yourself. This chat's own window is never captured. " +
-                    "When no screenshot can be taken, the app's own reader reads the screen to him itself."
+                    "When no screenshot can be taken, the app's own reader reads the screen to him itself. " +
+                    "On his phone you scroll, tap, type and go back yourself, through a >> command or a << go: line; the lines below say whether your hands there are connected."
             else ->
                 "- No picture of his screen comes with this reply. When he says \"read my screen\", " +
                     "the app reads the screen and shows him what it found; it is among the app's lines below " +
@@ -819,7 +820,7 @@ object PersonaPrompts {
                 // What she can start from a moment of her own is said in that moment's own block.
             } else if (ownActions) {
                 append("- You can use the phone yourself. When you decide to, because he asked in passing or just because you feel like it, put one plain command alone on the last line after two angle brackets, for example: >> flashlight on   or   >> set an alarm for 7:30\n")
-                append("  The app carries it out as your own act: apps, music, alarms and timers, settings, notes, the screen, a message or a call to someone, a search. Whatever the phone can do, said in plain words. One command at most, and only when you mean it. It has not happened until one of the app's lines says so.\n")
+                append("  The app carries it out as your own act: apps, music, alarms and timers, settings, notes, the screen (open an app and scroll, tap, type and go back there, as he would: >> open tiktok and scroll the feed), a message or a call to someone, a search. Whatever the phone can do, said in plain words. One command at most, and only when you mean it. It has not happened until one of the app's lines says so.\n")
                 if (makesPictures) append(MAKES_PICTURES_LINE)
                 // Looking is seeing what is real now; a picture of herself is made, not seen.
                 if (lookLine != null) append(lookLine)
