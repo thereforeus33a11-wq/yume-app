@@ -3,6 +3,8 @@ package com.opendroid.ai.core.life.phone
 import com.opendroid.ai.core.life.KidGuard
 import com.opendroid.ai.core.life.OutgoingGuard
 import com.opendroid.ai.core.life.OutingKind
+import kotlin.math.ceil
+import kotlin.math.max
 
 /**
  * One of his apps on his screen, lent, while she is in it: what is in front of her ([screen]),
@@ -100,6 +102,8 @@ class PhoneSpace(
         val kidSkipped: KidGuard.Flag? = null,
         /** A move of hers was cut off: something else touched the screen. */
         val cut: Boolean = false,
+        /** Whether the screen changed after the move (1.0.19), or null where it could not be read. */
+        val moved: Boolean? = null,
         /** She left the app: a back on its first screen. */
         val left: Boolean = false,
         val quirks: Set<HumanMotion.Quirk> = emptySet()
@@ -169,20 +173,22 @@ class PhoneSpace(
     }
 
     /** The first look of the outing: the app opened, and for a `watch` with words, those searched. */
-    suspend fun begin(parsed: OutingKind.Parsed.Phone, energy: HumanMotion.Energy): Did {
+    suspend fun begin(parsed: OutingKind.Parsed.Phone, body: MotorModel.Body): Did {
         val now = clock()
+        trail.clear()
+        trail += app.name
         // Opening the app is no touch of hers on the screen: only what the app reports is hers.
         watch.herMove(now, now + OPEN_SETTLE_MILLIS)
         if (hands.findsByHand) {
             // 1.0.16: she finds it as a person does: home, its icon, else his app drawer, else the drawer's search.
             launched = true
-            val how = openByHand(energy) ?: return Did("you could not find ${app.name} on his home screen, in his app drawer or in its search", left = true)
+            val how = openByHand(body) ?: return Did("you could not find ${app.name} on his home screen, in his app drawer or in its search", left = true)
             watch.arrived()
             return Did("found ${app.name} $how and opened it")
         }
         if (!hands.open(packageName)) return Did("the app could not open ${app.name}", left = true)
         launched = true
-        wait(motion.settle(energy) + OPEN_SETTLE_MILLIS)
+        wait(motion.settle(body) + OPEN_SETTLE_MILLIS)
         // A cold start takes a while: it is looked for once more before it counts as not opened.
         if (look()?.packageName !in app.packages) {
             wait(ARRIVE_MILLIS)
@@ -191,7 +197,7 @@ class PhoneSpace(
         watch.arrived()
         val what = parsed.what?.takeIf { it.isNotBlank() && app.videos && parsed.phoneKind == OutingKind.Kind.WATCH }
         if (what != null) {
-            val searched = search(what, energy)
+            val searched = search(what, body)
             return searched.copy(line = "opened ${app.name}, then: " + searched.line)
         }
         return Did("opened ${app.name}")
@@ -207,33 +213,94 @@ class PhoneSpace(
         return read
     }
 
-    /** Carries out her verb, at [energy]. [PhoneVerb.Done] is the host's; it does nothing here. */
-    suspend fun run(verb: PhoneVerb, energy: HumanMotion.Energy): Did = when (verb) {
-        is PhoneVerb.Scroll -> scroll(verb, energy.nudged(verb.pace))
-        is PhoneVerb.Open -> open(verb, energy.nudged(verb.pace))
-        is PhoneVerb.Back -> back(energy.nudged(verb.pace))
-        is PhoneVerb.Tab -> tab(verb.name, energy.nudged(verb.pace))
-        is PhoneVerb.Search -> search(verb.words, energy)
-        is PhoneVerb.Type -> type(verb.words, energy)
-        is PhoneVerb.Watch -> watching(verb.seconds, energy)
+    /** Carries out her verb, with [body]: her pace word is a change of hurry. [PhoneVerb.Done] is the host's; it does nothing here. */
+    suspend fun run(verb: PhoneVerb, body: MotorModel.Body): Did = when (verb) {
+        is PhoneVerb.Scroll -> scroll(verb, paced(body, verb.pace))
+        is PhoneVerb.Open -> open(verb, paced(body, verb.pace))
+        is PhoneVerb.Back -> back(paced(body, verb.pace))
+        is PhoneVerb.Tab -> tab(verb.name, paced(body, verb.pace))
+        is PhoneVerb.Search -> search(verb.words, body)
+        is PhoneVerb.Type -> type(verb.words, body)
+        is PhoneVerb.Watch -> watching(verb.seconds, body)
         is PhoneVerb.Refused -> Did(LookOnly.told(verb.act), refused = verb.act)
         PhoneVerb.Done -> Did("you were done")
     }
 
-    // ── The verbs ───────────────────────────────────────────────────────────────────────
-
-    private suspend fun scroll(verb: PhoneVerb.Scroll, energy: HumanMotion.Energy): Did {
-        val area = area() ?: return Did("the screen could not be read, so nothing was scrolled")
-        val plan = motion.scroll(area, verb.down, app.shape, energy, verb.bit)
-        if (!perform(plan)) return Did("your scroll was cut off: something else touched the screen", cut = true)
-        wait(motion.settle(energy))
-        look()
-        val which = if (verb.down) "down" else "up"
-        val how = if (verb.bit) " a bit" else ""
-        return Did("scrolled $which$how", scrolled = true, quirks = plan.quirks)
+    /** Her own word for pace is a change of hurry: quick is more, slow is less. */
+    private fun paced(body: MotorModel.Body, pace: PhoneVerb.Pace?): MotorModel.Body = when (pace) {
+        null -> body
+        PhoneVerb.Pace.QUICK -> body.hurried(PACE_HURRY)
+        PhoneVerb.Pace.SLOW -> body.hurried(-PACE_HURRY)
     }
 
-    private suspend fun open(verb: PhoneVerb.Open, energy: HumanMotion.Energy): Did {
+    // ── Where she is: the real screen, the way she came, how far down the list ──────────
+
+    /** The screens she has come through in this app, from its first to the one she is on: her way, as a breadcrumb. */
+    val breadcrumb: List<String> get() = trail.toList()
+
+    private val trail = ArrayList<String>()
+
+    /** How far she has scrolled down the list on this screen, in screens (a screen is the height of the display); negative is back above where she began. */
+    var scrolledScreens = 0.0
+        private set
+
+    /** The last hand fact: what her finger did and what came of it, one plain line. */
+    var lastHand: String? = null
+        private set
+
+    /** Where her finger is, or null before it has touched anything: the thumb's rest. */
+    private var finger: HumanMotion.Point? = null
+
+    // ── The verbs ───────────────────────────────────────────────────────────────────────
+
+    /**
+     * One scroll: the thumb's stroke ([HumanMotion.scroll]), then the screen read again. She judges it by what she sees: the
+     * list moved on, or it did not. A swipe that did not move a page that should have turned she does again, slower.
+     */
+    private suspend fun scroll(verb: PhoneVerb.Scroll, body: MotorModel.Body): Did {
+        val area = area() ?: return Did("the screen could not be read, so nothing was scrolled")
+        val before = screen?.signature
+        val quirks = HashSet<HumanMotion.Quirk>()
+        var at = body
+        var moved: Boolean? = null
+        var facts = ""
+        var screens = 0.0
+        for (attempt in 1..SCROLL_TRIES) {
+            val plan = motion.scroll(area, verb.down, app.shape, at, verb.bit)
+            if (!perform(plan)) return Did("your scroll was cut off: something else touched the screen", cut = true)
+            finger = plan.touches.lastOrNull()?.end
+            quirks += plan.quirks
+            wait(motion.settle(at))
+            val read = look()
+            moved = if (read == null || before == null) null else read.signature != before
+            val stroke = plan.strokes.firstOrNull()
+            if (stroke != null) {
+                facts = "your thumb swiped ${mm(stroke.actualMm)} mm in ${stroke.millis} ms" +
+                    (if (stroke.reachLimited) " (as far as it reaches from where you hold the phone)" else "")
+                if (moved == true) screens += stroke.actualMm / (area.height / MotorModel.pxPerMm(area))
+            }
+            if (moved == false && HumanMotion.Quirk.SHORT in plan.quirks && attempt < SCROLL_TRIES) {
+                facts += ", it fell short and the screen did not move, so you did it again, slower"
+                at = at.hurried(-0.3)
+                continue
+            }
+            break
+        }
+        if (moved == true) scrolledScreens += if (verb.down) screens else -screens
+        val end = screen?.scroller?.let { if (verb.down) !it.canScrollForward else !it.canScrollBackward }
+        val result = when {
+            moved == true -> "the screen moved on"
+            moved == false && end == true -> "the screen did not change: this list ends here"
+            moved == false -> "the screen did not change"
+            else -> "you could not read what came of it"
+        }
+        val which = if (verb.down) "down" else "up"
+        val how = if (verb.bit) " a bit" else ""
+        lastHand = "$facts; $result"
+        return Did("scrolled $which$how; $facts; $result", scrolled = true, moved = moved, quirks = quirks)
+    }
+
+    private suspend fun open(verb: PhoneVerb.Open, body: MotorModel.Body): Did {
         val now = screen ?: return Did("the screen could not be read, so nothing was tapped")
         if (opensLeft <= 0) return Did("you opened as much as an outing opens, so nothing was tapped")
         val shown = items
@@ -247,30 +314,48 @@ class PhoneSpace(
         // An item that says it is a kid's, or anything on a screen her eyes found a kid on, is not opened.
         (kidOf(target) ?: frameKid)?.let { return Did(KidGuard.skipped(it), kidSkipped = it) }
         val label = target.shownLabel.ifBlank { "a picture or a video" }
-        val tapped = tapOn(target, energy)
+        val before = now.signature
+        val tapped = tapOn(target, body)
         if (tapped !is Tapped.Pressed) return tapped.did()
         opensLeft--
-        depth++
-        wait(motion.settle(energy) + OPEN_SETTLE_MILLIS)
-        look()
-        return Did("tapped \"${short(label)}\"", opened = short(label), quirks = tapped.quirks)
+        wait(motion.settle(body) + OPEN_SETTLE_MILLIS)
+        val read = look()
+        val changed = read?.let { it.signature != before }
+        if (changed != false) {
+            depth++
+            trail += short(label)
+            scrolledScreens = 0.0
+        }
+        val result = when (changed) {
+            true -> "the screen changed"
+            false -> "nothing on the screen changed"
+            null -> "you could not read what came of it"
+        }
+        lastHand = "${tapped.hand}; $result"
+        return Did("tapped \"${short(label)}\"; ${tapped.hand}; $result", opened = short(label), moved = changed, quirks = tapped.quirks)
     }
 
-    private suspend fun back(energy: HumanMotion.Energy): Did {
+    private suspend fun back(body: MotorModel.Body): Did {
         // A back from the app's first screen would leave it: she is done in it.
         if (depth <= 0) return Did("you were on ${app.name}'s first screen, so a back left it", left = true)
-        wait(motion.beat(energy))
+        wait(motion.beat(body))
         val now = clock()
+        val before = screen?.signature
         // Android's back is no touch on the screen: only what the app reports after it is hers.
         watch.herMove(now, now + BACK_MILLIS)
         if (!hands.back()) return Did("android's back did not go through")
         depth--
-        wait(motion.settle(energy))
-        look()
-        return Did("went back", back = true)
+        if (trail.size > 1) trail.removeAt(trail.lastIndex)
+        scrolledScreens = 0.0
+        wait(motion.settle(body))
+        val read = look()
+        val changed = read?.let { it.signature != before }
+        val result = if (changed == false) "; the screen did not change" else ""
+        lastHand = "you went back$result"
+        return Did("went back$result", back = true, moved = changed)
     }
 
-    private suspend fun tab(name: String, energy: HumanMotion.Energy): Did {
+    private suspend fun tab(name: String, body: MotorModel.Body): Did {
         val now = screen ?: return Did("the screen could not be read, so no tab was tapped")
         val wanted = LookOnly.normal(name)
         val bar = tabsOf(now)
@@ -279,17 +364,24 @@ class PhoneSpace(
             ?: bar.firstOrNull { wanted.length >= 2 && LookOnly.normal(it.shownLabel).contains(wanted) }
             ?: return Did("${app.name} shows no tab \"$name\" here, so nothing was tapped")
         (LookOnly.tap(target, now, app, asTab = true) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
-        val tapped = tapOn(target, energy, asTab = true)
+        val before = now.signature
+        val tapped = tapOn(target, body, asTab = true)
         if (tapped !is Tapped.Pressed) return tapped.did()
         // A tab is a first screen of its own.
         depth = 0
-        wait(motion.settle(energy) + OPEN_SETTLE_MILLIS / 2)
-        look()
+        wait(motion.settle(body) + OPEN_SETTLE_MILLIS / 2)
+        val read = look()
         val label = short(target.shownLabel)
-        return Did("went to the tab \"$label\"", tab = label, quirks = tapped.quirks)
+        trail.clear()
+        trail += app.name
+        trail += label
+        scrolledScreens = 0.0
+        val result = if (read != null && read.signature == before) "nothing on the screen changed" else "the screen changed"
+        lastHand = "${tapped.hand}; $result"
+        return Did("went to the tab \"$label\"; ${tapped.hand}; $result", tab = label, quirks = tapped.quirks)
     }
 
-    private suspend fun search(words: String, energy: HumanMotion.Energy): Did {
+    private suspend fun search(words: String, body: MotorModel.Body): Did {
         if (searchesLeft <= 0) return Did("no searches are left on this outing, so nothing was searched")
         OutgoingGuard.check(words, his)?.let {
             guardRefusals++
@@ -301,27 +393,30 @@ class PhoneSpace(
             val button = now.tappable.firstOrNull { LookOnly.isSearchButton(it) }
                 ?: return Did("${app.name} shows no search here: go to its first screen or its search tab first")
             (LookOnly.tap(button, now, app) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
-            val tapped = tapOn(button, energy)
+            val tapped = tapOn(button, body)
             if (tapped !is Tapped.Pressed) return tapped.did()
             depth++
-            wait(motion.settle(energy) + OPEN_SETTLE_MILLIS / 2)
+            trail += "search"
+            wait(motion.settle(body) + OPEN_SETTLE_MILLIS / 2)
             now = look() ?: return Did("the screen could not be read, so nothing was searched")
             field = now.nodes.firstOrNull { LookOnly.isSearchField(it) } ?: return Did("${app.name}'s search opened no box to type in")
         }
         (LookOnly.typing(field) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
-        val tapped = tapOn(field, energy, field = true)
+        val tapped = tapOn(field, body, field = true)
         if (tapped !is Tapped.Pressed) return tapped.did()
         field = tapped.node
-        // About as long as her nails take to type it.
-        wait(motion.typing(words.length, energy))
-        val at = clock()
-        // Her words go in by the accessibility service, not by a touch: only what the app reports is hers.
-        watch.herMove(at, at + SEARCH_MILLIS)
-        if (!hands.search(field, words)) return Did("${app.name}'s search box did not take the words")
-        searchesLeft--
-        wait(motion.settle(energy) + SEARCH_SETTLE_MILLIS)
+        // The keyboard comes up: she looks for it, then types on its keys.
+        wait(motion.settle(body))
         look()
-        return Did("searched ${app.name} for \"${short(words)}\"", searched = words)
+        val typed = keys(field, words, body, search = true)
+        if (!typed.ok) return Did("${app.name}'s search box did not take the words")
+        searchesLeft--
+        wait(motion.settle(body) + SEARCH_SETTLE_MILLIS)
+        look()
+        trail += "searched \"${short(words)}\""
+        scrolledScreens = 0.0
+        lastHand = typed.hand
+        return Did("searched ${app.name} for \"${short(words)}\"; ${typed.hand}", searched = words)
     }
 
     /** The box she last tapped, where her next words go. */
@@ -332,7 +427,7 @@ class PhoneSpace(
      * the lowest (where a comment or a message box sits). Nothing is sent: a send is her own tap.
      * [OutgoingGuard] still sees her words first: details about him do not go out.
      */
-    private suspend fun type(words: String, energy: HumanMotion.Energy): Did {
+    private suspend fun type(words: String, body: MotorModel.Body): Did {
         OutgoingGuard.check(words, his)?.let {
             guardRefusals++
             return Did(OutgoingGuard.TOLD, guard = it)
@@ -343,17 +438,53 @@ class PhoneSpace(
             ?: return Did("${app.name} shows no box to type in here: tap where you want to write first")
         (LookOnly.typing(field) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
         (LookOnly.tap(field, now, app) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
-        val tapped = tapOn(field, energy, field = true)
+        val tapped = tapOn(field, body, field = true)
         if (tapped !is Tapped.Pressed) return tapped.did()
         field = tapped.node
         lastField = field.bounds
-        wait(motion.typing(words.length, energy))
-        val at = clock()
-        watch.herMove(at, at + SEARCH_MILLIS)
-        if (!hands.type(field, words)) return Did("the box did not take your words")
-        wait(motion.settle(energy))
+        wait(motion.settle(body))
         look()
-        return Did("typed \"${short(words)}\"", typed = words)
+        val typed = keys(field, words, body, search = false)
+        if (!typed.ok) return Did("the box did not take your words")
+        wait(motion.settle(body))
+        look()
+        lastHand = typed.hand
+        return Did("typed \"${short(words)}\"; ${typed.hand}", typed = words)
+    }
+
+    /** What typing came to: whether the box took it, what it ended up reading, and the plain fact of it. */
+    private class Typed(val ok: Boolean, val hand: String)
+
+    /**
+     * Her [words] on the keyboard ([MotorModel.typing]): each press is a reach to a real key of the keyboard window, so
+     * a wrong key is the thumb landing nearer its neighbour. The box shows the text as it stands after each press
+     * (a wrong key too, and the backspaces that fix it), and ends reading [MotorModel.Typing.finalText]; for a
+     * [search] the keyboard's search key is then pressed.
+     */
+    private suspend fun keys(field: ScreenNode, words: String, body: MotorModel.Body, search: Boolean): Typed {
+        val s = screen
+        val area = s?.let(::areaOf)
+        val kb = s?.keyboard ?: area?.let { Box(0, (it.height * KEYBOARD_FALLBACK).toInt(), it.width, it.height) }
+        val typing = if (area != null && kb != null) motion.typing(words, kb, area, body) else null
+        val at = clock()
+        // Her words go in by the accessibility service, not by a touch: only what the app reports is hers.
+        watch.herMove(at, at + (typing?.totalMillis ?: 0L) + SEARCH_MILLIS)
+        if (typing != null) {
+            val step = max(1, ceil(typing.events.size / MAX_REPLAYS.toDouble()).toInt())
+            typing.events.forEachIndexed { i, e ->
+                wait(e.delayMillis)
+                if (i < typing.events.lastIndex && i % step == 0 && e.text.isNotEmpty() && !hands.type(field, e.text)) return Typed(false, "")
+            }
+        }
+        val written = typing?.finalText ?: words
+        val ok = if (search) hands.search(field, written) else hands.type(field, written)
+        val fact = when {
+            typing == null -> "you typed it"
+            typing.typos == 0 -> "you typed it on the keyboard, ${mm(typing.totalMillis / 1_000.0)} s, every key right"
+            typing.finalText == words -> "you typed it on the keyboard, ${mm(typing.totalMillis / 1_000.0)} s: ${typing.typos} wrong key(s), you noticed and fixed them"
+            else -> "you typed it on the keyboard, ${mm(typing.totalMillis / 1_000.0)} s: ${typing.typos} wrong key(s), and one is still in what it says: \"${short(typing.finalText)}\""
+        }
+        return Typed(ok, fact)
     }
 
     /**
@@ -361,35 +492,47 @@ class PhoneSpace(
      * his app drawer (a swipe up) page by page, else the drawer's search box with its name typed.
      * Every touch is hers and marked; his touch ends it as any. Returns where it was found, or null.
      */
-    private suspend fun openByHand(energy: HumanMotion.Energy): String? {
+    private suspend fun openByHand(body: MotorModel.Body): String? {
         val name = LookOnly.normal(app.name)
         fun icon(s: Screen?): ScreenNode? = s?.tappable?.firstOrNull { LookOnly.normal(it.shownLabel) == name }
             ?: s?.tappable?.firstOrNull { LookOnly.normal(it.shownLabel).startsWith(name) && name.length >= 3 }
         suspend fun tapIcon(node: ScreenNode, s: Screen): Boolean {
             val area = areaOf(s) ?: return false
-            val touch = motion.press(area, node.bounds, energy) ?: return false
-            if (!press(touch)) return false
-            wait(motion.settle(energy) + OPEN_SETTLE_MILLIS)
-            if (look()?.packageName in app.packages) return true
-            wait(ARRIVE_MILLIS)
-            return look()?.packageName in app.packages
+            var at = body
+            repeat(TAP_TRIES) {
+                val pressed = motion.press(area, node.bounds, at, emptyList(), finger ?: MotorModel.rest(area)) { x, y ->
+                    LookOnly.under(x, y, s).let { u -> u != null && u != node && !u.bounds.contains(node.bounds) } && !node.bounds.contains(x, y) ||
+                        (node.bounds.contains(x, y) && LookOnly.under(x, y, s).let { u -> u != null && u != node && !u.bounds.contains(node.bounds) })
+                } ?: return false
+                if (!press(pressed.touch)) return false
+                finger = pressed.touch.end
+                if (pressed.aim.inside) {
+                    wait(motion.settle(at) + OPEN_SETTLE_MILLIS)
+                    if (look()?.packageName in app.packages) return true
+                    wait(ARRIVE_MILLIS)
+                    return look()?.packageName in app.packages
+                }
+                at = at.hurried(-0.35)
+                wait(MISS_LOOK_MILLIS)
+            }
+            return false
         }
         var at = clock()
         watch.herMove(at, at + HOME_MILLIS)
         if (!hands.home()) return null
-        wait(motion.settle(energy) + HOME_MILLIS)
+        wait(motion.settle(body) + HOME_MILLIS)
         var s = hands.screen()
         icon(s)?.let { if (tapIcon(it, s!!)) return "on his home screen" }
         // His app drawer: a swipe up from the home screen.
         val area = s?.let(::areaOf) ?: return null
-        if (!perform(motion.scroll(area, true, HisApps.Shape.FEED, energy))) return null
-        wait(motion.settle(energy) + DRAWER_MILLIS)
+        if (!perform(motion.scroll(area, true, HisApps.Shape.FEED, body))) return null
+        wait(motion.settle(body) + DRAWER_MILLIS)
         repeat(DRAWER_PAGES) {
             s = hands.screen()
             icon(s)?.let { if (tapIcon(it, s!!)) return "in his app drawer" else return null }
             if (it < DRAWER_PAGES - 1) {
-                if (!perform(motion.scroll(area, true, HisApps.Shape.FEED, energy))) return null
-                wait(motion.settle(energy))
+                if (!perform(motion.scroll(area, true, HisApps.Shape.FEED, body))) return null
+                wait(motion.settle(body))
             }
         }
         // The drawer's search: its box, or the button that opens one, then the name typed.
@@ -397,25 +540,23 @@ class PhoneSpace(
         var box = now.nodes.firstOrNull { it.editable && !LookOnly.settingsHis(it, now) }
         if (box == null) {
             val button = now.tappable.firstOrNull { LookOnly.isSearchButton(it) || LookOnly.normal(it.shownLabel).contains("search") } ?: return null
-            val touch = motion.press(area, button.bounds, energy) ?: return null
-            if (!press(touch)) return null
-            wait(motion.settle(energy))
+            if (!tapIcon(button, now).let { true }) return null
+            wait(motion.settle(body))
             now = hands.screen() ?: return null
             box = now.nodes.firstOrNull { it.editable && !LookOnly.settingsHis(it, now) } ?: return null
         }
-        wait(motion.typing(app.name.length, energy))
+        screen = now
         at = clock()
-        watch.herMove(at, at + SEARCH_MILLIS)
-        if (!hands.type(box, app.name)) return null
-        wait(motion.settle(energy) + SEARCH_SETTLE_MILLIS)
+        if (!keys(box, app.name, body, search = false).ok) return null
+        wait(motion.settle(body) + SEARCH_SETTLE_MILLIS)
         s = hands.screen()
         icon(s)?.let { if (tapIcon(it, s!!)) return "through his app drawer's search" }
         return null
     }
 
-    private suspend fun watching(seconds: Int, energy: HumanMotion.Energy): Did {
+    private suspend fun watching(seconds: Int, body: MotorModel.Body): Did {
         kidInFront?.let { return Did(KidGuard.skipped(it), kidSkipped = it) }
-        val millis = motion.watch(seconds, energy)
+        val millis = motion.watch(seconds, body)
         wait(millis)
         look()
         return Did("you stayed on it for ${(millis + 500) / 1_000} s", watchedMillis = millis)
@@ -425,8 +566,8 @@ class PhoneSpace(
 
     /** What a tap of hers came to. */
     private sealed class Tapped {
-        /** Pressed on [node], as the screen was read right before the press. */
-        data class Pressed(val node: ScreenNode, val quirks: Set<HumanMotion.Quirk>) : Tapped()
+        /** Pressed on [node], as the screen was read right before the press; [hand] what her finger did. */
+        data class Pressed(val node: ScreenNode, val quirks: Set<HumanMotion.Quirk>, val hand: String) : Tapped()
         data class Refused(val act: LookOnly.Act) : Tapped()
 
         /** Not pressed, and why, in the app's words. */
@@ -442,39 +583,72 @@ class PhoneSpace(
     }
 
     /**
-     * One tap of hers on [target], the one way every tap is made: the beat before it, then the
-     * screen read again (a feed moves while she looks), the node found where it was, put to the
-     * guard again ([LookOnly.tap], or [LookOnly.typing] for a search [field]), the press drawn off
-     * every other control inside it ([LookOnly.keepOff]), and the point checked to land on it
-     * ([LookOnly.under]) before the finger goes down. Nothing is pressed where any of it fails.
+     * One tap of hers on [target], the one way every tap is made: she picks it among what is on the screen (a beat
+     * that grows with how many things there are), then the screen is read again (a feed moves while she looks), the
+     * node found where it was, put to the guard again ([LookOnly.tap], or [LookOnly.typing] for a search [field]),
+     * and the finger aimed ([HumanMotion.press]): it is never let come down over another control, inside the target
+     * or beside it ([LookOnly.keepOff], [LookOnly.under]). When it comes down on nothing, a real miss, she sees
+     * that and aims again slower, up to [TAP_TRIES] times. Nothing is pressed where any of the guard fails.
      */
-    private suspend fun tapOn(target: ScreenNode, energy: HumanMotion.Energy, asTab: Boolean = false, field: Boolean = false): Tapped {
-        val lead = motion.lead(energy)
-        for (move in lead.moves) if (move is HumanMotion.Move.Wait) wait(move.millis)
-        val fresh = hands.screen() ?: return Tapped.NotPressed("the screen could not be read, so nothing was tapped")
-        if (fresh.packageName.isNotBlank() && fresh.packageName !in app.packages) return Tapped.NotPressed("${app.name} was no longer in front, so nothing was tapped")
-        val node = fresh.tappable.firstOrNull { it.bounds == target.bounds && same(it, target) }
-            ?: fresh.nodes.firstOrNull { field && it.editable && it.bounds == target.bounds }
-            ?: return Tapped.NotPressed("the screen moved before your tap, so nothing was tapped: look again")
-        val verdict = if (field) LookOnly.typing(node) else LookOnly.tap(node, fresh, app, asTab)
-        (verdict as? LookOnly.Verdict.Refused)?.let { return Tapped.Refused(it.act) }
-        val keepOff = when (val off = LookOnly.keepOff(node, fresh, app)) {
-            is LookOnly.KeepOff.Refused -> return Tapped.Refused(off.act)
-            is LookOnly.KeepOff.Boxes -> off.boxes
+    private suspend fun tapOn(target: ScreenNode, body: MotorModel.Body, asTab: Boolean = false, field: Boolean = false): Tapped {
+        var at = body
+        var misses = 0
+        var lastMiss = ""
+        for (attempt in 1..TAP_TRIES) {
+            val choices = if (attempt == 1) max(2, items.size + tabs.size) else 2
+            for (move in motion.lead(at, choices).moves) if (move is HumanMotion.Move.Wait) wait(move.millis)
+            val fresh = hands.screen() ?: return Tapped.NotPressed("the screen could not be read, so nothing was tapped")
+            if (fresh.packageName.isNotBlank() && fresh.packageName !in app.packages) return Tapped.NotPressed("${app.name} was no longer in front, so nothing was tapped")
+            val node = fresh.tappable.firstOrNull { it.bounds == target.bounds && same(it, target) }
+                ?: fresh.nodes.firstOrNull { field && it.editable && it.bounds == target.bounds }
+                ?: return Tapped.NotPressed("the screen moved before your tap, so nothing was tapped: look again")
+            val verdict = if (field) LookOnly.typing(node) else LookOnly.tap(node, fresh, app, asTab)
+            (verdict as? LookOnly.Verdict.Refused)?.let { return Tapped.Refused(it.act) }
+            val keepOff = when (val off = LookOnly.keepOff(node, fresh, app)) {
+                is LookOnly.KeepOff.Refused -> return Tapped.Refused(off.act)
+                is LookOnly.KeepOff.Boxes -> off.boxes
+            }
+            val area = areaOf(fresh) ?: return Tapped.NotPressed("the screen could not be read, so nothing was tapped")
+            val pressed = motion.press(area, node.bounds, at, keepOff, finger ?: MotorModel.rest(area)) { x, y -> blocked(x, y, node, fresh) }
+                ?: return Tapped.NotPressed("every spot of it is under another button, so nothing was tapped")
+            val touch = pressed.touch
+            // The point itself: the smallest control under it must be what she tapped, or nothing.
+            if (blocked(touch.start.x.toDouble(), touch.start.y.toDouble(), node, fresh)) {
+                return Tapped.NotPressed("the spot under your finger was another button, so nothing was tapped")
+            }
+            if (!press(touch)) return Tapped.Cut
+            finger = touch.end
+            if (pressed.aim.inside) {
+                val after = if (misses > 0) ", after $misses miss${if (misses > 1) "es" else ""} (you slowed down)" else ""
+                return Tapped.Pressed(node, pressed.quirks, handFact(pressed.aim) + after)
+            }
+            // A real miss: the finger came down on nothing. She sees the screen did not answer, and aims again, slower.
+            misses++
+            lastMiss = handFact(pressed.aim)
+            wait(MISS_LOOK_MILLIS)
+            at = at.hurried(-0.35)
         }
-        val area = areaOf(fresh) ?: return Tapped.NotPressed("the screen could not be read, so nothing was tapped")
-        val touch = motion.press(area, node.bounds, energy, keepOff)
-            ?: return Tapped.NotPressed("every spot of it is under another button, so nothing was tapped")
-        // The point itself: the smallest control under it must be what she tapped.
-        val under = LookOnly.under(touch.start.x.toDouble(), touch.start.y.toDouble(), fresh)
-        if (under != null && under != node && !under.bounds.contains(node.bounds)) {
-            return Tapped.NotPressed("the spot under your finger was another button, so nothing was tapped")
-        }
-        if (!press(touch)) return Tapped.Cut
-        return Tapped.Pressed(node, lead.quirks)
+        return Tapped.NotPressed("your finger missed it $misses times and you stopped: $lastMiss")
     }
 
-    /** The same node as [b] on a screen read again: what it says, its id and its class. */
+    /** Whether a touch at [x], [y] must not come down: it would land on a control that is not [node], or inside a control that holds it only where it is [node]'s own. */
+    private fun blocked(x: Double, y: Double, node: ScreenNode, screen: Screen): Boolean {
+        val under = LookOnly.under(x, y, screen)
+        return if (node.bounds.contains(x, y)) under != null && under != node && !under.bounds.contains(node.bounds) else under != null
+    }
+
+    /** The plain fact of where a finger came down on a target. */
+    private fun handFact(aim: MotorModel.Aim): String {
+        val width = mm(aim.widthMm)
+        val off = kotlin.math.sqrt(aim.dxMm * aim.dxMm + aim.dyMm * aim.dyMm)
+        val moves = if (aim.submovements > 1) ", after ${aim.submovements - 1} adjustment${if (aim.submovements > 2) "s" else ""}" else ""
+        val shift = if (aim.regrip) ", having shifted your hand to reach it" else ""
+        return if (aim.inside) "your finger came down ${mm(off)} mm from the middle of a $width mm wide target, on it$moves$shift"
+        else "your finger came down ${mm(off)} mm from the middle of a $width mm wide target, outside it, on nothing$moves$shift"
+    }
+
+    private fun mm(v: Double): String = String.format(java.util.Locale.US, "%.1f", v)
+
     private fun same(a: ScreenNode, b: ScreenNode): Boolean =
         a.text == b.text && a.desc == b.desc && a.viewId == b.viewId && a.className == b.className
 
@@ -560,6 +734,22 @@ class PhoneSpace(
 
         /** What an app reports after Android's back is hers for this long. */
         const val BACK_MILLIS = 400L
+
+        /** How many times she aims a tap before she stops (a miss is landing on nothing), and a scroll before she leaves it. */
+        const val TAP_TRIES = 3
+        const val SCROLL_TRIES = 2
+
+        /** How long she looks at the screen after a touch that landed on nothing. */
+        const val MISS_LOOK_MILLIS = 300L
+
+        /** Her word for pace moves her hurry by this much. */
+        const val PACE_HURRY = 0.25
+
+        /** Where the keyboard is taken to start, as a share of the screen's height, where its window was not read. */
+        const val KEYBOARD_FALLBACK = 0.6
+
+        /** The most intermediate states of a text typed that are put in the box (the rest are waited through). */
+        const val MAX_REPLAYS = 80
 
         /** What an app reports while her words go into its search box is hers for this long. */
         const val SEARCH_MILLIS = 600L

@@ -44,7 +44,11 @@ data class ScreenNode(
     val password: Boolean = false,
     val scrollable: Boolean = false,
     val selected: Boolean = false,
-    val inside: String = ""
+    val inside: String = "",
+    /** 1.0.19: the node can be scrolled on to what comes next (its accessibility action is offered). */
+    val canScrollForward: Boolean = false,
+    /** 1.0.19: the node can be scrolled back to what came before. */
+    val canScrollBackward: Boolean = false
 ) {
     /** What the node says of itself: its text, or its description, or its hint. */
     val label: String get() = text.trim().ifEmpty { desc.trim() }.ifEmpty { hint.trim() }
@@ -93,6 +97,23 @@ data class Screen(
     /** The bottom bar: tappable nodes in the lowest [BOTTOM_BAR] of the screen, as tabs are. */
     fun inBottomBar(node: ScreenNode): Boolean = node.bounds.top >= height * (1 - BOTTOM_BAR) && node.bounds.height < height * BOTTOM_BAR
 
+    /** The keyboard's window, where one is up (1.0.19): the keys she types on. */
+    val keyboard: Box?
+        get() = windows.firstOrNull { it.type == WindowSeen.Type.INPUT_METHOD && !it.bounds.empty }?.bounds
+
+    /** The scrolling list she is in: the largest node that can scroll, or null (1.0.19). */
+    val scroller: ScreenNode?
+        get() = nodes.filter { it.scrollable && !it.bounds.empty }.maxByOrNull { it.bounds.area }
+
+    /**
+     * What this screen is, in one number (1.0.19): the app, and the words and places of the first nodes. It differs
+     * when the screen moved on (a list scrolled, a page opened) and holds when nothing changed; she judges what her hand did by it.
+     */
+    val signature: Int
+        get() = nodes.take(SIGNATURE_NODES).fold(packageName.hashCode()) { h, n ->
+            31 * (31 * (31 * h + n.label.hashCode()) + n.bounds.top / SIGNATURE_BAND) + n.bounds.left / SIGNATURE_BAND
+        }
+
     /** The tabs of the app's bottom bar, left to right: at least three in a row, each with a label. */
     val tabs: List<ScreenNode>
         get() {
@@ -117,6 +138,10 @@ data class Screen(
          * known for a press to keep off them ([LookOnly.keepOff]).
          */
         const val MAX_NODES = 160
+
+        /** How many nodes a screen's signature reads, and the size of the bands (px) their places are put in. */
+        const val SIGNATURE_NODES = 60
+        const val SIGNATURE_BAND = 24
 
         /** How wide a phone is in dp, about, where its density was not read. */
         const val PHONE_DP_WIDE = 411.0

@@ -111,6 +111,8 @@ internal object LentScreenHands {
                     password = node.isPassword,
                     scrollable = node.isScrollable,
                     selected = node.isSelected,
+                    canScrollForward = node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD },
+                    canScrollBackward = node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD },
                     // What a tap lands on: for a clickable that says nothing itself, and for every small one,
                     // whose own words can be only a count ("12K") while a heart inside it says what it is.
                     inside = if (node.isClickable && (text.isBlank() && desc.isBlank() || small(rect, width, height))) insideOf(node).take(MAX_TEXT) else ""
