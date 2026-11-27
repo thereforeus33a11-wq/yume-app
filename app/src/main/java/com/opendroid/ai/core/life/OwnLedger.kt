@@ -336,8 +336,8 @@ class OwnLedger internal constructor(
             val beats = byPurpose[OwnPurpose.BEAT]?.takeIf { it > 0 } ?: return null
             val spent = String.format(java.util.Locale.US, "%.2f", beatsUsd)
             val cap = String.format(java.util.Locale.US, "%.2f", capUsd)
-            val over = if (beatsUsd >= capUsd) " Spent: she thinks about once an hour until the day's spend eases." else ""
-            return "Beats of her own time in 24 h: $beats, about $$spent of her $$cap a day.$over"
+            val over = if (beatsUsd >= capUsd) " Spent: i think about once an hour until the day's spend eases." else ""
+            return "Beats of my own time in 24 h: $beats, about $$spent of my $$cap a day.$over"
         }
 
         /** Pages and feeds fetched for her in the last 24 hours, or null when none: "Pages and feeds fetched for her in 24 h: 12." */

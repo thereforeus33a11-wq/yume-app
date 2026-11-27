@@ -142,7 +142,7 @@ class HerDayViewModelTest {
         assertFalse(herLog.contains("OwnLedger"))
         assertEquals(90 * 24 * 60 * 60_000L, HerLog.KEEP_MILLIS)
         assertTrue(com.opendroid.ai.ui.screens.HER_DAY_HINT.contains("Entries older than 90 days go by themselves."))
-        assertTrue(com.opendroid.ai.ui.screens.HER_DAY_HINT.contains("What she thought, noted or felt is never in it."))
+        assertTrue(com.opendroid.ai.ui.screens.HER_DAY_HINT.contains("What i thought, noted or felt is never in it."))
         assertTrue(com.opendroid.ai.ui.screens.HER_DAY_CLEAR_CONFIRM.contains("except an outing still running"))
         // Her wonders are a store of their own, out of the log.
         assertNull(Wonders::class.java.declaredFields.firstOrNull { it.type == HerLog::class.java })

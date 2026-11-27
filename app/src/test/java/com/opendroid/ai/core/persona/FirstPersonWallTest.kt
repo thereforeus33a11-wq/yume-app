@@ -52,7 +52,10 @@ class FirstPersonWallTest {
     private val allowed = listOf(
         // her own library is written about a girl in the third person; the heading tells her "she" there is her.
         "core/persona/PersonaPrompts.kt" to "\\\"she\\\"",
-        "core/mind/StreamChanges.kt" to "\\\"she\\\""
+        "core/mind/StreamChanges.kt" to "\\\"she\\\"",
+        // what the phone says in its own row to him about a look (the words for her are the other half of each pair)
+        "core/life/eyes/HisLook.kt" to "your own hardware",
+        "core/life/eyes/HisLook.kt" to "the one that faces you"
     )
 
     private fun inFile(path: String): List<File> {

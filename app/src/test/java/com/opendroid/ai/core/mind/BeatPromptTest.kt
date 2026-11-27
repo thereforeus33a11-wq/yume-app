@@ -276,7 +276,7 @@ class BeatPromptTest {
         assertEquals(3, request.messages.size)
         assertEquals(ChatMessage.Sender.USER, request.messages[0].sender)
         assertEquals(ChatMessage.Sender.AGENT, request.messages[1].sender)
-        assertEquals("[00:00:03.0] he typed: \"hey\"\nyou, now: battery: 49 %, was 50 %", request.messages[2].text)
+        assertEquals("[00:00:03.0] he typed: \"hey\"\nme, now: battery: 49 %, was 50 %", request.messages[2].text)
         assertEquals(listOf("ogg"), request.messages[0].audioClips.map { it.format })
         assertEquals("PREFIX", request.systemPrompt)
         assertEquals(60, request.maxTokens)

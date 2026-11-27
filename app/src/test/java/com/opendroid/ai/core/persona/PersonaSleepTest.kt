@@ -678,7 +678,7 @@ class PersonaSleepTest {
         assertTrue(unread.sleepNotRead)
         assertEquals("sleep: soon", unread.thoughts)
         // Behind the label of the talk too.
-        assertEquals(Ask.For(8 * hour), PersonaOwnTime.parse("i: sleep: 8h").sleep)
+        assertEquals(Ask.For(8 * hour), PersonaOwnTime.parse("you: sleep: 8h").sleep)
 
         val felt = PersonaOwnTime.parse(
             "feel: pissed at him | strong | hours\nfeel: restless\nfeel: smug | faint | weeks\nfeel: bored | some\nfeel: odd | very"

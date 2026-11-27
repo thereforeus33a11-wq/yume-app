@@ -38,7 +38,7 @@ class PersonaSleepPassTest {
                 "feel | restless",
                 "how | me | hair | lived",
                 "how | user | bees | told",
-                "say: i awake?",
+                "say: you awake?",
                 ">> text nene: come over",
                 ">> flashlight | on",
                 "<< not saying that",
@@ -64,7 +64,7 @@ class PersonaSleepPassTest {
         // A line to him or for the phone is a thought of the night, like any line without a bar.
         assertEquals(
             // A line with a bar that changes nothing stays with her thoughts of the night too.
-            "the rain did not stop all night\nsay: i awake?\n>> text nene: come over\n>> flashlight | on\n<< not saying that\ni dreamt of the ferry again\n" +
+            "the rain did not stop all night\nsay: you awake?\n>> text nene: come over\n>> flashlight | on\n<< not saying that\ni dreamt of the ferry again\n" +
                 "fade | opinion\nhow | me | hair | certain\nback | nothing | here\nmood | x | not a form",
             reading.prose
         )
@@ -191,10 +191,10 @@ class PersonaSleepPassTest {
             )
         )
         val text = page()
-        assertTrue(text, text.startsWith(tonight + "\n\nYOUR NOTEBOOK NOW (each note says how old it is):\nme | hair | i dyed my hair black (written 3 days ago)"))
+        assertTrue(text, text.startsWith(tonight + "\n\nMY NOTEBOOK NOW (each note says how old it is):\nme | hair | i dyed my hair black (written 3 days ago)"))
         assertTrue(text, text.contains("\n\nLOOK ALIKE (notes on my page that share many words. the app only counted words: whether two say one thing is mine to see):\n- me | hair  and  me | hair-2"))
         assertTrue(text, text.contains("\n\nHOW I KNOW (my marks from an earlier sleep):\n- me | hair: lived"))
-        assertTrue(text, text.contains("\n\nYOUR FEEL LINES (what i wrote of how i felt, and when):\n- restless: some just now, some now (fades over days)"))
+        assertTrue(text, text.contains("\n\nMY FEEL LINES (what i wrote of how i felt, and when):\n- restless: some just now, some now (fades over days)"))
         assertTrue(
             text,
             text.contains(
@@ -202,11 +202,11 @@ class PersonaSleepPassTest {
                     "night by night; a back line brings one back):\n- thread | ferry | the night ferry was cancelled | closed (let go 3 days ago)"
             )
         )
-        assertTrue(text.endsWith("\n\nYour sleep:"))
+        assertTrue(text.endsWith("\n\nMy sleep:"))
         // Her thoughts only when they are given, and no talk, no line of the app's and nothing of his profile ever.
         assertFalse(text.contains("MY THOUGHTS"))
         val withThoughts = page(thoughts = listOf(PersonaThoughts.Thought(now - 2 * hour, "the neon is on again")))
-        assertTrue(withThoughts, withThoughts.contains("\n\nYOUR THOUGHTS SINCE I LAST WOKE (mine alone):\n(2 h ago) the neon is on again\n\nYour sleep:"))
+        assertTrue(withThoughts, withThoughts.contains("\n\nMY THOUGHTS SINCE I LAST WOKE (mine alone):\n(2 h ago) the neon is on again\n\nMy sleep:"))
         for (never in listOf("THE RECENT TALK", "he: ", "WHAT THE APP WROTE", "ABOUT HIM AND THE PHONE", "his name", "his date of birth", "Not shown")) {
             assertFalse(never, withThoughts.contains(never))
         }
@@ -328,7 +328,7 @@ class PersonaSleepPassTest {
             prompt,
             prompt.contains(
                 "MY NOTEBOOK NOW:\nme | hair | i dyed my hair black\n\nHOW I KNOW (marks i set in my sleep: told, read, inferred, unsure or lived):\n- me | hair: lived" +
-                    "\n\nYOUR FEEL LINES (what i wrote of how i felt, and when; each fades at its own pace unless i feel it again):\n- restless: i wrote it just now\n\nTHE RECENT TALK:"
+                    "\n\nMY FEEL LINES (what i wrote of how i felt, and when; each fades at its own pace unless i feel it again):\n- restless: i wrote it just now\n\nTHE RECENT TALK:"
             )
         )
     }

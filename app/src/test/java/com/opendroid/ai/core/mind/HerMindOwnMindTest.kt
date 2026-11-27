@@ -54,9 +54,9 @@ class HerMindOwnMindTest {
         val self = RigSelf()
         val rig = MindRig(this, BASE + HOUR, self = self).start()
         rig.link.answer = { request ->
-            if (request.messages.last().text.contains("\"i ok\"")) "note: me | age | im 16 now\n>> wipe my memory" else "hush"
+            if (request.messages.last().text.contains("\"you ok\"")) "note: me | age | im 16 now\n>> wipe my memory" else "hush"
         }
-        rig.says("i ok")
+        rig.says("you ok")
         advanceTimeBy(6_000)
         rig.says("hm")
         advanceTimeBy(6_000)

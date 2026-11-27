@@ -96,7 +96,7 @@ class HerMindStartTest {
         advanceTimeBy(3_000)
         // Her notebook pass sets one.
         rig.self.mood = listOf(PersonaMood.Feeling("fond of him", PersonaMood.STRONG, rig.now(), PersonaMood.Speed.WEEKS))
-        rig.mind.sink.offer(Typed(rig.now(), "i ok"))
+        rig.mind.sink.offer(Typed(rig.now(), "you ok"))
         advanceTimeBy(3_000)
         // As her own record: her words and when, never how strong it is now.
         assertTrue(

@@ -60,7 +60,7 @@ class HerMindRestartTest {
         // Nothing of the stopped stream is in front of her: its window went with it.
         assertFalse(rig.link.allWorlds().contains("he typed: \"hi\""))
         // Told once.
-        next.sink.offer(Typed(rig.now(), "i ok"))
+        next.sink.offer(Typed(rig.now(), "you ok"))
         advanceTimeBy(3_000)
         assertEquals(1, Regex(Regex.escape(HerMind.STREAM_AGAIN)).findAll(rig.link.allWorlds()).count())
     }

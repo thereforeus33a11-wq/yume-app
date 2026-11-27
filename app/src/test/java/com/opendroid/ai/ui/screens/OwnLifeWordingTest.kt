@@ -113,7 +113,7 @@ class OwnLifeWordingTest {
             nowMillis = 0L, runnable = setOf(OutingKind.Kind.READ), maxMinutes = 15, maxSteps = 12, cap = 150, left = 100, asks = true
         )
         val go = PersonaOwnTime.goLine(life)!!
-        assertTrue(go, go.contains("his settings ask him first: he gets a notification that you want to go off (not your words), and it starts once he lets you."))
+        assertTrue(go, go.contains("his settings ask him first: he gets a notification that i want to go off (not my words), and it starts once he lets me."))
         assertTrue(go, go.contains("if he says not now, or does not answer within 30 minutes, it does not start, and you are told at your next moment."))
         assertFalse(go, go.contains("it starts right after this moment"))
         assertTrue(PersonaOwnTime.goLine(life.copy(asks = false))!!.contains("it starts right after this moment"))
@@ -184,7 +184,7 @@ class OwnLifeWordingTest {
         val navigation = source("ui/Navigation.kt")
         assertTrue(navigation.contains("onNavigateToHerDay = {\n                    navController.navigate(OpenDroidRoutes.HER_DAY)"))
         assertTrue(navigation.contains("onNavigateBack = { navController.leave(OpenDroidRoutes.HER_DAY) }"))
-        assertTrue(OWN_LIFE_STATUS_HINT.contains("\"Her day\" lists what she did, entry by entry."))
+        assertTrue(OWN_LIFE_STATUS_HINT.contains("\"My day\" lists what i did, entry by entry."))
     }
 
     @Test
@@ -193,11 +193,11 @@ class OwnLifeWordingTest {
         assertEquals("Yume", nothing.label)
         assertFalse(nothing.active)
         assertEquals("no outing", nothing.subtitle)
-        assertEquals("No outing of mine is running.", nothing.description)
+        assertEquals("No outing of hers is running.", nothing.description)
         val reading = com.opendroid.ai.ui.tile.YumeTile.of(HerNow.Now.Doing(HerLog.Kind.READ, "ja.wikipedia.org", 0L), 3 * 60_000L)
         assertTrue(reading.active)
         assertEquals("reading · 3 min", reading.subtitle)
-        assertEquals("Yume is reading · 3 min. Tap to stop my outing.", reading.description)
+        assertEquals("Yume is reading · 3 min. Tap to stop her outing.", reading.description)
         // Where she is is not on the tile, which shows on the lock screen's quick settings.
         assertFalse(reading.subtitle.contains("wikipedia"))
 

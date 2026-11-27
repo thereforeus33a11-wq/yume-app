@@ -38,7 +38,7 @@ class OutingEntriesTest {
         assertTrue(entry.steps.all { it.app == "TikTok" })
         // As her prompt reads it: hers, on his screen, let through by his setting.
         val said = RecordLines.line(entry, heldBack = false, age = "5 min ago")
-        assertTrue(said, said.startsWith("5 min ago: you, on an outing of your own on his screen: \"go: scroll tiktok; it ended: he took the phone back\"; his approval setting let it run."))
+        assertTrue(said, said.startsWith("5 min ago: i, on an outing of my own on his screen: \"go: scroll tiktok; it ended: he took the phone back\"; his approval setting let it run."))
         assertTrue(said.contains("searched TikTok: \"stray cats kabukicho\" - done"))
         // Where his details are held back, the kinds and the time only: not her words.
         val held = RecordLines.line(entry, heldBack = true, age = "5 min ago")

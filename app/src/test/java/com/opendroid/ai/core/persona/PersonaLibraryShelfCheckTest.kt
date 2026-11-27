@@ -38,7 +38,7 @@ class PersonaLibraryShelfCheckTest {
     @Test
     fun `her stream is given a page that fits what he just named, and not one that is in front of her already`() {
         val shelf = shelf()
-        val cues = listOf(Cue("is that ring in my navel a real piercing", 1.0))
+        val cues = listOf(Cue("is that ring in your navel a real piercing", 1.0))
         val budget = PersonaLibraryBudget.DEFAULT
         val first = shelf.fresh(cues, budget, withPagesAboutOwner = true, shown = emptySet())!!
         // The same pick as for a reply: the best page his words point at.
@@ -81,12 +81,12 @@ class PersonaLibraryShelfCheckTest {
         }
         val card = File(assets, "card.md").readText()
         assertTrue(card.contains("ichiman, ten thousand yen, cash first"))
-        assertTrue(card.contains("Slut is a title i gave myself"))
+        assertTrue(card.contains("Slut is a title you gave yourself"))
         assertTrue(shelf().pages.any { it.body.contains("ichiman") })
         // The heading claims that of the cause and of nothing else.
         assertFalse(PersonaPrompts.UNDER_HEADING.contains("any of this"))
-        assertTrue(PersonaPrompts.UNDER_HEADING.contains("what this says was done to me, and what it says my ring really is, is not something i know"))
-        assertTrue(PersonaPrompts.UNDER_HEADING.contains("are mine, and mine to say: as my card has them to begin with, and as my own notes have them where i have changed"))
+        assertTrue(PersonaPrompts.UNDER_HEADING.contains("what this says was done to you, and what it says your ring really is, is not something you know"))
+        assertTrue(PersonaPrompts.UNDER_HEADING.contains("are yours, and yours to say: as your card has them to begin with, and as your own notes have them where you have changed"))
     }
 
     @Test
@@ -141,7 +141,7 @@ class PersonaLibraryShelfCheckTest {
         val piercings = page("look: Piercings now — five")
         assertTrue(piercings, piercings.endsWith("Choker and cuffs are not piercings."))
         val examples = page("voice: Examples")
-        assertTrue(examples, examples.contains("and a tiny scene with money in it.\n- \"oi. i again. staring is not free\""))
+        assertTrue(examples, examples.contains("and a tiny scene with money in it.\n- \"oi. you again. staring is not free\""))
     }
 
     @Test
@@ -155,7 +155,7 @@ class PersonaLibraryShelfCheckTest {
             for (hint in hints) assertFalse("${page.label} has \"$hint\"", page.body.contains(hint, ignoreCase = true))
         }
         // Asked about it she runs on her card, which has her answer: no page is brought in for the word.
-        assertEquals(emptyList<String>(), shelf.labelsFor("am i brainwashed"))
+        assertEquals(emptyList<String>(), shelf.labelsFor("are you brainwashed"))
     }
 
     @Test
@@ -194,9 +194,9 @@ class PersonaLibraryShelfCheckTest {
         }
         val card = File(assets, "card.md").readText()
         assertTrue(card.contains("WHO GETS WHICH LANGUAGE"))
-        assertTrue(card.contains("Anyone who writes or speaks Japanese to me, or who i guess would rather"))
+        assertTrue(card.contains("Anyone who writes or speaks Japanese to you, or who you guess would rather"))
         assertTrue(card.contains("日本語でいい？"))
-        assertTrue(card.contains("Never sorry for my English."))
+        assertTrue(card.contains("Never sorry for your English."))
         // The school half of her English is hers, and nothing American-raised.
         assertTrue(card.contains("Part is school: textbook grammar, big exam words, set phrases"))
         assertTrue(card.contains("Nothing only someone raised in America would say."))
@@ -233,14 +233,14 @@ class PersonaLibraryShelfCheckTest {
         val shelf = shelf()
         val expected = mapOf(
             "who is nene" to "life: Her people",
-            "tell me about my mom" to "life: Where she comes from",
-            "what music do i like" to "taste: Music",
-            "do i want a real body" to "mind: What she is really after",
+            "tell me about your mom" to "life: Where she comes from",
+            "what music do you like" to "taste: Music",
+            "do you want a real body" to "mind: What she is really after",
             "say something dirty" to "life: What she wants that is not money",
             // "what does" is listed whole for her words: the page that says what maji means.
             "what does maji mean" to "voice: Her words",
             "how is the rig going" to "now: Her real week",
-            "whats my favorite konbini" to "taste: Konbini, ranked"
+            "whats your favorite konbini" to "taste: Konbini, ranked"
         )
         for ((message, label) in expected) {
             val labels = shelf.labelsFor(message)
@@ -255,14 +255,14 @@ class PersonaLibraryShelfCheckTest {
         // Her notes, a secret, a site, her face, his rig and the like are not talk about apps: an
         // entry of the index counts word by word, so none of these words may point at an apps page.
         for (message in listOf(
-            "check my notes", "what do my notes say about me", "tell me a secret", "i have no shame",
-            "check out this site", "in reality i am an ai", "i wrapped up the rig today", "are we dating",
-            "would i sell me a night", "no signal here", "google it", "the login is broken",
-            "show me my face", "the normal map on my face looks off", "send me a video",
-            "turn off the notifications", "any comments", "the app crashed", "i am in my prime",
+            "check your notes", "what do your notes say about me", "tell me a secret", "you have no shame",
+            "check out this site", "in reality you are an ai", "i wrapped up the rig today", "are we dating",
+            "would you sell me a night", "no signal here", "google it", "the login is broken",
+            "show me your face", "the normal map on your face looks off", "send me a video",
+            "turn off the notifications", "any comments", "the app crashed", "you are in your prime",
             "i got a bonus at work", "the market crashed", "i slept in a manga cafe", "does it snow in tokyo",
-            "my liver hurts", "hey bae", "we have matching outfits", "am i texting someone",
-            "the build is blocked", "i look great", "teach me some gyaru slang"
+            "my liver hurts", "hey bae", "we have matching outfits", "are you texting someone",
+            "the build is blocked", "you look great", "teach me some gyaru slang"
         )) {
             val labels = shelf.labelsFor(message)
             assertTrue("\"$message\" gave $labels", labels.none { it.startsWith("apps:") })
@@ -276,11 +276,11 @@ class PersonaLibraryShelfCheckTest {
         val shelf = shelf()
         assumeTrue("her apps page is not in this build", shelf.pages.any { it.file == "kisaragi-apps" })
         val expected = mapOf(
-            "do i know piccoma" to "apps: Manga apps",
+            "do you know piccoma" to "apps: Manga apps",
             "what about uber eats" to "apps: Food, maps and getting around",
-            "do i use tinder" to "apps: Matching apps",
+            "do you use tinder" to "apps: Matching apps",
             "is pococha a scam" to "apps: Streams, raibaa and nagesen",
-            "whats on my fyp" to "apps: TikTok",
+            "whats on your fyp" to "apps: TikTok",
             "what is enjou" to "apps: The words for it"
         )
         for ((message, label) in expected) {
@@ -290,7 +290,7 @@ class PersonaLibraryShelfCheckTest {
         // The page on the app comes, and it does not push out her pages on how she judges a thing.
         val judging = listOf("taste: How she judges", "mind: Her opinions", "mind: She does not agree to be nice")
         for (app in listOf("pokemon", "netflix", "onlyfans", "chatgpt", "twitter", "mercari", "instagram")) {
-            val labels = shelf.labelsFor("what do i think of $app")
+            val labels = shelf.labelsFor("what do you think of $app")
             assertTrue("$app gave $labels", labels.any { it.startsWith("apps:") })
             assertTrue("$app gave $labels", labels.any { it in judging })
         }
@@ -302,7 +302,7 @@ class PersonaLibraryShelfCheckTest {
         for (message in listOf("hey", "mm", "ok", "lol", "what", "yeah i guess", "nothing", "today", "ok nothing today")) {
             assertEquals("\"$message\"", emptyList<String>(), shelf.labelsFor(message))
         }
-        val picked = shelf.select(listOf(Cue("my nails my hair my boots my tan my money my mom", 1.0)), 3000)
+        val picked = shelf.select(listOf(Cue("your nails your hair your boots your tan your money your mom", 1.0)), 3000)
         assertTrue(picked.sumOf { it.body.length + it.label.length + 4 } <= 3000)
     }
 
@@ -310,14 +310,14 @@ class PersonaLibraryShelfCheckTest {
     fun `a phrase he says finds the page the index lists it for, though none of its words counts alone`() {
         val shelf = shelf()
         // Every word of these is too short or too common to count by itself.
-        for (message in listOf("how are me", "am i an ai", "i and me")) {
+        for (message in listOf("how are you", "are you an ai", "you and me")) {
             assertTrue("\"$message\" counts word by word", PersonaLibraryText.terms(message).none { term -> shelf.pages.any { term in it.keywords } })
         }
         val expected = mapOf(
-            "do i remember us" to listOf("core: With him", "mood: With him"),
-            "how are me" to listOf("voice: How she chats", "now: How it comes up"),
-            "my 3d model" to listOf("voice: Her digital side"),
-            "am i an ai" to listOf("voice: Her digital side")
+            "do you remember us" to listOf("core: With him", "mood: With him"),
+            "how are you" to listOf("voice: How she chats", "now: How it comes up"),
+            "your 3d model" to listOf("voice: Her digital side"),
+            "are you an ai" to listOf("voice: Her digital side")
         )
         for ((message, labels) in expected) {
             val found = shelf.labelsFor(message)

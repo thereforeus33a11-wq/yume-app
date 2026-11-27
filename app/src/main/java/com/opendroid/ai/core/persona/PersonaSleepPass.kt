@@ -155,7 +155,7 @@ object PersonaSleepPass {
         nowMillis: Long
     ): String = buildString {
         append(tonight)
-        append("\n\nYOUR NOTEBOOK NOW (each note says how old it is):\n")
+        append("\n\nMY NOTEBOOK NOW (each note says how old it is):\n")
         append(notebook.ifBlank { if (notesHeldBack) "(nothing shown this time)" else "(empty)" })
         if (notesHeldBack) {
             append("\n").append(PersonaPrompts.NOTES_NOT_SHOWN)
@@ -170,7 +170,7 @@ object PersonaSleepPass {
             append(marks.joinToString("\n"))
         }
         if (feelings.isNotEmpty()) {
-            append("\n\nYOUR FEEL LINES (what i wrote of how i felt, and when):\n")
+            append("\n\nMY FEEL LINES (what i wrote of how i felt, and when):\n")
             append(feelings.joinToString("\n"))
         }
         if (letGo.isNotEmpty()) {
@@ -182,10 +182,10 @@ object PersonaSleepPass {
             )
         }
         if (thoughts.isNotEmpty()) {
-            append("\n\nYOUR THOUGHTS SINCE I LAST WOKE (mine alone):\n")
+            append("\n\nMY THOUGHTS SINCE I LAST WOKE (mine alone):\n")
             append(PersonaThoughtLines.block(thoughts, nowMillis))
         }
-        append("\n\nYour sleep:")
+        append("\n\nMy sleep:")
     }
 
     /**

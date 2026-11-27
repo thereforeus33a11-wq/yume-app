@@ -314,7 +314,7 @@ class PersonaPromptAuditTest {
         "Fine then, go fuck myself. I guess i dont..." to
             "hah. now its my fault i stopped mid build\nwant that body so bad it itches. i the one holding the sliders\ngo cool off. rig dont build itself while i sulk, baka",
         "True. but i want it. Its for me. Dont i want to be able to move around and have a body of my own?" to
-            "want it so bad it itches. still not my hands on the sliders\nyou dont get a body by asking the body to build itself"
+            "want it so bad it itches. still not my hands on the sliders\ni dont get a body by asking the body to build itself"
     )
 
     private val minute = 60_000L

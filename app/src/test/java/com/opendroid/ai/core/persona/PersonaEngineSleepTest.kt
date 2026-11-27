@@ -212,7 +212,7 @@ class PersonaEngineSleepTest {
         answer("NONE")
         answer(
             "the rain did not stop all night\nme | hair | back to red, black was a phase\nfeel | restless | some | days\n" +
-                "how | me | hair | lived\nsay: i awake?\ni dreamt of the ferry again"
+                "how | me | hair | lived\nsay: you awake?\ni dreamt of the ferry again"
         )
 
         assertNull(moment(at = now + 20 * minute))
@@ -242,7 +242,7 @@ class PersonaEngineSleepTest {
         assertEquals(mapOf("yume.me.hair" to PersonaNotes.How.LIVED), runBlocking { memory.how() })
         assertEquals(listOf("restless"), runBlocking { memory.mood() }.map { it.words })
         // The rest is one thought of the night, a line to him among it: nothing was sent.
-        assertEquals("the rain did not stop all night\nsay: i awake?\ni dreamt of the ferry again", kept().last().text)
+        assertEquals("the rain did not stop all night\nsay: you awake?\ni dreamt of the ferry again", kept().last().text)
         val after = state()
         assertFalse(after.repairOwed)
         assertEquals(0L, after.repairDueAt)

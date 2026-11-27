@@ -17,7 +17,7 @@ import java.io.File
  */
 class HerWordsTest {
 
-    private val card = "I am Yume Kisaragi. {{owner}} is mine.\nYou type in lower case."
+    private val card = "I am Yume Kisaragi. {{owner}} is mine.\nI type in lower case."
 
     private val email = HerWords.Ask(
         kind = HerWords.Kind.EMAIL,

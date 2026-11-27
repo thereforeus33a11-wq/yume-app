@@ -256,15 +256,15 @@ class PersonaWallTest {
     @Test
     fun `a command of hers reaches the planner as the same words from him would, with the planner told it is a tool`() {
         // The split hands over the bare command: no marker, no card, nothing of her reply.
-        val command = PersonaActions.split("fine. telling her\n>> text nene: where are me").command!!
-        assertEquals("text nene: where are me", command)
+        val command = PersonaActions.split("fine. telling her\n>> text nene: where are you").command!!
+        assertEquals("text nene: where are you", command)
 
         val hers = buildPlanningRequest(
             ChatMessage(id = "1", text = command, sender = ChatMessage.Sender.USER),
             "likes tea", isOnDevice = false, temperature = 0.1f, maxTokens = 1500, asTool = true
         )
         val his = buildPlanningRequest(
-            ChatMessage(id = "2", text = "text nene: where are me", sender = ChatMessage.Sender.USER),
+            ChatMessage(id = "2", text = "text nene: where are you", sender = ChatMessage.Sender.USER),
             "likes tea", isOnDevice = false, temperature = 0.1f, maxTokens = 1500
         )
         // The instruction is the same message, word for word.

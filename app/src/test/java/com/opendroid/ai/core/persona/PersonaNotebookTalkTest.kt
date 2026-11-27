@@ -456,7 +456,7 @@ class PersonaNotebookTalkTest {
             notTaken = listOf("mood | x1 | something i felt", "user | bees")
         )
 
-        assertTrue(prompt.startsWith("TODAY: Tuesday, November 17, 2026 (on his clock)\n\nYOUR NOTEBOOK NOW:\nme | soda | melon soda is mine\n"))
+        assertTrue(prompt.startsWith("TODAY: Tuesday, November 17, 2026 (on his clock)\n\nMY NOTEBOOK NOW:\nme | soda | melon soda is mine\n"))
         assertTrue(prompt.contains(
             "(Before this pass me wrote 2 lines the notebook could not take, so nothing of them is in it: " +
                 "mood | x1 | something i felt / user | bees. A line needs a kind from the list, a key and a note; " +
@@ -465,7 +465,7 @@ class PersonaNotebookTalkTest {
         val before = prompt.substringAfter("EARLIER (i have read this before; it is here only so that the talk below makes sense):\n")
             .substringBefore("\n\nTHE RECENT TALK:\n")
         assertEquals("he: my mom has surgery tomorrow\ni: which hospital", before)
-        assertTrue(prompt.endsWith("THE RECENT TALK:\nhe: the one by the river\ni: ok\n\nYour notebook changes:"))
+        assertTrue(prompt.endsWith("THE RECENT TALK:\nhe: the one by the river\ni: ok\n\nMy notebook changes:"))
 
         // Where a host could read the pass, a line that can be about him is not repeated: she is told how many
         // there are and why. What is repeated is what PersonaNotes.quotable lets through.
@@ -499,7 +499,7 @@ class PersonaNotebookTalkTest {
 
         // With none of it given the prompt is the notebook and the talk, as it was.
         val bare = PersonaPrompts.reflectionUserPrompt("me | soda | melon soda is mine", talk)
-        assertEquals("MY NOTEBOOK NOW:\nme | soda | melon soda is mine\n\nTHE RECENT TALK:\nhe: the one by the river\ni: ok\n\nYour notebook changes:", bare)
+        assertEquals("MY NOTEBOOK NOW:\nme | soda | melon soda is mine\n\nTHE RECENT TALK:\nhe: the one by the river\ni: ok\n\nMy notebook changes:", bare)
         // A turn of several rows keeps them apart, and no line of the talk is cut here.
         val long = "x".repeat(5_000)
         val merged = PersonaPrompts.reflectionUserPrompt("", listOf(his("flashlight on\n$long", 1).message))

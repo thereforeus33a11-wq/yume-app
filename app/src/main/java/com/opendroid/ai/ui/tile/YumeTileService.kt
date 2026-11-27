@@ -24,11 +24,11 @@ internal data class YumeTile(val label: String, val subtitle: String, val active
         const val LABEL = "Yume"
 
         fun of(now: HerNow.Now, atMillis: Long): YumeTile = when (now) {
-            HerNow.Now.Nothing -> YumeTile(LABEL, "no outing", active = false, description = "No outing of mine is running.")
+            HerNow.Now.Nothing -> YumeTile(LABEL, "no outing", active = false, description = "No outing of hers is running.")
             is HerNow.Now.Doing -> {
                 val minutes = ((atMillis - now.sinceMillis).coerceAtLeast(0) / 60_000L)
                 val subtitle = now.kind.word + " · $minutes min"
-                YumeTile(LABEL, subtitle, active = true, description = "$LABEL is $subtitle. Tap to stop my outing.")
+                YumeTile(LABEL, subtitle, active = true, description = "$LABEL is $subtitle. Tap to stop her outing.")
             }
         }
     }

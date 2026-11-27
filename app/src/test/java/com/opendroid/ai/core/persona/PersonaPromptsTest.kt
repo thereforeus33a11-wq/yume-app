@@ -433,7 +433,7 @@ class PersonaPromptsTest {
         )
         assertEquals(
             listOf(
-                PersonaPrompts.HANDLED_COMMAND_LABEL + "flashlight on\nyou are boring",
+                PersonaPrompts.HANDLED_COMMAND_LABEL + "flashlight on\ni am boring",
                 "omae ga boring da yo",
                 "heh"
             ),
@@ -709,7 +709,7 @@ class PersonaPromptsTest {
         assertEquals("no. i never told me that", PersonaPrompts.cleanReply("no. i *never* told me that"))
         assertEquals("i did not set that alarm", PersonaPrompts.cleanReply("i did **not** set that alarm"))
         assertEquals("do not touch my stuff", PersonaPrompts.cleanReply("*do not* touch my stuff"))
-        assertEquals("i owe i nothing at all", PersonaPrompts.cleanReply("i owe me *nothing at all*"))
+        assertEquals("i owe me nothing at all", PersonaPrompts.cleanReply("i owe me *nothing at all*"))
         assertEquals("never", PersonaPrompts.cleanReply("*never*"))
     }
 

@@ -1110,7 +1110,7 @@ fun ThinkingBubble() {
 }
 
 /** The app's plain label over her own command on the card that asks him, for a plan made from a command she wrote. */
-internal const val HER_COMMAND_LABEL = "My own command, as i wrote it:"
+internal const val HER_COMMAND_LABEL = "Her own command, as she wrote it:"
 
 /** Under it, where the app could not take the words of the plan to be her own. */
 internal const val HER_COMMAND_BORROWED_NOTE = "Shown to you first: the words in it may be someone else's."

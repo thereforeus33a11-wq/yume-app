@@ -275,7 +275,7 @@ class PersonaEngineNotebookTest {
 
         val asked = asked()
         // Her card, with his name in it, stands in front of the notebook's own text.
-        assertTrue(asked, asked.contains("I am Yume. Sam built me.\\n\\nYou are Yume Kisaragi. This is my own notebook."))
+        assertTrue(asked, asked.contains("I am Yume. Sam built me.\\n\\nI am Yume Kisaragi. This is my own notebook."))
         // She is told what day it is, and on which day the talk was said: it is read weeks later here.
         assertTrue(asked, asked.contains("TODAY: ${PersonaNotebookTalk.day(20 * day)} (on his clock)"))
         assertTrue(asked, asked.contains("he: ${saidOn(1_000)}the second hive is up"))

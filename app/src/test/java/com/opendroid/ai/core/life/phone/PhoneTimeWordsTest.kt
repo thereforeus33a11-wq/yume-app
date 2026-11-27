@@ -103,7 +103,7 @@ class PhoneTimeWordsTest {
             now
         )
         assertTrue(lines[0], lines[0].contains("was on his phone in tiktok: 14 scrolls, opened 1 thing (\"nene_gal profile\")"))
-        assertTrue(lines[1], lines[1].contains("It goes on while he writes or talks to me"))
+        assertTrue(lines[1], lines[1].contains("It goes on while he writes or talks to you"))
         assertTrue(lines[1], lines[1].contains("go: stop"))
         assertFalse(lines[1].contains("It waits while we two talk"))
     }
@@ -111,11 +111,11 @@ class PhoneTimeWordsTest {
     @Test
     fun `he is asked for his screen by the app's name, and told his touch ends it`() {
         val text = CheckInNotification.outingAskText("Yume", HerLog.Kind.SCROLL.word, 15, 30, "TikTok")
-        assertTrue(text, text.startsWith("Time on my screen for Yume waits for my yes: up to 15 min, TikTok, scrolling, looking only"))
-        assertTrue(text.contains("It ends the moment i touch the phone."))
+        assertTrue(text, text.startsWith("Time on your screen for Yume waits for your yes: up to 15 min, TikTok, scrolling, looking only"))
+        assertTrue(text.contains("It ends the moment you touch the phone."))
         // He is told before his yes that her searches and views are his account's.
-        assertTrue(text.contains("Her searches and what she opens are made from my account: they show in its history and can change what it recommends to me."))
+        assertTrue(text.contains("Her searches and what she opens are made from your account: they show in its history and can change what it recommends to you."))
         val reading = CheckInNotification.outingAskText("Yume", HerLog.Kind.READ.word, 15, 30)
-        assertTrue(reading.contains("in her own space and not on my phone"))
+        assertTrue(reading.contains("in her own space and not on your phone"))
     }
 }

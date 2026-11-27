@@ -34,7 +34,7 @@ class PersonaWordingTest {
         assertEquals(null, clearedChatNotice(false))
         assertEquals(null, clearedChatNotice(null))
         assertEquals("Chat cleared. $NOTEBOOK_KEEPS_UNREAD", clearedChatNotice(true))
-        assertTrue(CHAT_HISTORY_WIPED_NOTICE.contains("is kept on this phone until a notebook pass of hers has read it"))
+        assertTrue(CHAT_HISTORY_WIPED_NOTICE.contains("is kept on this phone until a notebook pass of mine has read it"))
         // Both are said where the rows go.
         val chat = java.io.File("src/main/java/com/opendroid/ai/ui/screens/ChatScreen.kt").readText()
         assertTrue(chat.substringAfter("viewModel.clearChat()").substringBefore("Text(\"Clear\"").contains("clearedChatNotice(personaActive)"))
@@ -316,7 +316,7 @@ class PersonaWordingTest {
         assertTrue(worker.indexOf("if (mindRuns()) return backstop()") in 0 until worker.indexOf("personaOwnTime(applicationContext)"))
         // "Nothing is asked of her in such a beat"
         assertTrue(OWN_TIME_HINT.contains("Nothing is asked of her in such a beat: she can think, write to you, keep a note, use the phone or let it pass."))
-        assertTrue(java.io.File(main, "core/persona/PersonaOwnTime.kt").readText().contains("nothing is asked of you here."))
+        assertTrue(java.io.File(main, "core/persona/PersonaOwnTime.kt").readText().contains("nothing is asked of me here."))
         assertTrue(com.opendroid.ai.core.persona.PersonaOwnTime.parse(".").passed)
         // "What she thinks is kept on this phone for her alone and is shown nowhere, not to you either."
         assertTrue(OWN_TIME_HINT.contains("What she thinks is kept on this phone for her alone and is shown nowhere, not to you either."))
@@ -643,7 +643,7 @@ class PersonaWordingTest {
         // "Since her mind started": the moment it was started; one that is started again counts from nothing.
         assertTrue(mind.substringAfter("fun start(scope: CoroutineScope): Job {").substringBefore("val job = scope.launch {").contains("counts.sinceMillis.set(now())"))
         assertTrue(mind.contains("val counts = Counts()"))
-        assertTrue(MIND_STATUS_HINT.contains("What her mind has counted since it last started"))
+        assertTrue(MIND_STATUS_HINT.contains("What my mind has counted since it last started"))
         assertTrue(MIND_STATUS_HINT.contains("Each time her mind starts again it counts from nothing."))
         // "412 beats": every beat begun, counted where it is begun and nowhere else.
         val startBeat = mind.substringAfter("private suspend fun startBeat(").substringBefore("private suspend fun runBeat(")
@@ -730,7 +730,7 @@ class PersonaWordingTest {
         // In the shape of the line for her own time beside it.
         assertEquals("My talk with him in 24 h: about $0.84 of my $3.00 a day.", com.opendroid.ai.core.mind.MindLedger.talkLine(0.84, 3.0))
         val ownLedger = java.io.File(main, "core/life/OwnLedger.kt").readText()
-        assertTrue(ownLedger.contains("return \"Beats of my own time in 24 h: \$beats, about \$\$spent of her \$\$cap a day.\$over\""))
+        assertTrue(ownLedger.contains("return \"Beats of my own time in 24 h: \$beats, about \$\$spent of my \$\$cap a day.\$over\""))
         val ledger = java.io.File(main, "core/mind/MindLedger.kt").readText()
         assertTrue(ledger.contains("return \"My talk with him in 24 h: about \$\$spent of your \$\$cap a day.\$over\""))
         // "of your $3.00 a day" is his "Talk with her, most a day", $3 until he changes it.
@@ -814,7 +814,7 @@ class PersonaWordingTest {
         assertEquals(setOf("core/persona/PersonaStore.kt"), users("""\bfun saveCard\("""))
         // The Mind tab shows it as text, in a panel that says it is read-only: no field to type in.
         val mind = java.io.File(main, "ui/screens/MindScreen.kt").readText()
-        assertTrue(mind.contains("Panel(\"WHO SHE IS (HER CARD, READ-ONLY)\")"))
+        assertTrue(mind.contains("Panel(\"WHO I AM (MY CARD, READ-ONLY)\")"))
         assertFalse(mind.contains("OutlinedTextField"))
         assertFalse(mind.contains("TextField("))
         assertTrue(CARD_VIEW_HINT.contains("It is read-only: nobody edits it, you included."))

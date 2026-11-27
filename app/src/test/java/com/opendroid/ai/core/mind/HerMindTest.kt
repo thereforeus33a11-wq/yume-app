@@ -393,14 +393,14 @@ class HerMindTest {
         rig.mind.stop()
         val say = Rig(this, base).start()
         say.link.finishReason = { text -> if (text.endsWith("that the")) "length" else "stop" }
-        say.link.answer = { request -> if (request.messages.last().text.contains("he typed")) "say: Oh, i am back. I was just thinking that the" else "hush" }
+        say.link.answer = { request -> if (request.messages.last().text.contains("he typed")) "say: Oh, you're back. I was just thinking that the" else "hush" }
         say.mind.sink.offer(Typed(say.now(), "hi"))
         advanceTimeBy(8_000)
-        assertEquals(listOf("Oh, i am back."), say.voice.spoken)
-        assertEquals("Oh, i am back.", say.self.herLines.single().text)
+        assertEquals(listOf("Oh, you're back."), say.voice.spoken)
+        assertEquals("Oh, you're back.", say.self.herLines.single().text)
         assertTrue(say.link.newestWorlds().any { it.contains("my last line ran out of room in that beat: it stopped where my room ran out") })
         // Her next beat came at once, with the room to speak in, and its world says where her line stopped: carrying on is hers.
-        val cutAt = HerMind.roomOutLine("say: Oh, i am back. I was just thinking that the", partWentOut = true)
+        val cutAt = HerMind.roomOutLine("say: Oh, you're back. I was just thinking that the", partWentOut = true)
         assertTrue(cutAt, cutAt.contains("at \"…i am back. I was just thinking that the\""))
         val next = say.link.requests.indexOfFirst { it.messages.last().text.contains(cutAt) }
         assertEquals(1, next)
@@ -515,7 +515,7 @@ class HerMindTest {
         advanceTimeBy(Tempo.ALONE_COLD_DEFAULT_MILLIS + 1_000)
         assertEquals(1, rig.link.requests.size)
         assertTrue(rig.link.requests[0].own)
-        rig.mind.sink.offer(Typed(rig.now(), "am i awake?"))
+        rig.mind.sink.offer(Typed(rig.now(), "are you awake?"))
         advanceTimeBy(100)
         // Nothing is cut: the beat in flight goes on, and no second one runs beside it.
         assertEquals(1, rig.link.requests.size)
@@ -524,7 +524,7 @@ class HerMindTest {
         // The next beat starts the moment the first has ended: her brain's own answer is the only gap.
         assertEquals(rig.link.startedAt[0] + 8_000 + FakeLink.PIECE_MILLIS * 5, rig.link.startedAt[1])
         val second = rig.link.requests[1]
-        assertTrue(second.messages.last().text.contains("he typed: \"am i awake?\""))
+        assertTrue(second.messages.last().text.contains("he typed: \"are you awake?\""))
         // Her thought stands whole on her side, as she wrote it, and nothing tells her it was cut.
         assertEquals("<< a long thought of mine", second.messages[1].text)
         assertTrue(second.messages.none { it.text.contains("cut off") })
@@ -535,7 +535,7 @@ class HerMindTest {
     fun `a message that comes while her beat is being made is in front of her in the very next beat`() = runTest {
         val rig = Rig(this, base, body = BodyFacts())
         // While her first beat of her own builds its prompt, he types.
-        rig.self.onPrompt = { rig.mind.sink.offer(Typed(rig.now(), "am i awake?")) }
+        rig.self.onPrompt = { rig.mind.sink.offer(Typed(rig.now(), "are you awake?")) }
         rig.start()
         advanceTimeBy(Tempo.ALONE_COLD_DEFAULT_MILLIS + 1_000)
         rig.self.onPrompt = null
@@ -543,7 +543,7 @@ class HerMindTest {
         // Her beat of her own ran to its end, and the beat for his message came right after it.
         assertEquals(2, rig.link.requests.size)
         assertFalse(rig.link.requests[0].messages.last().text.contains("he typed"))
-        assertTrue(rig.link.requests[1].messages.last().text.contains("he typed: \"am i awake?\""))
+        assertTrue(rig.link.requests[1].messages.last().text.contains("he typed: \"are you awake?\""))
         assertTrue(rig.link.requests[1].messages.none { it.text.contains("cut off") })
     }
 
@@ -552,7 +552,7 @@ class HerMindTest {
         val rig = Rig(this, base, body = BodyFacts()).start()
         rig.link.firstTokenMillis = 100
         rig.link.finishReason = { text -> if (text.endsWith("and then the")) "length" else "stop" }
-        rig.link.answer = { if (rig.link.requests.size == 1) "say: the host club guy came back and i will not believe what momo did, she walked up and then the" else "hush" }
+        rig.link.answer = { if (rig.link.requests.size == 1) "say: the host club guy came back and you will not believe what momo did, she walked up and then the" else "hush" }
         // Alone: her first beat comes at the cold default gap; the next of her own would come minutes later.
         advanceTimeBy(Tempo.ALONE_COLD_DEFAULT_MILLIS + 500)
         assertEquals(1, rig.link.requests.size)
@@ -722,7 +722,7 @@ class HerMindTest {
         rig.link.answer = { request ->
             when {
                 request.maxTokens == BeatPrompt.LISTENING_TOKENS -> "ready: i am so sexy"
-                request.messages.last().text.contains("he typed") -> "say: i look sexy, and naked\nsay: Welcome back, how was it?"
+                request.messages.last().text.contains("he typed") -> "say: you look sexy, and naked\nsay: Welcome back, how was it?"
                 else -> "hush"
             }
         }
@@ -743,7 +743,7 @@ class HerMindTest {
         // With no kid in front of her lately, her lines are hers, unchecked.
         rig.mind.stop()
         val free = Rig(this, base).start()
-        free.link.answer = { request -> if (request.messages.last().text.contains("he typed")) "say: i look sexy tonight" else "hush" }
+        free.link.answer = { request -> if (request.messages.last().text.contains("he typed")) "say: you look sexy tonight" else "hush" }
         free.mind.sink.offer(Typed(free.now(), "I'm back"))
         advanceTimeBy(5_000)
         assertTrue(free.voice.spoken.joinToString(" ").contains("sexy"))
@@ -1103,7 +1103,7 @@ class HerMindTest {
     fun `stopped while a beat is in flight, the beat is cut and nothing of it is said`() = runTest {
         val rig = Rig(this, base).start()
         rig.link.firstTokenMillis = 2_000
-        rig.link.answer = { "say: I was going to tell me about the sea." }
+        rig.link.answer = { "say: I was going to tell you about the sea." }
         rig.mind.sink.offer(Typed(rig.now(), "hi"))
         advanceTimeBy(500)
         assertEquals(1, rig.link.inFlight)
@@ -1503,7 +1503,7 @@ class HerMindTest {
         rig.link.answer = {
             if (answered) "hush" else {
                 answered = true
-                "say: there i am"
+                "say: there you are"
             }
         }
         rig.mind.sink.offer(Typed(rig.now(), "hello?"))

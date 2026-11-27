@@ -64,7 +64,7 @@ class BrainTrialWiringTest {
         assertTrue(request.contains("responseFormat = ResponseFormat.TEXT"))
         assertTrue(loop.contains("if (personaOn) persona.withChatModel(chatRequest, chatConfig) else chatRequest"))
         val replyRequest = engine.substringAfter("internal fun replyRequest(").substringBefore("/** Her replies want more variety")
-        assertTrue(replyRequest.contains("temperature = CHAT_TEMPERATURE,"))
+        assertTrue(replyRequest.contains("temperature = herTemperature(),"))
         assertTrue(replyRequest.contains("maxTokens = CHAT_MAX_TOKENS,"))
         assertTrue(replyRequest.contains("responseFormat = ResponseFormat.TEXT"))
         assertTrue(trialRequest.contains("return withChatModel(replyRequest(systemPrompt, shaped.dialogue), config)"))

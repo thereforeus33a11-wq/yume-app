@@ -56,8 +56,8 @@ class SameMomentTest {
     @Test
     fun `she is told what happened, plainly, and never a value of the step`() {
         val hers = SameMoment.toldToHer("SET_TIMER", hers = true)
-        assertEquals("the phone did not do \"set timer\" a second time for your command: it had done the same for a command of his a moment before. it was done once.", hers)
-        assertEquals("the phone did not do \"set timer\" a second time for his command: it had done the same for yours a moment before. it was done once.", SameMoment.toldToHer("SET_TIMER", hers = false))
+        assertEquals("the phone did not do \"set timer\" a second time for my command: it had done the same for a command of his a moment before. it was done once.", hers)
+        assertEquals("the phone did not do \"set timer\" a second time for his command: it had done the same for mine a moment before. it was done once.", SameMoment.toldToHer("SET_TIMER", hers = false))
         assertFalse(hers.contains("600"))
     }
 

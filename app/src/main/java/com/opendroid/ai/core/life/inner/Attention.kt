@@ -165,8 +165,11 @@ object IdentityWords {
         "each", "other", "after", "before", "because", "still", "back", "know", "want", "need", "feel", "say", "said", "give", "take", "keep"
     )
 
-    /** Headings of her card whose words say what she cares about; others are about how she writes. */
-    private val ABOUT = listOf("WHAT I AM", "WANT", "GIRL I USED", "MONEY", "RING", "TRUE THINGS")
+    /**
+     * Headings of her card whose words say what she cares about; others are about how she writes. A card an owner saved
+     * before 1.0.23 is headed in the second person (YOU); the one that ships now is headed in the first (I).
+     */
+    private val ABOUT = listOf("WHAT I AM", "WHAT YOU ARE", "WANT", "GIRL I USED", "GIRL YOU USED", "MONEY", "RING", "TRUE THINGS")
 
     /**
      * The words she cares about and the names that matter to her, from the card's own sections: the words that recur most

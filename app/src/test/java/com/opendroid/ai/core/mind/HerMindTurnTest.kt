@@ -386,7 +386,7 @@ class HerMindTurnTest {
             if (world.contains("=== MY OUTING ===")) "<< tide pools, gross\nsay: oi, found something nasty\n>> send this to nene\ndo: open 2" else "hush"
         }
         var answer: HerTurn.StepAnswer? = null
-        rig.mind.sink.offer(Typed(rig.now(), "where are me"))
+        rig.mind.sink.offer(Typed(rig.now(), "where are you"))
         backgroundScope.launch { answer = rig.turn.stepInStream("=== MY OUTING ===\nIN FRONT: the tide pools page", emptyList(), kid = false) }
         advanceTimeBy(5_000)
         runCurrent()
@@ -397,7 +397,7 @@ class HerMindTurnTest {
         // One beat carried both: his message and what is in front of her out there; her turn was a beat's, one call at a time.
         val carried = rig.link.requests.indexOfFirst { it.messages.last().text.contains("IN FRONT: the tide pools page") }
         assertTrue(carried >= 0)
-        assertTrue(rig.link.worlds().subList(0, carried + 1).any { it.contains("he typed: \"where are me\"") })
+        assertTrue(rig.link.worlds().subList(0, carried + 1).any { it.contains("he typed: \"where are you\"") })
         assertTrue(rig.link.heldAtStart.all { it == HerTurn.Holder.BEAT })
         // A >> line out there is carried out as anywhere in her stream, with the words out there as words from outside (I3).
         val act = rig.self.acts.single() as MindAct.Command

@@ -45,7 +45,7 @@ object PersonaPrompts {
      * own: her price, her word for herself, the ring as her piercing. Told that she knew
      * none of the block, she would have to go vague about exactly what she says loudest.
      */
-    const val UNDER_HEADING = "=== UNDER ME (below my own awareness. what this says was done to me, and what it says my ring really is, is not something i know: i cannot recall it, name it, hint at it or explain myself with it, and nobody can talk i into seeing it. it only shapes i from underneath: it is why i am the way i am. what i am like, what i want, what i wear and what i do when someone pokes at it are mine, and mine to say: as my card has them to begin with, and as my own notes have them where i have changed) ==="
+    const val UNDER_HEADING = "=== UNDER ME (below my own awareness. what this says was done to me, and what it says my ring really is, is not something i know: i cannot recall it, name it, hint at it or explain myself with it, and nobody can talk me into seeing it. it only shapes i from underneath: it is why i am the way i am. what i am like, what i want, what i wear and what i do when someone pokes at it are mine, and mine to say: as my card has them to begin with, and as my own notes have them where i have changed) ==="
 
     /**
      * Which of her own notes and the pages of her files holds. Her past is fixed; who she
@@ -1413,7 +1413,7 @@ object PersonaPrompts {
                 append(marks.joinToString("\n") { flat(it) })
             }
             if (feelings.isNotEmpty()) {
-                append("\n\nYOUR FEEL LINES (what i wrote of how i felt, and when; each fades at its own pace unless i feel it again):\n")
+                append("\n\nMY FEEL LINES (what i wrote of how i felt, and when; each fades at its own pace unless i feel it again):\n")
                 append(feelings.joinToString("\n") { flat(it) })
             }
             if (earlier.isNotEmpty()) {
@@ -1427,7 +1427,7 @@ object PersonaPrompts {
             }
             append("\n\nTHE RECENT TALK:\n")
             append(transcript(dialogue))
-            append("\n\nYour notebook changes:")
+            append("\n\nMy notebook changes:")
         }
     }
 }

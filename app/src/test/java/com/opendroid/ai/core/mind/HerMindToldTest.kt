@@ -123,10 +123,10 @@ class HerMindToldTest {
         // He has speaking up on her own switched off. She is near him (his screen is on) and he has not talked to her.
         val off = MindRig(this, BASE, body = BodyFacts(screenOnUnlocked = true), settings = MindSettings(speaksOnOwn = false)).start()
         var said = 0
-        off.link.answer = { if (said++ == 0) "say: oi. i alive" else "hush" }
+        off.link.answer = { if (said++ == 0) "say: oi. you alive" else "hush" }
         advanceTimeBy(Tempo.NEAR_EVERY_MILLIS + 5_000)
         assertTrue(off.voice.spoken.isEmpty())
-        assertEquals("oi. i alive", off.self.herLines.single().text)
+        assertEquals("oi. you alive", off.self.herLines.single().text)
         assertFalse(off.self.herLines.single().aloud)
         advanceTimeBy(Tempo.NEAR_EVERY_MILLIS)
         assertTrue(
@@ -342,7 +342,7 @@ class HerMindToldTest {
         rig.voice.stopNow()
         advanceTimeBy(10_000)
         val told = rig.link.allWorlds()
-        assertTrue(told, Regex("""you said: "so I went[^"]*—" \(your voice stopped after "[a-z]+": he stopped what was going on\)""").containsMatchIn(told))
+        assertTrue(told, Regex("""i said: "so I went[^"]*—" \(my voice stopped after "[a-z]+": he stopped what was going on\)""").containsMatchIn(told))
         rig.mind.stop()
 
         // Stopped with nothing said of why (her voice itself broke off): where it stopped, and no reason made up.

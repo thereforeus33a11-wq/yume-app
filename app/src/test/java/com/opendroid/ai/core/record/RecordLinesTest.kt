@@ -26,17 +26,17 @@ class RecordLinesTest {
             heldBack = false,
             age = "just now"
         )
-        assertTrue(hers, hers.startsWith("just now: your command in a reply: \"text nene: where are you\"; your rein let it run. "))
+        assertTrue(hers, hers.startsWith("just now: my command in a reply: \"text nene: where are you\"; my rein let it run. "))
         assertTrue(hers, hers.endsWith("- left open for him to finish, not done by the phone: Review it and tap Send; sending was not verified."))
     }
 
     @Test
     fun `a command she wrote in a beat of her stream is named as one, not as a reply or a moment of her own`() {
         val beat = RecordLines.line(textEntry("b1", now, who = Starter.HER_BEAT, why = "flashlight on", how = LetThrough.HER_REIN), heldBack = false, age = "2 min ago")
-        assertTrue(beat, beat.startsWith("2 min ago: your command in a beat of your stream: \"flashlight on\"; your rein let it run. "))
+        assertTrue(beat, beat.startsWith("2 min ago: my command in a beat of my stream: \"flashlight on\"; my rein let it run. "))
         assertFalse(beat, Regex("""\breply\b|\bmoment\b""").containsMatchIn(beat))
         // Held back, who started it still reads as a beat of her stream.
-        assertTrue(RecordLines.line(textEntry("b2", now, who = Starter.HER_BEAT), heldBack = true, age = "just now").startsWith("just now: your command in a beat of your stream; "))
+        assertTrue(RecordLines.line(textEntry("b2", now, who = Starter.HER_BEAT), heldBack = true, age = "just now").startsWith("just now: my command in a beat of my stream; "))
         // Her stream names its starter; the ways a command of hers came before her stream keep their own.
         assertEquals(Starter.HER_BEAT, com.opendroid.ai.core.agent.recordedStarter(Starter.HER_BEAT, inOwnTime = true))
         assertEquals(Starter.HER_BEAT, com.opendroid.ai.core.agent.recordedStarter(Starter.HER_BEAT, inOwnTime = false))
@@ -161,7 +161,7 @@ class RecordLinesTest {
         assertEquals(listOf("older", "night"), RecordLines.forReply(entries, "anything", now).map { it.id })
         // Her line says how long ago it ran.
         val line = RecordForHer { entries }.forReply("anything", heldBack = false, nowMillis = now).last()
-        assertTrue(line, line.startsWith(PersonaPrompts.age(60_000L) + ": your command in a moment of your own"))
+        assertTrue(line, line.startsWith(PersonaPrompts.age(60_000L) + ": my command in a moment of my own"))
 
         // The record keeps it by when it ended too: made 31 days ago, ended 29 days ago, it stays.
         val long = textEntry("long", now - 31 * DAY).copy(endedAt = now - 29 * DAY)

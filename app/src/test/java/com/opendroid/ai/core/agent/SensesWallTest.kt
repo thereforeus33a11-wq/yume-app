@@ -25,7 +25,7 @@ class SensesWallTest {
 
     @Test
     fun `what she is told of a picture on his message`() {
-        assertTrue(HIS_PICTURE_ATTACHED_LINE.contains("you see it yourself, as he sent it"))
+        assertTrue(HIS_PICTURE_ATTACHED_LINE.contains("i see it myself, as he sent it"))
         assertTrue(HIS_PICTURE_ATTACHED_LINE.contains("The app checked it for kids first."))
         assertEquals(
             "- A screenshot of his screen was taken for his last message, but kid: x. What is in it is not known to you.",

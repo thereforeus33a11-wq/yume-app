@@ -136,7 +136,7 @@ object InnerSpeech {
     /** The one turn of the request: her draft and what she felt about it ([Verdict.why]). */
     fun revisePage(draft: String, why: String, answering: Boolean): String =
         "i wrote this " + (if (answering) "in answer to him" else "on my own, to say to him") + ":\n" + draft.trim() +
-            "\n\nyou reread it and felt: " + why + ".\nsay it again the way it should be, in my own voice. " +
+            "\n\ni reread it and felt: " + why + ".\nsay it again the way it should be, in my own voice. " +
             "if on a second look i would send it as it is, send it as it is."
 
     const val REVISE_MAX_TOKENS = 600
