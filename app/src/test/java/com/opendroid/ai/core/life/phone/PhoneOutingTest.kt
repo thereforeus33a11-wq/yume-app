@@ -422,7 +422,7 @@ class PhoneOutingTest {
         assertTrue(time.touches.size >= 2)
         val swipe = time.touches.filter { it.parts.size > 1 }.maxByOrNull { it.start.y - it.end.y }!!
         assertTrue(swipe.end.y < swipe.start.y - 500)
-        assertTrue(swipe.parts.size >= HumanMotion.PARTS)
+        assertTrue(swipe.parts.size >= MotorModel.PARTS)
         val tap = time.touches.first { it.parts.size == 1 }
         assertTrue(tap.start.x in 940f..1060f && tap.start.y in 1100f..1220f)
         assertEquals(1, time.backs)
@@ -557,7 +557,7 @@ class PhoneOutingTest {
         )
         val did = runBlocking {
             space.look()
-            space.run(PhoneVerb.Open(words = "like video"), HumanMotion.Energy.EASY)
+            space.run(PhoneVerb.Open(words = "like video"), MotorModel.Body())
         }
         // 1.0.16 (changed on purpose): a like she names is hers to tap.
         assertNull(did.refused)
@@ -578,9 +578,10 @@ class PhoneOutingTest {
     )
 
     @Test
-    fun `opening a post presses the post, never its like row or its avatar, at any energy`() {
+    fun `opening a post presses the post, never its like row or its avatar, at any body`() {
         time.screen = xTimeline
-        for (energy in HumanMotion.Energy.entries) {
+        val bodies = listOf(MotorModel.Body(), MotorModel.Body(fatigue = 0.8), MotorModel.Body(hurry = 0.9), MotorModel.Body(arousal = 0.9, lowMood = 0.5), MotorModel.Body(familiarity = 1.0))
+        for (energy in bodies) {
             repeat(60) {
                 val space = xSpace()
                 val did = runBlocking {
@@ -591,7 +592,7 @@ class PhoneOutingTest {
             }
         }
         val presses = time.touches.toList()
-        assertEquals(HumanMotion.Energy.entries.size * 60, presses.size)
+        assertEquals(bodies.size * 60, presses.size)
         for (touch in presses) for (p in touch.points) {
             for (control in xActions + xAvatar) assertFalse("$p on ${control.desc}", control.bounds.contains(p.x.toDouble(), p.y.toDouble()))
             assertTrue(xRow.bounds.contains(p.x.toDouble(), p.y.toDouble()))
@@ -610,7 +611,7 @@ class PhoneOutingTest {
         time.onRead = {
             time.screen = Screen(xPackage, 1080, 2520, listOf(ScreenNode(desc = "Like", viewId = "$xPackage:id/inline_like", bounds = xRow.bounds, clickable = true)))
         }
-        val did = runBlocking { space.run(PhoneVerb.Open(n = n), HumanMotion.Energy.EASY) }
+        val did = runBlocking { space.run(PhoneVerb.Open(n = n), MotorModel.Body()) }
         assertTrue(did.line, did.line.startsWith("the screen moved before your tap, so nothing was tapped"))
         assertTrue(time.touches.isEmpty())
         // A post with a control of his account drawn over all of it is not pressed: that control could take the press.
@@ -619,14 +620,14 @@ class PhoneOutingTest {
         val covered = xSpace()
         runBlocking { covered.look() }
         assertTrue(xRow in covered.items)
-        val blocked = runBlocking { covered.run(PhoneVerb.Open(n = covered.items.indexOf(xRow) + 1), HumanMotion.Energy.EASY) }
+        val blocked = runBlocking { covered.run(PhoneVerb.Open(n = covered.items.indexOf(xRow) + 1), MotorModel.Body()) }
         assertEquals(LookOnly.Act.LIKE, blocked.refused)
         // And a post whose every spot is under its own buttons is not pressed either.
         val buttons = (0 until 4).map { i -> ScreenNode(desc = "nene ${i + 1}", bounds = Box(i * 270, 600, (i + 1) * 270, 925), clickable = true) }
         time.screen = Screen(xPackage, 1080, 2520, listOf(xRow) + buttons)
         val full = xSpace()
         runBlocking { full.look() }
-        val none = runBlocking { full.run(PhoneVerb.Open(n = full.items.indexOf(xRow) + 1), HumanMotion.Energy.EASY) }
+        val none = runBlocking { full.run(PhoneVerb.Open(n = full.items.indexOf(xRow) + 1), MotorModel.Body()) }
         assertEquals("every spot of it is under another button, so nothing was tapped", none.line)
         assertTrue(time.touches.isEmpty())
     }
