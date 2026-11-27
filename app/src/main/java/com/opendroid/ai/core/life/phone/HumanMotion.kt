@@ -208,6 +208,40 @@ class HumanMotion(random: Random? = null, private val noise: MotorModel.Noise = 
     }
 
     companion object {
+        /** The bottom corners of the screen, as shares: a touch that starts there can be taken for the phone's assistant gesture. */
+        const val CORNER_X = 0.16
+        const val CORNER_Y = 0.07
+        /** The top edge, where a downward touch pulls the shade. */
+        const val TOP_EDGE_Y = 0.02
+
+        /** Whether [touch] starts where the phone's own gestures begin (a bottom corner swipe is the assistant; the top edge, the shade). */
+        fun startsOnGestureEdge(touch: Touch, width: Int, height: Int): Boolean {
+            if (width <= 0 || height <= 0) return false
+            val p = touch.start
+            val inCorner = p.y > height * (1 - CORNER_Y) && (p.x < width * CORNER_X || p.x > width * (1 - CORNER_X))
+            return inCorner || p.y < height * TOP_EDGE_Y
+        }
+
+        /**
+         * [touch] moved off the phone's gesture edges (1.0.21): a touch that would start in a bottom corner or on the top edge is
+         * shifted in, whole, so that her swipes and taps never begin where the phone starts the assistant or the shade.
+         */
+        fun clearOfGestureEdges(touch: Touch, width: Int, height: Int): Touch {
+            if (!startsOnGestureEdge(touch, width, height)) return touch
+            val p = touch.start
+            val w = width.toFloat()
+            val h = height.toFloat()
+            var dx = 0f
+            var dy: Float
+            if (p.y > h * (1 - CORNER_Y.toFloat())) {
+                dy = (h * (1 - CORNER_Y.toFloat()) - 1f) - p.y
+                if (p.x < w * CORNER_X.toFloat()) dx = w * CORNER_X.toFloat() + 1f - p.x else if (p.x > w * (1 - CORNER_X.toFloat())) dx = w * (1 - CORNER_X.toFloat()) - 1f - p.x
+            } else {
+                dy = h * TOP_EDGE_Y.toFloat() + 1f - p.y
+            }
+            return Touch(touch.parts.map { part -> part.copy(points = part.points.map { Point((it.x + dx).coerceIn(0f, width - 1f), (it.y + dy).coerceIn(0f, height - 1f)) }) })
+        }
+
         /** What a scroll means: the share of the screen's height in a feed, on a pager, and a bit; and the share a pager turns at. */
         const val FEED_SHARE = 0.38
         const val PAGER_SHARE = 0.45

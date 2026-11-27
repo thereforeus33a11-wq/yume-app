@@ -92,4 +92,18 @@ class HumanMotionTest {
         assertEquals(1, plan.touches.size)
         assertTrue(plan.waitMillis > 0)
     }
+
+    @Test
+    fun `a touch never starts where the phone starts its assistant or its shade`() {
+        fun swipe(x: Float, y: Float) = HumanMotion.Touch(listOf(HumanMotion.Part(listOf(HumanMotion.Point(x, y), HumanMotion.Point(x, y - 600f)), 200)))
+        val corner = swipe(40f, 2500f)
+        assertTrue(HumanMotion.startsOnGestureEdge(corner, 1080, 2520))
+        val moved = HumanMotion.clearOfGestureEdges(corner, 1080, 2520)
+        assertTrue(!HumanMotion.startsOnGestureEdge(moved, 1080, 2520))
+        assertEquals(corner.parts[0].points[1].y - corner.start.y, moved.parts[0].points[1].y - moved.start.y, 0.01f)
+        val top = swipe(500f, 3f)
+        assertTrue(!HumanMotion.startsOnGestureEdge(HumanMotion.clearOfGestureEdges(top, 1080, 2520), 1080, 2520))
+        val ordinary = swipe(540f, 1800f)
+        assertEquals(ordinary, HumanMotion.clearOfGestureEdges(ordinary, 1080, 2520))
+    }
 }

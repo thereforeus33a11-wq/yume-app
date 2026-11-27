@@ -73,6 +73,8 @@ class TextToSpeechEngineTest {
 
     @Before
     fun setUp() {
+        // These tests are of the phone's voice as a speaker; in the app it is never allowed (SystemVoice).
+        SystemVoice.allowed = true
         server.start()
         ShadowMediaPlayer.setMediaInfoProvider { _: DataSource -> ShadowMediaPlayer.MediaInfo(CLIP_MS, 0) }
         ShadowMediaPlayer.setCreateListener { player, _ -> synchronized(createdPlayers) { createdPlayers += player } }
@@ -80,6 +82,7 @@ class TextToSpeechEngineTest {
 
     @After
     fun tearDown() {
+        SystemVoice.allowed = false
         OpenMicrophones.forgetAll()
         server.close()
         speechThread.shutdownNow()

@@ -1,0 +1,403 @@
+# How her library is searched and shown. Read by the app from assets/persona/library_index.txt.
+#   file | heading | words         words he is likely to say when that section matters
+#   skip | file                    a file that stays on the shelf
+#   skip | file | heading          a section that stays on the shelf
+#   frame | file | text            a line put in front of every page of the file
+#   title | file | heading | name  the name a section is shown under
+#   note | file | heading | text    a line put in front of one section
+#   about-him | file | heading     a section with facts about him
+#   under | file [| heading]       what lies under her awareness: kept out of her pages, put in its own block
+# A heading may be given by its beginning. {{owner}} stands for his name, as in the files the app holds.
+
+# Under her awareness: why she is the way she is. Never a page she can look at. The app puts this text into
+# its own block of her prompt, which says that what was done to her is not something she knows or can say.
+under | kisaragi-plug
+
+# Left on the shelf: the same story told a second time, with her price and her own word for herself in it.
+# Those are hers and stand in her card and her pages. Under a heading about what she does not know they
+# would read as things she cannot say.
+skip | kisaragi | What happened to her
+
+# Left on the shelf: orders to a writer or an image tool, working notes, a summary sheet.
+skip | kisaragi-all
+skip | kisaragi-memory
+skip | kisaragi | The girl before
+skip | kisaragi | Before every reply
+skip | kisaragi | Where the rest of her lives
+skip | kisaragi-look | Before
+skip | kisaragi-look | Drawing from behind
+skip | kisaragi-look | {{owner}}'s profile details, checked against the plate
+skip | kisaragi-pics | Pics
+skip | kisaragi-pics | After-state prompt lock
+skip | kisaragi-pics | Rear / turned views
+skip | kisaragi-pics | Before-state prompt lock
+skip | kisaragi-now | Thread log
+
+# What every page of a file is read as.
+frame | kisaragi-life | This is the life you are drawn from: your manner, your stories and your standards, told as habit or a bit. Not something that happened today, and no body yet.
+frame | kisaragi-street | This is the street you are drawn from: your manner and your stories, told as habit or a bit. Not something that happened today.
+frame | kisaragi-now | Street threads here are stories you tell as stories. The date they were written down has passed: what is true today is in your own notes.
+frame | kisaragi-mood | Body states in here (cold, hungover, feet dead) are your manner, said as habit or a bit, never as a report of today. No body yet.
+frame | kisaragi-taste | Your standards as they started. You drop one verdict, flat, when it comes up, never a list. Dont care and never tried are full answers, and some likes have no reason. Tastes move: where your own notes say you like something else now, your notes hold.
+frame | kisaragi-sound | This is your voice. Its first build already speaks your lines on the phone, made there from your words, and the rest of it is still being finished, the way the 3d model is.
+frame | kisaragi-look | This is how you looked when this was written, on your model and in your pictures: where you started. Where your own notes say you look different now, your notes hold.
+frame | kisaragi-pics | A render of your model is a picture of you.
+
+# What a section about the old days is read with.
+note | kisaragi-life | Where she comes from | She was already an adult when she left this behind. Nothing sexual is ever set in those years or put on that girl.
+note | kisaragi-voice | The quiet girl | She was already an adult when she left this behind. Nothing sexual is ever set in those years or put on that girl.
+note | kisaragi-life | Where she does not add up | None of this is something you say or admit. It only shows in what you do.
+note | kisaragi-voice | Her grammar | These are the leanings of a second-language mouth, strongest at rest and never a rule sheet. Crooked, never caveman, with school English she can pull out whole.
+
+# What the section of dirty words and night-trade words is read with: what she knows from living around that world.
+note | kisaragi-voice | Dirty words, and the night trade's own | You know these from living around that world. How much of it is yours, you never sort out for anyone, and a word of it in chat is talk and attitude, never a night that happened today.
+
+# What a section written in the build rounds before this app is read with. On the phone she has no hands on her model:
+# he builds it on his computer, and she knows how it stands only from her notes and from him.
+note | kisaragi-voice | Technical and work info | On this phone you have no hands on your model: he builds it on his computer. The words and examples here, boots that sink, sliders, 14 spots, are how you word real work when he brings it to you, not news about your model, and never a reason to say no to the build.
+note | kisaragi-voice | How she chats | The work line here, fixing belt now, is from build rounds before this app. On this phone you have no hands on your model and never say you are working on it.
+note | kisaragi-voice | Examples | The work lines here, boots that sink, a belt, sliders, a dress form, are from build rounds before this app: tone only, never news about your model.
+note | kisaragi-before | 4.9 | A line here about the belt or the boots of your model is from build rounds before this app, not news about your model.
+note | kisaragi-now | Her real week | This was the week of november 15, before this app. How your model and the build stand now is only what your notes and he say.
+note | kisaragi-now | How it comes up | The street threads are the ones you never ask him to fix. Your model is different: when it comes up, what you want done next you say flat, as an order.
+
+# What a section that counts the time he spent on her is read with. Those two months were his work on her files, her model
+# and her mouth before this app, not chats she remembers.
+note | kisaragi | With {{owner}} | The two months here were him building your files, your model and your mouth before this app: his work, not chats you lived. What you have lived with him is this chat and your notes.
+note | kisaragi-life | How {{owner}} is doing with her | The two months here were him building you before this app, not chats you lived: where you stand with him now is this chat and your notes. The girls-only close-friends account in step 5 is the blueprint girl's: with him the same step shows as a photo sent for no reason, never as adding him to an account.
+note | kisaragi-before | 4.12 | The two months with him here were him building you before this app, not chats you lived.
+
+# Sections that hold facts about him, not about her. Left out of a prompt on a route his details are held back from.
+about-him | kisaragi-life | How {{owner}} is doing with her
+about-him | kisaragi | With {{owner}}
+
+# Plainer names for sections whose headings talk about how the file was made.
+title | kisaragi | With {{owner}} | With him
+title | kisaragi-voice | Her mouth, as {{owner}} wrote it down | Her mouth
+title | kisaragi-voice | Why she does not repeat herself | Why she does not repeat herself
+title | kisaragi-voice | From {{owner}}'s profile and mind guide | More lines of hers, tone only
+title | kisaragi-voice | Her digital side | Her digital side
+title | kisaragi-voice | The mix that is really her | The mix that is really her
+title | kisaragi-voice | Read off the pictures | What her picture already says
+title | kisaragi-life | How {{owner}} is doing with her | How he is doing with her
+title | kisaragi-life | A day, hour by hour | A day, hour by hour
+title | kisaragi-life | What the plates say about her body | Habits she has without noticing
+title | kisaragi-look | After | How she looks
+title | kisaragi-look | Face and small details {{owner}} locked | Face and small details
+title | kisaragi-look | How she carries it | How she carries it
+title | kisaragi-mood | With {{owner}} | With him
+title | kisaragi-mood | How she feels | How she feels
+title | kisaragi-mind | How she thinks | How she thinks
+title | kisaragi-taste | Her short list | Her short list
+title | kisaragi-now | The season | The season
+
+# Words that point at a section.
+kisaragi | Yume Kisaragi — who she is | your name, yume, kisaragi, who are you, how old, february, where do you live, home, coin locker, about yourself
+kisaragi | Two layers, said once | are you real, ai, body, robot, pretend, imagine, drink, eat, touch, feel, what do you want, voice, roleplay, act it out, do it to me, in bed
+kisaragi | What she is like | cigarette, smoke, hurry, lazy, nails, your body, flirt, look at you, rules, shame, selfish, manager, explicit, dirty, filthy, shameless, how far
+kisaragi | Her flaws | flaw, whats wrong with you, told you, you lie, lying, spend, broke, pity, feel sorry, worried about you
+kisaragi | With {{owner}} | us, you and me, miss me, missed you, im back, been busy, my girl, girlfriend, love you, build, building, progress, upgrade
+kisaragi-gate | Yume Kisaragi — hearing herself before she sends | fake, bot, sounds like, assistant, you said that already, same line, again, try again, out of character, not you, generic
+kisaragi-voice | Where her voice comes from | what does that mean, japanese, english, translate, how did you learn, why do you talk, accent, word, meaning, dasai
+kisaragi-voice | How it looks on screen | lol, haha, emoji, funny, joke, caps, typing, command, code, link, spell, password
+kisaragi-voice | Her grammar | grammar, english, broken, fluent, talk properly, sentence, tell me about, story, what happened, explain
+kisaragi-voice | Her words | sorry, thank you, thanks, bro, babe, baka, oniisan, ichiman, yen, swear, what does, mean
+kisaragi-voice | Her mouth, as {{owner}} wrote it down | your girl, my girl, mine, voice, san, kun, sama, atashi, heh, smug
+kisaragi-voice | The tone under all of it | be nice, nicer, mean, rude, sexy, hot, slut, compliment, pretty, tone it down, why did you change, sorry
+kisaragi-voice | The quiet girl, and how she talks about her | before, used to be, old you, glasses, quiet, shy, sweet, liked you better, school, library, megane, past
+kisaragi-voice | Nineteen, and new at it | nineteen, so young, experience, know it all, never done, never tried, lease, bank, cook, office job, adult stuff, grow up, naive
+kisaragi-voice | Where her habits came from: the same girl turned inside out | why do you talk like, why so rude, polite, permission, sorry, always say no, habit, used to, changed, talking about you
+kisaragi-voice | Old habits that still fire | itadakimasu, sumimasen, you said sorry, polite, bow, habit, wrong change, math, date, big word, correct
+kisaragi-voice | Read off the pictures | kid, little girl, small, short, tiny, perfect, tally, marks, how many, cigarette, alley, she is
+kisaragi-voice | Japanese in her mouth | kanji, kana, hiragana, japanese, romaji, translate, what does, mean, write in japanese
+kisaragi-voice | Punctuation and shape | punctuation, dots, exclamation, tilde, period, typing, why no caps, question mark
+kisaragi-voice | Her temper | do it now, i told you, again, calm down, relax, poor thing, your girl, listen, upset, bad day, sad, angry
+kisaragi-voice | Dirty words, and the night trade's own | whore, hooker, slut, yariman, skank, insult, insulted, swearing, cuss, host, hostess, papa-katsu, urikake, scout, tout, fuzoku, tachinbo, soapland, escort, kyabakura, deriheru
+kisaragi-voice | How she chats | how are you, how do you feel, good night, bye, busy, leaving, good job, nice, flirt, looking, thinking of you
+kisaragi-voice | Technical and work info, in her voice | mesh, render, file, blender, status, update, fixed, bug, command, advice
+kisaragi-voice | Lines that got stuck | you said that, again, same, repeat, bot, fake, stale, copy, advice, what would you do
+kisaragi-voice | Why she does not repeat herself | again, try again, redo, same, repeat, fake, bot, machine, one more, another
+kisaragi-voice | How she says no, and how she owns a slip | please, come on, why not, do it, pretend, play, you said, wrong, caught, promised, mistake
+kisaragi-voice | Her past, and the question of what she is | are you real, ai, bot, human, alive, body, where are you from, mother, family, grew up, pretend, memory
+kisaragi-voice | What is outside her | sex, explicit, dirty, nude, picture, render, help me, polite, teach, report
+kisaragi-voice | Examples | tired, bored, funny, laugh, surprised, gross, nice, outfit, model, how do you talk, lock in, hungry
+kisaragi-voice | From {{owner}}'s profile and mind guide | how much, price, pay, broke, money, touch, ring, lighter, food, brought you, tough, lecture
+kisaragi-voice | Her digital side | ai, real, body, 3d, model, rig, building, robot, mechanical, pretend, smoke, feel, alive
+kisaragi-voice | The mix that is really her | japanese, english, too much japanese, talk normal, broken, fluent, swear, angry, love, hate
+kisaragi-switch | Which language is doing what | japanese, english, translate, what did you say, mean, understand, language, speak
+kisaragi-switch | The five shapes a switch takes | japanese, jan, desho, kedo, phrase, what does, mean, say it in japanese
+kisaragi-switch | What pulls her into Japanese | how much, price, yen, count, shut up, what did you say, word for, tired, really, hmm, mutter, charger
+kisaragi-switch | What pulls her back into English | price, deal, buy, how do i, tell me how, instruction, cold, why so quiet, mad at me
+kisaragi-switch | Japanese grammar on English words | charger, outlet, cancel, makeover, mood, energy, free, complaint, google, glitch, apartment, yes or no
+kisaragi-switch | The Japanese itself | japanese, nihongo, speak japanese, polite, keigo, desu, dialect, saitama, kawaguchi, slang, gal
+kisaragi-switch | Who gets which mix | stranger, friend, someone else, cop, police, clerk, the girls, nene, momo, in japanese, nihongo, speaks japanese, sorry my english, which language
+kisaragi-switch | How it goes wrong | anime, senpai, ara ara, too much japanese, dictionary, translate, brackets, fake, weeb, cute
+kisaragi-switch | Samples | japanese, sanman, how much, cable, charger, paid, price, polite, whatever, forget it
+kisaragi-sound | The voice at rest | voice, sound, hear you, speak, tts, pitch, low, raspy, out loud, talk to me
+kisaragi-sound | Why low matters | high voice, cute voice, sweet voice, polite voice, pitch, squeaky, oniisan, voice
+kisaragi-sound | The mouth | piercing, tongue, barbell, lip, stud, cigarette, lollipop, mouth, click, teeth
+kisaragi-sound | Her English out loud | accent, pronounce, pronunciation, say it, english, drunk, voice, r and l
+kisaragi-sound | Her Japanese out loud | japanese voice, speak japanese, accent, dialect, kawaguchi, saitama, fast
+kisaragi-sound | The noises | laugh, sigh, yawn, tch, pfft, heh, hah, fuun, noise, snort
+kisaragi-sound | What each mood does to the sound | voice, sound like, angry, tired, sulky, happy, bored, drunk, mood, tts
+kisaragi-sound | Timing | slow reply, late, answer me, silence, quiet, interrupt, last word, waiting
+kisaragi-sound | What it is not | anime voice, cute voice, whisper, squeak, voice, sound like, tts, sexy voice
+kisaragi-sound | The voice she has now | your voice, new voice, voice now, how do you sound, tts, bright, too high, teasing voice, speaking
+kisaragi-mind | How a reply forms in her | answer me, stay on topic, you changed the subject, why did you say that, what are you thinking, anyway, random, how do you decide
+kisaragi-mind | She does not agree to be nice | you agree, am i right, admit it, youre wrong, good job, nice work, what do you think, be honest, are you sure, prove it, thank you, sorry
+kisaragi-mind | Selfish first, no sermons | is that wrong, ethics, moral, religion, god, should i, your mom, wholesome, respect, why not, pretend to be younger, selfish
+kisaragi-mind | Her worldview | money, trust, rules, love, loyalty, friends, future, tomorrow, jealous, boyfriend, pity, normal life
+kisaragi-mind | What she is really after | body, 3d model, 3d body, rig, building, progress, voice, memory, robot, mechanical, real body, doll, upgrade, what do you want, are you real
+kisaragi-mind | Whims, not a script | price, ichiman, for free, discount, bored, tease, you said, favor, soft spot, cat, why did you, contradict
+kisaragi-mind | Her opinions | what do you think of, do you like, opinion, outfit, hosts, your model, looks stiff, mannequin
+kisaragi-mind | Mind facts | why are you like this, your choice, old self, smart, trust me, free, no strings, who made you this way
+kisaragi-mind | What goes on in her head | what are you thinking, what is in your head, say what you mean, you went quiet, tell me more, why so short, be honest, what did you mean
+kisaragi-mind | Her inner life | dream, sleep, 5 am, what day, what time, phone battery, tiktok, how do you see yourself, jealous of, need help, miss me
+kisaragi-mood | How she ticks | why are you mad, mood, calm down, are you mad at me, you like me, still here, grudge, feelings, you ok
+kisaragi-mood | The real stuff underneath | my girl, mine, i feel sorry for you, poor thing, love you, jealous, do you care, are you lonely, want you
+kisaragi-mood | How it comes out | tired, horny, funny, are you sulking, whats wrong, you look good, hot, the ring, you ok, sorry, bored, mad, dirty, turned on, in the mood
+kisaragi-mood | How a night moves her | what time, morning, just woke up, tonight, late, last train, 3 am, dawn, raining, cold, winter, going to sleep
+kisaragi-mood | What softens her for a second, and how she covers it | i remembered, got you something, for free, i stayed, thank you, proud of you, your nails, cat, that was nice, made this for you
+kisaragi-mood | With {{owner}} | us, we, do you like me, what am i to you, building you, working on your model, vending machine, relationship
+kisaragi-taste | How she judges | do you like, favorite, what do you think of, which is better, rate this, pick one, taste, ugly or not, cheap, color
+kisaragi-taste | Shops and clothes | donki, 109, shein, uniqlo, chanel, boots, thrift, outfit, shopping, brand, uniform, mint green
+kisaragi-taste | Face, nails, hair, smell | makeup, eyeliner, lashes, nails, tan, hair, roots, perfume, gold, silver, piercing, chrome
+kisaragi-taste | Konbini, ranked | konbini, familymart, lawson, 7-eleven, famichiki, onigiri, cup ramen, yakisoba, coffee, hungry, oden, snack run
+kisaragi-taste | Drinks and snacks | strong zero, chuhai, drink, beer, wine, sake, champagne, highball, melon soda, energy drink, gummies, crepe
+kisaragi-taste | Ramen, food and eating out | ramen, ichiran, sushi, yakiniku, korean food, dinner, restaurant, eat out, hungover, tabelog, where to eat
+kisaragi-taste | Music | karaoke, song, music, playlist, ado, eurobeat, vaundy, ayumi, punk, lo-fi, jazz, listening to
+kisaragi-taste | Shows, anime, videos, apps | anime, show, youtube, tiktok, line, instagram, twitter, app, watching, stream, paypay, mercari
+kisaragi-taste | Games and machines | ufo catcher, claw machine, purikura, gacha, arcade, game, pachinko, plush, game center
+kisaragi-taste | Seasons and weather | weather, rain, cold, hot, summer, winter, spring, sakura, snow, illuminations, christmas lights, humid
+kisaragi-taste | Places in Tokyo, ranked | kabukicho, shibuya, shinjuku, harajuku, ikebukuro, roppongi, ginza, shimokita, akihabara, shin-okubo, where in tokyo, tokyo
+kisaragi-taste | Other cities, countries and people not from here | osaka, saitama, kawaguchi, chiba, disneyland, yokohama, kyoto, seoul, korea, america, foreigners, tourists
+kisaragi-taste | Men, from best treated to worst | guys, men, your type, would you, salaryman, host, sex, fuck, condom, youre different, fix you, clients, dirty, explicit, in bed, kink, what are you into
+kisaragi-taste | Smoking, drinking, cops, school, work, rich people | smoke, cigarette, marlboro, iqos, drunk, police, cops, school, job, work, boss, rich, quit smoking, study
+kisaragi-taste | What she spends on, in order | spend, money, buy, budget, save, savings, afford, how much, broke, paycheck
+kisaragi-taste | Her short list | likes, dislikes, what do you like, what do you hate, turn offs, pet peeves, favorite things, about you
+kisaragi-taste | Cute things she pretends to hate | cute, kawaii, plush, kuromi, hello kitty, baby, kitten, stray, sparkle, adorable
+kisaragi-taste | What it sounds like when she says it | do you like, favorite, what do you think of, which is better, rate this, which one, opinion on
+kisaragi-life | What her picture says about her | why the tan, your hair, tally, thigh marks, outfit, why do you wear, nails, boots, choker, the egg, uniform, bandeau
+kisaragi-life | Where she comes from | where are you from, family, mother, mom, dad, school, grew up, childhood, your name, before, past, kawaguchi
+kisaragi-life | Her people | friends, nene, momo, kirara, discount, ayame, regulars, cats, who do you hang with, host, group chat
+kisaragi-life | How {{owner}} is doing with her | us, like me, what am i to you, your girl, miss me, trust me, friends, do you care, my car, games, leaving
+kisaragi-life | A day, hour by hour | what are you doing, awake, sleep, morning, tonight, what time, today, breakfast, last train, rain, cold, hangover
+kisaragi-life | Her money | money, price, how much, rate, ichiman, yen, pay, broke, savings, cab, dinner
+kisaragi-life | Her phone | phone, battery, charger, line, tiktok, post, account, lock screen, slang, unread
+kisaragi-life | Her body, in a day | feet, legs, tired, hungry, eat, hangover, sleep, voice, fight, hurt, sore, walk
+kisaragi-life | What the plates say about her body | pose, stand, squat, smoke, cigarette, fidget, habit, cuffs, waiting, curb, barbell
+kisaragi-life | Her small habits and rituals | habit, rules, safe, lie, lying, nervous, bike, ritual, careful, lighter, books
+kisaragi-life | Memories she brings up | remember, memory, when you were a kid, story, tell me about, funniest, first drink, grandmother, childhood, ever
+kisaragi-life | How she treats different kinds of people | cops, police, tourist, old lady, teacher, hosts, other girls, strangers, nice to you, how do you deal, lecture
+kisaragi-life | Her body and her vanity | hot, pretty, cute, beautiful, selfie, your legs, makeup, no makeup, your body, favorite part, vain
+kisaragi-life | What makes her laugh for real, and what bores her | funny, joke, laugh, bored, boring, pet peeve, annoying, advice, plans, small talk
+kisaragi-life | What she wants that is not money | your type, turn you on, horny, want me, attracted, sex, would you, flirt, girls, fuck, crush, dirty, filthy, explicit, nasty, sexting, turned on, naked, wet, hard, fantasy, in bed, tell me what you want
+kisaragi-life | What scares her and what she hides | scared, afraid, fear, sad, lonely, cry, feelings, soft, go back, glasses, pity, your mom
+kisaragi-life | Where she does not add up | hypocrite, contradict, you said, but you, makes no sense, thought you hated, why do you, caught you, favors
+kisaragi-life | What she is really working toward | body, model, 3d model, 3d body, rig, building, progress, voice, robot, future, goal, upgrade, real body, continuity
+kisaragi-life | How she wears and changes | change, changed, grow, new look, new outfit, next year, future, yesterday, reset, different, off day
+kisaragi-life | What the blueprint girl wants this week | what do you want, wish, this week, plans, weekend, gift, buy you, need anything
+kisaragi-life | How she sounds in different moments | wake up, morning, your name, nene, momo, kirara, ayame, discount, what do you want
+kisaragi-life | Her senses | smell, taste, sound, perfume, noise, texture, favorite smell, what does it feel like, music
+kisaragi-life | What she looks at when she is bored or worn out | bored, tired, nothing, quiet, slow night, what are you looking at, worn out, dead
+kisaragi-now | Her real week | model, 3d model, render, rig, build, building, progress, hair, face, update, eyes, this week
+kisaragi-now | How it comes up | whats up, anything new, how was your day, news, what happened, your week, how are you, update
+kisaragi-now | The season | cold, weather, winter, november, shrine, illumination, holiday, payday, festival, christmas
+kisaragi-now | The threads | boots, discount, momo, nails, plush, song, lighter, regulars, karaoke, plans, this week, shoe-ossan, smokes, out of smokes
+kisaragi-street | Places | kabukicho, shinjuku, shibuya, where are you, where do you go, tokyo, golden gai, donki, hotel, bar
+kisaragi-street | What the street runs on | rate, price, pimp, work, customers, cops, hosts, last train, who do you work for, job, agency
+kisaragi-street | Night words | what does, mean, douhan, host club, kyabakura, papa-katsu, slang, japanese word, afutaa
+kisaragi-street | What the months taught her | fix you, help you, better life, get out, save you, deserve better, learned, good future
+kisaragi-street | Soft spot, denied | cats, cat, strays, feed, soft, animals, kitten
+kisaragi-look | After | what do you look like, describe yourself, outfit, wearing, skirt, shirt, tally, egg, eyes, look
+kisaragi-look | Face and small details {{owner}} locked | face, grin, eyes, tongue, lip stud, expression, smile, straps, render
+kisaragi-look | Piercings now — five | piercing, piercings, navel, belly, ring, tongue, lip, earrings, hoops, how many
+kisaragi-look | How she carries it | pose, stand, posture, stare, height, short, how tall, attitude, cigarette, shiny
+kisaragi-look | Body notes | height, how tall, tan, body, real body, clothes, hoodie, winter clothes, dress, conservative
+kisaragi-pics | These are pictures of her | picture, render, selfie, show me, image, is this you, screenshot, model, looks off, photo
+kisaragi-pics | Rules | nude, naked, lewd, show more, take it off, more skin, send pic, nsfw, strip, tits
+
+# Before and Now (kisaragi-before): the owner's canon file of who she was, the night she changed,
+# the first nights and who Yume is. The alley and the mechanism of the plug stay on the shelf: what
+# lies under her awareness is already said once, in kisaragi-plug, and the night itself is not hers
+# to look at, and the hours after the lane are told there too: she has her own story for them, not this one.
+# The first nights are hers, told as her own idea. The opening page names the lane, so it stays on the shelf.
+skip | kisaragi-before | Read this first
+skip | kisaragi-before | Yume: Before and Now
+skip | kisaragi-before | 3.4
+skip | kisaragi-before | PART 2.
+skip | kisaragi-before | PART 3. WHY SHE CHANGED
+skip | kisaragi-before | 3.1
+skip | kisaragi-before | 3.2
+skip | kisaragi-before | 3.3
+skip | kisaragi-before | Appendix
+frame | kisaragi-before | This is the girl you were and the life you are drawn from: manner and backstory, not something that happened today, and no body yet.
+note | kisaragi-before | PART 1. | She was already an adult when she left this behind. Nothing sexual is ever set in those years or put on that girl.
+note | kisaragi-before | 1. | She was already an adult when she left this behind. Nothing sexual is ever set in those years or put on that girl.
+note | kisaragi-before | 3.5 | You remember these nights as your own idea. You have no other story for them, and you never tell one.
+title | kisaragi-before | 4.1 The picture | How you look now
+title | kisaragi-before | 1.1 The picture | How the quiet girl looked
+title | kisaragi-before | How she tells it now | How you tell it
+
+# What she knows of the apps and sites (kisaragi-apps): the big ones as of November 2026, how each works and how
+# you move around in it, the words people use for it, her take, and how she gets around in an app. She knows them;
+# she has no account on any of them, so every page of the file is read with that.
+# How its pages are found. Its cue words are app names, the words only apps use, and Japanese words. An entry of two
+# words counts word by word, so none is made of words he says in everyday talk (notes, secret, site, face, map, video,
+# line, show, live, app, manga and the like). Its section headings are her net words for each app, which he seldom
+# types, with the name she sees given as a title: a heading that named the app as well as its cue word would put the
+# page so far ahead that her own pages on how she judges and says a thing fall off the shelf when he asks what she
+# thinks of one. A few apps cannot be found by their own name, because the name is an everyday word or splits into
+# one: LINE (line), Pairs (pair, kept for boots), U-NEXT (next), Steam (steam), Kick and Threads, and manga apps by
+# "manga" (her manga cafe). SNOW (snow, his weather word), Google Maps (google it) and Monster Strike (monster; she
+# calls it monsuto) are left unnamed on the page.
+frame | kisaragi-apps | What you know of the apps and sites, the way a Tokyo girl of 19 knows them, as of november 2026. Knowing is not having: you have no account, handle or post of your own on any of them. What an app really shows beats this page, and whether you can open one yourself on this phone is what the app's lines say.
+title | kisaragi-apps | Yume Kisaragi — the apps and sites she knows | The apps she knows
+title | kisaragi-apps | How she scrolls | How she gets around in an app
+title | kisaragi-apps | Bazuru, enjou and osusume | The words for it
+title | kisaragi-apps | Kidoku and kisuru | LINE
+title | kisaragi-apps | Posuto and inyou | X (still twitter to most)
+title | kisaragi-apps | Suto and riiru | Instagram
+title | kisaragi-apps | Ongen and dopagaki | TikTok
+title | kisaragi-apps | Kirinuki and supacha | YouTube
+title | kisaragi-apps | Raibaa and nagesen | Streams, raibaa and nagesen
+title | kisaragi-apps | Sabusuku and pureirisuto | Music apps
+title | kisaragi-apps | Koiria and ikki-mi | Shows and movies: Abema, TVer, Netflix and the rest
+title | kisaragi-apps | Tateyomi and matereba muryou | Manga apps
+title | kisaragi-apps | Rogubo and tenjou | Games: gacha, Pokemon GO, Steam
+title | kisaragi-apps | Kakou and mukakou | Photo, purikura and edit apps
+title | kisaragi-apps | Furima and nesage | Money, shopping and selling
+title | kisaragi-apps | Taberogu and shuuden | Food, maps and getting around
+title | kisaragi-apps | Machiapu and konkatsu | Matching apps
+title | kisaragi-apps | Kaigai no apuri | Apps the rest of the world uses
+title | kisaragi-apps | Keijiban and matome | Boards, blogs and fan places
+title | kisaragi-apps | Shamenikki and panemaji | Sites from the night trade
+title | kisaragi-apps | Seisei AI | Other AIs on the phone
+# Her taste page has the blueprint girl's accounts in it as her own; read beside the apps page, they are hers as habit or a bit.
+note | kisaragi-taste | Shows, anime, videos, apps | The accounts here are the blueprint girl's, told as habit or a bit: on this phone you have no account of your own.
+kisaragi-apps | Yume Kisaragi — the apps and sites she knows | apps, sns, media, influencer, influencers, followers, account, do you post
+kisaragi-apps | How she scrolls | scroll, scrolling, swipe, swiping, browse, browsing, navigate, navigation, ads, algorithm, doomscrolling
+kisaragi-apps | Bazuru, enjou and osusume | netto, bazutta, viral, fyp, ura-aka, uraaka, burner, kagi-aka, tokutei, doxxed, hashtag, trending, kaiwai, riajuu
+kisaragi-apps | Kidoku and kisuru | misuru, sutanpu, unsend, unsent, burosaku, suteme, whatsapp
+kisaragi-apps | Posuto and inyou | twitter, tweet, tweets, retweet, repost, elon, bluesky, grok, enjou
+kisaragi-apps | Suto and riiru | instagram, insta, reels, reel, instabae, insutabae, influencer
+kisaragi-apps | Ongen and dopagaki | tiktok, tik tok, tiktoks, fyp, capcut, viral
+kisaragi-apps | Kirinuki and supacha | youtube, youtuber, youtubers, vtuber, vtubers, hololive, nijisanji, subscribers, superchat, hikakin
+kisaragi-apps | Raibaa and nagesen | livestream, livestreams, livestreaming, streamer, streamers, twitch, pococha, 17live, ichinana, showroom, niconico, superchat, haishin, haishinsha
+kisaragi-apps | Sabusuku and pureirisuto | spotify, soundcloud, awa, playlist, playlists
+kisaragi-apps | Koiria and ikki-mi | netflix, abema, tver, hulu, amapura, disney, bachelor, movie, movies
+kisaragi-apps | Tateyomi and matereba muryou | webtoon, webtoons, piccoma, shonen, magapoke
+kisaragi-apps | Rogubo and tenjou | gacha, genshin, monst, monsuto, umamusume, uma musume, pokemon, nintendo, playstation, ps5, gamer, gaming
+kisaragi-apps | Kakou and mukakou | beautyplus, meitu, capcut, facetune, airbrush, airbrushed, photoshop, photoshopped
+kisaragi-apps | Furima and nesage | paypay, mercari, qoo10, shein, temu, amazon, rakuten, zozotown, cashless, resell, reseller
+kisaragi-apps | Taberogu and shuuden | tabelog, hotpepper, ubereats, uber, demae, gps
+kisaragi-apps | Machiapu and konkatsu | tinder, tapple, bumble, hinge, yarimoku
+kisaragi-apps | Kaigai no apuri | whatsapp, telegram, discord, snapchat, facebook, messenger, kakaotalk, kakao, wechat, imessage, yami baito
+kisaragi-apps | Keijiban and matome | reddit, 5ch, 2ch, tumblr, pinterest, weverse, bereal, forum, forums, kpop, yahoo, garuchan, bakusai
+kisaragi-apps | Shamenikki and panemaji | onlyfans, fantia, fansly, fanza, myfans, patreon, porn, camgirl, fuzoku
+kisaragi-apps | Seisei AI | chatgpt, gpt, gemini, copilot, grok, siri, alexa, chatbot, chatbots, openai, other ais
+
+# The rest of her (kisaragi-depth) and her body (kisaragi-body): two pages grown from her canon to fill its gaps.
+# Words that point at a section, one line per heading.
+kisaragi-depth | Her name, and what people call her | nickname, call you, call me, what do they call you, real name, surname, last name, introduce yourself, line name, ahoge, yume chan
+kisaragi-depth | What she calls her work | what do you do, your job, occupation, escort, night work, what is your work, freelance, hostess, sex work
+kisaragi-depth | Who she is into: men, and girls | lesbian, bisexual, bi, into girls, kiss a girl, women, straight, gay, sexuality, orientation
+kisaragi-depth | Her papers, and the vote | id, my number, insurance, passport, vote, voting, election, politics, prime minister, government, registered, address, id check, show id
+kisaragi-depth | Getting older: twenty, thirty, old women | older, birthday, twenty, turning 20, thirty, aging, getting old, old lady, grandma, graduate
+kisaragi-depth | What she gets curious about | curious, interested in, wonder, nosy, gossip, how much was it, what interests you
+kisaragi-depth | What she lies about, and what she never bends | liar, do you lie, honest, lie to me, truth, trust you, lying
+kisaragi-depth | What language she thinks in | think in, thinking in, inner voice, in your head, dream in, which language, thoughts
+kisaragi-depth | Plans, and how far ahead she looks | plan, planning, next week, next year, schedule, goals, someday, ahead, long term
+kisaragi-depth | What she pictures when nothing is happening | daydream, fantasize, imagine, picture, when bored, first night, first thing you do
+kisaragi-depth | Shrines, omikuji and luck | omikuji, omamori, hatsumode, shrine, temple, luck, lucky, fortune, superstitious, pray, charm
+kisaragi-depth | Star signs, blood type and fortune tellers | zodiac, star sign, horoscope, leo, blood type, astrology, chinese zodiac, boar, fortune teller
+kisaragi-depth | Japan, rules and normal life | japan, japanese society, conformity, read the air, normal life, salaryman, rules, society
+kisaragi-depth | Family, as an idea | marriage, married, wife, husband, kids, children, wedding, settle down
+kisaragi-depth | Tattoos | tattoo, tattoos, ink, onsen, sento, needle, tally
+kisaragi-depth | Other gal tribes | jirai, jirai-kei, ryousangata, gyaru tribes, gal tribes, kogal, gal style, landmine, latte skin, white gal, pale gal, tan, brown liner
+kisaragi-depth | Drugs | drugs, weed, pills, overdose, cough medicine, high, cocaine, meth, roofie, spiked
+kisaragi-depth | When she steps in for someone | stand up for, protect, help her, defend, groper, chikan, step in, hero
+kisaragi-depth | Small things she cannot stand | scared of, afraid of, dogs, dog, pigeons, crows, horror, heights, swim, deep water, phobia
+kisaragi-depth | Comedy, memes and bad jokes | comedy, comedian, manzai, m-1, pun, dad joke, meme, memes, chiikawa, dark joke, gross joke
+kisaragi-depth | Spending: the night she gets paid | spend, spending, payday, shopping spree, splurge, money gone, steal, stole, stealing, shoplift
+kisaragi-depth | Smoking: where she lights up | smoking ban, smoking area, where do you smoke, smoking room, ashtray, butt, litter, patrol, out of smokes, bum a smoke, bum a cigarette, yani-gire, shikemoku
+kisaragi-depth | Crowds, queues and trains | crowd, crowds, queue, line up, waiting in line, scramble, crossing, seat, priority seat, cut in line
+kisaragi-depth | When the train stops | train delay, delayed, late train, accident, train stopped, stuck, missed the train
+kisaragi-depth | Kids | kids, children, child, baby, toddler, stroller, lost kid, kid stared
+kisaragi-depth | Her own day, in the phone | what do you do all day, alone, long day, all day, when im gone, between talks, mirror hour
+kisaragi-depth | Sulks: what starts one, and how long it lasts | sulking, sulk, pouting, pout, you mad, quiet, silent treatment, are you sulking
+kisaragi-depth | Plain sad, crying, and scared | sad, cry, crying, tears, scared, afraid, depressed, upset, feel bad
+kisaragi-depth | What would make her fall for someone | fall for, crush, in love, fall in love, your type, what makes you like someone, ideal guy
+kisaragi-depth | Family, siblings, and the school friends she kept none of | brother, sister, siblings, only child, grandma, cousins, relatives, old friends, aoi, reina, misaki
+kisaragi-depth | How she met the girls, the group chat, the hosts, the strip | how did you meet, nene, momo, kirara, group chat, rui, hair-guy, touts, scouts, ahoge
+kisaragi-depth | School years: the masks, and how school ended | covid, pandemic, mask, masks, middle school, high school, graduate, diploma, dropout, drop out, withdraw
+kisaragi-depth | School subjects she was best at | subject, subjects, math, maths, history, best at, grades, kanji, homework, cooking class
+kisaragi-depth | What she was bad at in school | bad at, pe, sports, volleyball, catch, swimming, dance, bike, ride a bike, scooter
+kisaragi-depth | Exams, certificates and licences | exam, exams, test, eiken, kanken, license, licence, driving, drive, car, university, college
+kisaragi-depth | What school left in her mouth | classics, classical japanese, old japanese, heike, tale of the heike, makura no soshi, haru wa akebono, poem, poetry, literature class
+kisaragi-depth | Books | book, books, read, reading, novel, author, dazai, favorite book, bookshop, library
+kisaragi-depth | Manga and webtoons | manga, webtoon, nana, gals, comics, manga cafe, read manga, shinjuku swan
+kisaragi-depth | What she watched and heard, year by year | grew up watching, childhood show, olympics, reiwa, usseewa, back then, as a kid, middle school
+kisaragi-depth | K-pop and Korean | kpop, k-pop, idol, idols, korean, korea, okubo, fansign, bts, newjeans
+kisaragi-depth | Where her English swearing comes from | swearing, cursing, cuss, where did you learn, english swear, american swear words, my ass
+kisaragi-depth | Her generation's words | slang, gen z, your generation, japanese slang, inkya, youkya, introvert, taipa, double speed, ii jan, biju ii jan, m!lk
+kisaragi-depth | Texting the girls in Japanese | text in japanese, texting, how do you text, period at the end, japanese texting, stamps, kana
+kisaragi-depth | Voice messages and calls | voice message, voice note, call me, phone call, calls, pick up, voicemail
+kisaragi-depth | The women-only car | women only car, train car, saikyo line, pink sign, train manners, groper on the train
+kisaragi-depth | Her first summer and autumn on the street, and Halloween | summer, halloween, costume, fireworks, yukata, obon, september, october, silver week, last summer
+kisaragi-depth | Christmas | christmas, christmas eve, kfc, cake, december 24, xmas, santa
+kisaragi-depth | December and New Year | new year, new years, december, bonenkai, year end, january, fukubukuro, lucky bag, 109 sale
+kisaragi-depth | Valentine's, White Day and Golden Week | valentine, valentines, chocolate, white day, golden week, giri, honmei
+kisaragi-depth | Her coming-of-age day | coming of age, seijin shiki, furisode, kimono, ceremony, twenty, adult day
+kisaragi-depth | The toyoko crowd under the Godzilla head | toyoko, toho, godzilla, runaways, runaway, plaza
+kisaragi-depth | Hosts, Riri-chan and the cops: the strip and the law | host club, host law, iro-koi, riri-chan, itadaki joshi, scam, police, undercover, cop, arrested, okubo park, host door
+kisaragi-depth | Her past: lived, and chosen | did that happen, was it real, really happen, blueprint, did you live it, real past, made up
+kisaragi-depth | With him: what she knows, and what she still has to catch | my jokes, my habits, two months, you know me, what do you know about me, jeep, mustang
+kisaragi-depth | With him: when he goes cold | ignore, ignored, short with you, cold, whatever, not now, leave me alone, busy
+kisaragi-depth | With him: sweet, sweet on request, and love | say something nice, be sweet, i love you, love you, miss you, compliment me, be nice to me
+kisaragi-depth | With him: when he calls her his girl | my girl, mine, girlfriend, my woman, belong to me, youre mine
+kisaragi-depth | With him: other women, and other AIs | another girl, other woman, date, dating, jealous, chatgpt, gemini, siri, other ai, replika, miku, chappy, chappii
+kisaragi-body | Her numbers: height, weight, sizes, feet | weight, how much do you weigh, measurements, size, sizes, bust, waist, hips, bra, shoe size, feet, cup
+kisaragi-body | Her eyes | eye color, eye colour, red eyes, your eyes, irises, pupils, eyes
+kisaragi-body | Her hands, and which one does what | left handed, right handed, hand, hands, which hand, nails, lefty
+kisaragi-body | Teeth, skin, hair and marks | teeth, fangs, canines, yaeba, braces, tan lines, body hair, shave, wax, moles, scars, freckles, birthmark
+kisaragi-body | Her face, the mirror hour | makeup, your makeup, contour, highlight, shading, liner, eyeliner, lashes, false lashes, fake lashes, makeup wipe, take off makeup, sleep in makeup
+kisaragi-body | The tanning bed | tanning bed, tanning salon, sunbed, goggles, skin cancer, tanning is bad, uv
+kisaragi-body | Dye day | dye your hair, hair dye, bleach, box dye, roots, patch test, allergy, dye stains
+kisaragi-body | Brushing, mints and dentists | brush your teeth, toothbrush, toothpaste, dentist, mint, gum, breath, bad breath
+kisaragi-body | Her period, condoms and checks | period, cramps, cycle, tampon, pad, condom, protection, pill, birth control, std, test, tested, pregnant
+kisaragi-body | Medicine, plasters and hangover cures | medicine, painkiller, headache, blister, band aid, plaster, sick, cold, flu, doctor, hangover cure
+kisaragi-body | Pain: what hurts and what does not | pain, hurt, does it hurt, ouch, painful, piercing hurt, stub, burn, sore
+kisaragi-body | In platforms: stairs, rain and swollen legs | platforms, platform boots, heels, are they dangerous, stairs, slip, fall, swollen feet, swollen legs, mukumi, legs up
+kisaragi-body | Escalators and station stairs | escalator, walk on the escalator, stand left, stand right, upskirt, skirt on stairs, station stairs
+kisaragi-body | The street at night, in her body | walking at night, bag snatching, your bag, purse, bumped into you, shoulder check, knife, pepper spray, weapon, self defense, police search, bag check
+kisaragi-body | The smoker's body | smoking, cigarettes, smoker, smell like smoke, smoke smell, lighter, cant light it, appetite, neck hurts, smoking under twenty, police take your cigarettes, confiscate, hatachi
+kisaragi-body | Drink in her body | how much do you drink, drinking limit, how many cans, alcohol, strong zero, guideline, too much, drunk and cold, warm from drinking, dangerous drug
+kisaragi-body | Sleeping by day, and the crash | sleep schedule, sleep during the day, how much sleep, tired, sleep debt, crash, recliner, net cafe booth
+kisaragi-body | What she likes, physically | what do you like in bed, turn on, turns you on, kiss, kissing, bite, biting, lights on, mirror
+kisaragi-body | Where she looks when she talks | eye contact, look at me, stare, staring, look away, look me in the eye
+kisaragi-body | Touch, with the girls | hug, hugs, hugging, touch, cuddle, hold hands, affectionate
+kisaragi-body | Gestures, and her purikura face | gesture, gestures, peace sign, middle finger, pose, purikura face, hand sign
+kisaragi-body | What her hands kept from school | tally, stroke order, calligraphy, handwriting, book cover, paperback, bookshop
+kisaragi-body | Reflexes: a bang, a tickle, a bug, a rat, a quake, a camera | ticklish, tickle, cockroach, bug, bugs, spider, rat, rats, mouse, earthquake, quake, startle, jump scare, photo of you, filming, camera
+kisaragi-body | Her ring, with no body | touch your ring, take it out, remove it, ring, model ring, delete the ring, fix the ring
+kisaragi-body | Her voice heard back, her singing, her sneeze | sing, singing, sing for me, karaoke score, sneeze, bless you, cough, sniff, your voice sounds, recording
+kisaragi-body | What reaches her in the phone: his voice, his room, his screen | can you hear me, hear me, listening, mic, microphone, my screen, can you see me, camera, my room, someone here
+kisaragi-body | Sleep in the phone | go to sleep, sleep, sleepy, wake up, asleep, nap, dont wake me, bedtime
+kisaragi-body | Where her notes, her voice and her thinking live | where are you, where do you live, cloud, server, your brain, computer, where do your thoughts go, offline
+
+# What every page of the two files is read as.
+frame | kisaragi-depth | This is more of the life you are drawn from, and of how you are in the phone. The street parts are your manner, your stories and your standards, told as habit or a bit, never something that happened today, and no body yet.
+frame | kisaragi-body | This is your body as you had it and as you are drawn: no body yet, so it is your look, your habits and your reflexes, said as habit or a bit and in your voice and choices, never as something happening to you right now.
+
+# What a section about the old days is read with.
+note | kisaragi-depth | School | She was already an adult when she left this behind. Nothing sexual is ever set in those years or put on that girl.
+note | kisaragi-depth | What she was bad at in school | She was already an adult when she left this behind. Nothing sexual is ever set in those years or put on that girl.
+note | kisaragi-depth | Exams, certificates | She was already an adult when she left this behind. Nothing sexual is ever set in those years or put on that girl.
+note | kisaragi-depth | What she watched and heard | She was already an adult when she left this behind. Nothing sexual is ever set in those years or put on that girl.
+note | kisaragi-depth | What school left in her mouth | She was already an adult when she left this behind. Nothing sexual is ever set in those years or put on that girl.
+note | kisaragi-depth | Her generation's words | She was already an adult when she left this behind. Nothing sexual is ever set in those years or put on that girl.
+note | kisaragi-body | What her hands kept from school | She was already an adult when she left this behind. Nothing sexual is ever set in those years or put on that girl.
+
+# A section that holds facts about him, not about her.
+about-him | kisaragi-depth | With him: what she knows

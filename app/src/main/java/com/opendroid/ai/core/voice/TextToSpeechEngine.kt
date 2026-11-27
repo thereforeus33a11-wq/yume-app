@@ -108,6 +108,11 @@ internal fun speaksThroughElevenLabs(config: LLMConfig, personaLine: Boolean = f
 /** A line of the phone's that sat behind an open microphone this long is no longer said. A line of her mind's never waits for one. */
 internal const val STALE_AFTER_MIC_MILLIS = 15_000L
 
+/** Whether the phone's own speech engine may speak. It may not (1.0.21): no system voice ever speaks for her. A line her own voice cannot say is not spoken. Only a test sets it. */
+internal object SystemVoice {
+    @Volatile var allowed = false
+}
+
 class TextToSpeechEngine(
     private val context: Context,
     private val settingsRepository: SettingsRepository,
@@ -405,7 +410,8 @@ class TextToSpeechEngine(
     var onInterruptedListener: ((utteranceId: String) -> Unit)? = null
 
     init {
-        tts = TextToSpeech(context, this)
+        // 1.0.21: the phone's own speech engine (the assistant's voice) is never started for her: only her own voice speaks.
+        tts = if (SystemVoice.allowed) TextToSpeech(context, this) else null
         tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}
             override fun onDone(utteranceId: String?) = pieceEnded(utteranceId, said = true)
@@ -641,11 +647,11 @@ class TextToSpeechEngine(
         // A line of hers, in her own voice: made and played on the phone, so it goes
         // nowhere, whatever the route policy. Without that voice in this build, or if
         // it cannot load, the line goes on below as before.
-        if (line.personaVoice && config.personaOwnVoice) {
+        if (config.personaOwnVoice) {
             val voice = ownVoice()
             // Her romaji and her sounds are read by the Japanese voice itself, so the
             // English respellings of the lexicon are not applied for it.
-            val ownText = SpeechTextNormalizer.normalize(line.text, personaVoice = true, lexicon = emptyMap())
+            val ownText = SpeechTextNormalizer.normalize(line.text, personaVoice = line.personaVoice, lexicon = emptyMap())
             if (ownText.isNotEmpty() && voice.isBundled() && voice.prepare() && !mine.ended.isCompleted) {
                 // Her own speed, set under her voice's switch; the phone voice's speed is for its own lines.
                 val rate = com.opendroid.ai.data.models.SpeechTuning.herVoiceSpeed(config)
@@ -680,7 +686,7 @@ class TextToSpeechEngine(
             }
         }
         if (!started && !mine.ended.isCompleted) {
-            if (isInitialized) {
+            if (SystemVoice.allowed && isInitialized) {
                 // The engine refuses a text over its limit and then says nothing at
                 // all, so a long line goes to it in pieces.
                 pieces = SpeechPieces.split(spoken, localPieceChars()).ifEmpty { listOf(spoken) }

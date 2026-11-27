@@ -49,7 +49,7 @@ object Drives {
      * ([State.stimulation], which itself fades toward quiet), novelty against how much has repeated, curiosity and the
      * need for him by time alone; fed-up eases.
      */
-    fun tick(s: State, now: Long, sinceHeardHours: Double? = null): State {
+    fun tick(s: State, now: Long, sinceHeardHours: Double? = null, rate: (Drive) -> Double = { 1.0 }): State {
         if (now <= s.atMillis) return s
         val h = (now - s.atMillis) / HOUR
         val stim = s.stimulation * exp(-h / STIM_TAU_HOURS)
@@ -59,10 +59,10 @@ object Drives {
             if (d == Drive.REST) continue
             val l = level(s, d)
             out[d] = when (d) {
-                Drive.BOREDOM -> build(l, h, d.buildHours, 1 - (s.stimulation + stim) / 2)
-                Drive.CURIOSITY -> build(l, h, d.buildHours, 0.8)
-                Drive.SOCIAL -> build(l, h, d.buildHours, if (sinceHeardHours == null) 0.5 else min(1.0, 0.3 + sinceHeardHours / 12.0))
-                Drive.NOVELTY -> build(l, h, d.buildHours, (s.repetition + rep) / 2)
+                Drive.BOREDOM -> build(l, h * rate(d), d.buildHours, 1 - (s.stimulation + stim) / 2)
+                Drive.CURIOSITY -> build(l, h * rate(d), d.buildHours, 0.8)
+                Drive.SOCIAL -> build(l, h * rate(d), d.buildHours, if (sinceHeardHours == null) 0.5 else min(1.0, 0.3 + sinceHeardHours / 12.0))
+                Drive.NOVELTY -> build(l, h * rate(d), d.buildHours, (s.repetition + rep) / 2)
                 Drive.FED_UP -> l * exp(-h / FED_UP_RELIEF_TAU_HOURS)
                 Drive.REST -> 0.0
             }
@@ -128,8 +128,8 @@ object Drives {
         this + (d to max(0.0, (this[d] ?: 0.0) * (1 - by.coerceIn(0.0, 1.0))))
 
     /** The levels at [now] with REST filled in from [sleepiness] (0..1). */
-    fun read(s: State, now: Long, sleepiness: Double, sinceHeardHours: Double? = null): Map<Drive, Double> =
-        tick(s, now, sinceHeardHours).levels + (Drive.REST to sleepiness.coerceIn(0.0, 1.0))
+    fun read(s: State, now: Long, sleepiness: Double, sinceHeardHours: Double? = null, rate: (Drive) -> Double = { 1.0 }): Map<Drive, Double> =
+        tick(s, now, sinceHeardHours, rate).levels + (Drive.REST to sleepiness.coerceIn(0.0, 1.0))
 
     /** The strongest urge as a number, 0..1: 0 below [URGE_AT]; it is what may bring her next moment forward. */
     fun pressure(levels: Map<Drive, Double>): Double {

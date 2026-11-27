@@ -154,7 +154,10 @@ internal object LentScreenHands {
      * continuation, the last one lifting the finger. False when a part was cancelled (a touch of
      * his cuts hers off) or could not be sent. A cancelled job lifts the finger where it is.
      */
-    suspend fun touch(service: AccessibilityService, touch: HumanMotion.Touch): Boolean {
+    suspend fun touch(service: AccessibilityService, rawTouch: HumanMotion.Touch): Boolean {
+        // Never begin where the phone's own gestures begin (the assistant from a bottom corner, the shade from the top edge).
+        val metrics = service.resources.displayMetrics
+        val touch = HumanMotion.clearOfGestureEdges(rawTouch, metrics.widthPixels, metrics.heightPixels)
         var stroke: GestureDescription.StrokeDescription? = null
         var down = false
         try {
