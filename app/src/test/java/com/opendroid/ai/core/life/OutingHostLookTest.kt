@@ -508,16 +508,14 @@ class OutingHostLookTest {
     }
 
     @Test
-    fun `where his settings ask him first, he is told which camera, and that the front one faces him`() {
+    fun `1_0_17 - nothing is asked before a look, and his camera switches still decide which lens is used`() {
         val host = host()
         host.start(room)
-        mind.config = mind.config.copy(personaOutingsAsk = true, personaCameraWhich = CameraWhich.FRONT_AND_BACK)
-        assertEquals(OutingHost.Began.Asked, runBlocking { host.go("look front", OutingKind.parse("look front")) })
-        assertEquals(listOf("the front camera, which faces you"), room.asked.toList())
-        runBlocking { host.notNow() }
-        assertEquals(OutingHost.Began.Asked, runBlocking { host.go("look around", OutingKind.parse("look around")) })
-        assertEquals("the back camera and then the front camera, which faces you (one picture each)", room.asked.last())
-        runBlocking { host.notNow() }
+        mind.config = mind.config.copy(personaOutingsAsk = true, personaCameraWhich = CameraWhich.BACK_ONLY)
+        reply("<< ok")
+        // His front/back switch is untouched: with back only, a front look does not start; and no question is put to him.
+        assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.FRONT_OFF), go(host, "look front"))
+        assertTrue(room.asked.isEmpty())
         assertTrue(camera.takes.isEmpty())
     }
 }

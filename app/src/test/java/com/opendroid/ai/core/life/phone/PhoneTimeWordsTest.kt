@@ -26,7 +26,7 @@ class PhoneTimeWordsTest {
     @Test
     fun `her moment offers his screen only where it is offered, with his apps and the look-only rule`() {
         val line = PersonaOwnTime.goLine(life(offer))!!
-        assertTrue(line.contains("in your own space, or in one of his apps on his screen where he lends it"))
+        assertTrue(line.contains("in your own space, or on his phone, in any of its apps"))
         assertTrue(line.contains("go: scroll <app> / go: watch <app> [<what>] / go: look <app>"))
         assertTrue(line.contains("tiktok, youtube, instagram"))
         // 1.0.16 (changed on purpose): any app of his, and what she does there is done as him; his finger ends nothing.
@@ -34,7 +34,7 @@ class PhoneTimeWordsTest {
         assertTrue(line.contains("(open, scroll, read, watch, search, like, follow, reply, post, message, a setting) is done as him"))
         assertTrue(line.contains("money and his sign-ins are his to answer"))
         assertTrue(line.contains("his finger on the screen does not end it"))
-        assertTrue(line.contains("it ends when his screen goes off, a call comes, or he writes or talks to you, and the app puts his screen back as it was"))
+        assertTrue(line.contains("it ends when his screen goes off, a call comes, or you end it (go: stop), and the app puts his screen back as it was"))
         // 1.0.15: no minutes left are counted out to her.
         assertFalse(line.contains("phone time left today"))
         // Not offered: the go: line is as it was, his screen not in it.

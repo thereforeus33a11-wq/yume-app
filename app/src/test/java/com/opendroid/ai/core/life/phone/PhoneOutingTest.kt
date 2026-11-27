@@ -377,16 +377,13 @@ class PhoneOutingTest {
         assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.NO_APP), go(host, "scroll pinterest"))
         assertTrue(time.opened.isEmpty())
         assertEquals(HerLog.NotStarted.NO_APP, mind.missed.last().second)
-        // His settings ask him first: he is asked which app, and his yes lets it start though he just touched the phone.
+        // 1.0.17: nothing she starts waits for his yes, whatever an old setting says; his hand just on the phone does not hold her either.
         mind.config = mind.config.copy(personaOutingsAsk = true)
         time.phoneNow = time.phoneNow.copy(lastTouchedAt = now.get() - 3_000)
         reply("do: done")
-        val asked = runBlocking { host.go("scroll tiktok", OutingKind.parse("scroll tiktok")) }
-        assertEquals(OutingHost.Began.Asked, asked)
-        assertEquals(Triple(HerLog.Kind.SCROLL, 15, "TikTok"), room.asked.single())
-        assertEquals(OutingHost.Began.Started, runBlocking { host.letHer().also { withTimeout(10_000) { host.awaitEnd() } } })
+        assertEquals(OutingHost.Began.Started, go(host, "scroll tiktok"))
+        assertTrue(room.asked.isEmpty())
         assertEquals(listOf(tiktokPackage), time.opened)
-        assertEquals(LetThrough.HIS_YES, recorded.last().letThrough)
     }
 
     // ── An outing end to end ────────────────────────────────────────────────────────────
@@ -408,7 +405,7 @@ class PhoneOutingTest {
         // Her library is offered the page about the app she is in, by its name.
         assertTrue(mind.apps.all { it == "TikTok" })
         val first = mind.texts.first()
-        assertTrue(first.contains("you are in tiktok: his tiktok app, on his screen"))
+        assertTrue(first.contains("you are in tiktok: his tiktok app, on his phone"))
         // 1.0.16: what is hers there, and what stays his, as it is (changed on purpose: "you only look").
         assertTrue(first.contains("tap anything on it (a like, a follow, a reply, a post, a message, a setting)"))
         assertTrue(first.contains("his finger on the screen does not end this"))
@@ -510,15 +507,25 @@ class PhoneOutingTest {
         go(host(), "scroll tiktok")
         assertEquals(HerLog.EndedBy.CALL, entry().endedBy)
 
+        // 1.0.17: his message, or his voice said to her, no longer ends it: it reaches her out there and she goes on.
         reply("do: scroll down", "do: scroll down", "do: done")
         mind.texts.clear()
-        // His message, or his voice said to her (her ears hand it to her own life as his talk), ends it at once.
         mind.duringStep = { n -> if (n == 1) life.heTalks(now.get()) }
         go(host(), "scroll tiktok")
-        assertEquals(HerLog.EndedBy.HIS_MESSAGE, entry().endedBy)
+        assertEquals(HerLog.EndedBy.DONE, entry().endedBy)
+        assertTrue(mind.texts.any { it.contains("he wrote or talked to you since your last step") })
         life.heTalked(now.get())
-        // The phone's record, which is read to her, keeps how it ended in the words she is told: not that he only wrote.
-        assertTrue(recorded.last().why!!, recorded.last().why!!.endsWith("; it ended: he wrote or talked to you: his screen is his while he does"))
+    }
+
+    @Test
+    fun `1_0_17 - he switches to another app and she is there with him, not sent home`() {
+        reply("do: scroll down", "do: scroll down", "do: done")
+        mind.duringStep = { n ->
+            if (n == 1) time.screen = Screen("com.example.maps", 1080, 2520, listOf(ScreenNode(text = "Maps", bounds = Box(0, 100, 1080, 200))))
+        }
+        assertEquals(OutingHost.Began.Started, go(host(), "scroll tiktok"))
+        assertEquals(HerLog.EndedBy.DONE, entry().endedBy)
+        assertTrue(mind.texts.toString(), mind.texts.any { it.contains("he switched the screen to") && it.contains("you are there now") })
     }
 
     // ── Look only ───────────────────────────────────────────────────────────────────────
@@ -773,18 +780,12 @@ class PhoneOutingTest {
     }
 
     @Test
-    fun `after his yes in the shade, the shade is closed before the watch starts and her app opens`() {
+    fun `1_0_17 - there is no question in the shade before an outing, so the shade is left alone`() {
         val host = host()
+        // 1.0.17: no question is put to him, so no shade is pulled down and closed.
         mind.config = mind.config.copy(personaOutingsAsk = true)
         reply("do: done")
-        assertEquals(OutingHost.Began.Asked, runBlocking { host.go("scroll tiktok", OutingKind.parse("scroll tiktok")) })
-        assertEquals(OutingHost.Began.Started, runBlocking { host.letHer().also { withTimeout(10_000) { host.awaitEnd() } } })
-        assertEquals(listOf("shade", "watch", "open"), time.order.take(3))
-        // Without the question, the shade is not touched.
-        time.order.clear()
-        mind.config = mind.config.copy(personaOutingsAsk = false)
-        reply("do: done")
-        go(host, "scroll tiktok")
+        assertEquals(OutingHost.Began.Started, go(host, "scroll tiktok"))
         assertFalse(time.order.contains("shade"))
     }
 

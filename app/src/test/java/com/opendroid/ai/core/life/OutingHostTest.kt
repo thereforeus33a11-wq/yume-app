@@ -715,126 +715,23 @@ class OutingHostTest {
         assertEquals(HerLog.Kind.NEWS, entry().kind)
     }
 
-    // ── His settings ask him first ──────────────────────────────────────────────────
-
-    private fun asking() {
-        mind.config = LLMConfig(personaOwnLife = true, personaOutingsAsk = true)
-    }
+    // ── 1.0.17: nothing she starts waits for his yes ───────────────────────────────
 
     @Test
-    fun `asked first, a go waits for his yes with nothing of hers in the question, and Let her starts it`() {
-        asking()
+    fun `1_0_17 - even where an old setting says ask first, a go starts at once and nothing is asked`() {
+        mind.config = LLMConfig(personaOwnLife = true, personaOutingsAsk = true)
         val host = host()
         host.start(room)
         reply("<< SENTINEL_THOUGHT\ndo: done")
         val (written, parsed) = read()
         runBlocking {
-            assertEquals(OutingHost.Began.Asked, host.go(written, parsed))
-            // He is asked what kind and for how long; nothing has run, nothing is searched or logged yet.
-            assertEquals(listOf(HerLog.Kind.READ to 15), room.asked.toList())
-            assertTrue(host.asking)
-            assertFalse(host.running)
-            assertTrue(sources.searched.isEmpty())
-            assertTrue(mind.texts.isEmpty())
-            assertTrue(log.entries().isEmpty())
-            // It waits 30 minutes for him, on its own coroutine.
-            withTimeout(5_000) { while (askWaited.isEmpty()) delay(5) }
-            assertEquals(listOf(OutingHost.ASK_WAITS_MILLIS), askWaited.toList())
-            assertEquals(30 * minute, OutingHost.ASK_WAITS_MILLIS)
-
-            // One waits at a time: another go: meanwhile does not start, and she is told why.
-            assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.WAITING), host.go("news japan", OutingKind.parse("news japan")))
-            assertEquals("news japan" to HerLog.NotStarted.WAITING, mind.missed.last())
-            assertEquals(1, room.asked.size)
-
-            // He lets her: it starts and runs as any outing.
-            assertEquals(OutingHost.Began.Started, host.letHer())
+            assertEquals(OutingHost.Began.Started, host.go(written, parsed))
             withTimeout(10_000) { host.awaitEnd() }
         }
+        assertTrue(room.asked.isEmpty())
         assertFalse(host.asking)
-        assertEquals(1, room.askOvers)
-        assertEquals(1, sources.searched.size)
         assertEquals(HerLog.Kind.READ, entry().kind)
         assertEquals(HerLog.EndedBy.DONE, entry().endedBy)
-        // A second tap finds nothing waiting.
-        assertEquals(null, runBlocking { host.letHer() })
-    }
-
-    @Test
-    fun `asked first, Not now or no answer within 30 minutes and it does not start, and she is told at her next moment`() {
-        asking()
-        val host = host()
-        host.start(room)
-        val (written, parsed) = read()
-        runBlocking {
-            assertEquals(OutingHost.Began.Asked, host.go(written, parsed))
-            assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.HE_SAID_NO), host.notNow())
-            assertEquals(written to HerLog.NotStarted.HE_SAID_NO, mind.missed.last())
-            assertEquals(HerLog.NotStarted.HE_SAID_NO, entry().notStarted)
-            assertEquals(null, host.letHer())
-
-            // Asked again and left unanswered: once the wait is over it does not start.
-            assertEquals(OutingHost.Began.Asked, host.go(written, parsed))
-            askGate.complete(Unit)
-            withTimeout(5_000) { while (host.asking) delay(5) }
-            withTimeout(5_000) { while (mind.missed.size < 2) delay(5) }
-        }
-        assertEquals(written to HerLog.NotStarted.NOT_ANSWERED, mind.missed.last())
-        assertEquals(HerLog.NotStarted.NOT_ANSWERED, entry().notStarted)
-        assertEquals(2, room.askOvers)
-        assertEquals(null, runBlocking { host.letHer() })
-        assertTrue(mind.texts.isEmpty())
-        assertTrue(sources.searched.isEmpty())
-        // The log says why in its own words, and holds nothing of hers.
-        assertEquals("he was asked first and did not answer in time", HerLog.NotStarted.NOT_ANSWERED.words)
-    }
-
-    @Test
-    fun `Let her after she lay down, or with no room left in the ledger, starts nothing`() {
-        asking()
-        val host = host()
-        host.start(room)
-        val (written, parsed) = read()
-        runBlocking {
-            assertEquals(OutingHost.Began.Asked, host.go(written, parsed))
-            mind.asleepNow = true
-            assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.ASLEEP), host.letHer())
-            mind.asleepNow = false
-
-            assertEquals(OutingHost.Began.Asked, host.go(written, parsed))
-            repeat(140) { ledger.record(OwnPurpose.MOMENT, "m", 1, 1, ok = true) }
-            assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.BUDGET), host.letHer())
-        }
-        // He was asked twice, and neither yes started anything.
-        assertEquals(2, room.asked.size)
-        assertTrue(mind.texts.isEmpty())
-        assertEquals(listOf(HerLog.NotStarted.ASLEEP, HerLog.NotStarted.BUDGET), log.entries().mapNotNull { it.notStarted })
-    }
-
-    @Test
-    fun `a question past its 30 minutes by the clock on the wall is over, though its wait stopped while the phone slept`() {
-        asking()
-        val host = host()
-        host.start(room)
-        val (written, parsed) = read()
-        runBlocking {
-            assertEquals(OutingHost.Began.Asked, host.go(written, parsed))
-            // The phone slept: the wait has not run out, the notification is gone, and 31 minutes passed.
-            now.addAndGet(31 * minute)
-            // Let her on it now starts nothing: it was not answered in time.
-            assertEquals(OutingHost.Began.NotStarted(HerLog.NotStarted.NOT_ANSWERED), host.letHer())
-            assertFalse(host.asking)
-
-            // And a new go: is not held up by a question nobody can answer any more.
-            assertEquals(OutingHost.Began.Asked, host.go(written, parsed))
-            now.addAndGet(31 * minute)
-            assertEquals(OutingHost.Began.Asked, host.go("news japan", OutingKind.parse("news japan")))
-            assertTrue(host.asking)
-        }
-        assertEquals(listOf(HerLog.NotStarted.NOT_ANSWERED, HerLog.NotStarted.NOT_ANSWERED), log.entries().mapNotNull { it.notStarted })
-        assertEquals(listOf(written to HerLog.NotStarted.NOT_ANSWERED, written to HerLog.NotStarted.NOT_ANSWERED), mind.missed.toList())
-        assertEquals(3, room.asked.size)
-        assertTrue(mind.texts.isEmpty())
     }
 
     // ── Kid protection ──────────────────────────────────────────────────────────────

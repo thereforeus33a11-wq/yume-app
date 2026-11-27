@@ -473,7 +473,7 @@ class HerTurnTest {
         assertFalse(look, look.contains("goes on unless you end it"))
         for (screen in listOf(com.opendroid.ai.core.life.OutingKind.Kind.SCROLL, com.opendroid.ai.core.life.OutingKind.Kind.WATCH, com.opendroid.ai.core.life.OutingKind.Kind.BROWSE)) {
             val line = HerTurn.wentOutLine("scroll tiktok", screen)
-            assertTrue(line, line.endsWith("his finger on the screen does not end it; it ends when his screen goes off, a call comes, or he writes or talks to you, and the app puts his screen back as it was."))
+            assertTrue(line, line.endsWith("his finger on the screen, his words to you and his switching apps do not end it; it ends when his screen goes off, a call comes, or you end it, and the app puts his screen back as it was."))
             assertFalse(line, line.contains("goes on unless you end it"))
         }
         // The same words her offers use for them.

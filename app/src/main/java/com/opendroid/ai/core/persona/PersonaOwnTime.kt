@@ -1613,7 +1613,7 @@ object PersonaOwnTime {
                 "your last go: line did not start: $words. his screen was off or locked: a look happens only while his screen is on, so he can see the camera light."
             HerLog.NotStarted.CALL -> "your last go: line did not start: $words. a phone call was going on."
             HerLog.NotStarted.TALKING -> "your last go: line did not start: $words. he was talking to you just then."
-            HerLog.NotStarted.LOOKS_USED_UP -> "your last go: line did not start: $words. no looks through the camera are left today."
+            HerLog.NotStarted.LOOKS_USED_UP -> "your last go: line did not start: $words. his settings allow no more looks through the camera today."
             HerLog.NotStarted.CAMERA_BUSY -> "your last go: line did not start: $words. another app was using the camera."
             HerLog.NotStarted.FRONT_OFF -> "your last go: line did not start: $words. his settings let you look through the back camera only."
             HerLog.NotStarted.FOLDED ->

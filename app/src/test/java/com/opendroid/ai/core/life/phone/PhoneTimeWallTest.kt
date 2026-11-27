@@ -128,7 +128,7 @@ class PhoneTimeWallTest {
         val engine = code(source("core/persona/PersonaEngine.kt"))
         assertTrue(engine.contains("): OutingStep.Step? = withContext(ownLife.counted(OwnPurpose.OUTING_STEP)) {\n        stepOfHers(outing, sayUsed, nowMillis, kid, look = false, pictures = pictures, cues = phoneCues(app))"))
         val prompt = code(source("core/life/phone/PhonePrompt.kt"))
-        assertTrue(prompt.contains("append(\"you are in \$name: his \$name app, on his screen, which he lent you, logged in as him. \")"))
+        assertTrue(prompt.contains("append(\"you are in \$name: his \$name app, on his phone, logged in as him. \")"))
         // 1.0.16: what is hers to do there, and what stays his, said as it is.
         assertTrue(prompt.contains("money (a buy, a gift, a tip) and his sign-ins are his to answer"))
         // A frame of his screen is in memory only, and its bytes are zeroed once looked at (I6).

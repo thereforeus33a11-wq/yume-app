@@ -23,8 +23,8 @@ class HerSettingsTest {
         // On and off, either way round.
         val (reading, off) = HerSettings.parse("turn reading off")!!
         assertFalse(HerSettings.apply(config, reading, off)!!.personaReads)
-        val (ask, on) = HerSettings.parse("turn on ask him first")!!
-        assertTrue(HerSettings.apply(config, ask, on)!!.personaOutingsAsk)
+        // 1.0.17: nothing she starts waits for his yes, so there is no "ask him first" item for her.
+        assertNull(HerSettings.parse("turn on ask him first"))
         assertNull(HerSettings.apply(config, reading, "maybe"))
         // What is not hers is not here: her eyes, the camera, the microphone.
         for (words in listOf("turn on eyes", "set camera looks on", "turn open mic on", "set my api key to abc")) assertNull(words, HerSettings.parse(words))

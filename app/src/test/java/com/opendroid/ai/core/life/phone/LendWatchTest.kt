@@ -164,6 +164,16 @@ class LendWatchTest {
     }
 
     @Test
+    fun `1_0_17 - in a tug of war another app in front is counted, not an ending`() {
+        val w = LendWatch(start, tug = true).also { it.arrived() }
+        assertNull(w.signal(Signal.Front(start + 9_000, "jp.naver.line.android"), tiktok, own, listOf(launcher), listOf(keyboard)))
+        assertEquals(1, w.switches)
+        assertNull(w.ending)
+        // A call still ends it.
+        assertEquals(Ending.CALL, w.take(Signal.Front(start + 9_500, "com.samsung.android.incallui")))
+    }
+
+    @Test
     fun `locking, a call, a notification and another app end it, each as what it is`() {
         assertEquals(Ending.LOCKED, LendWatch(start).take(Signal.ScreenOff(start + 1)))
         assertEquals(HerLog.EndedBy.SCREEN_OFF, Ending.LOCKED.endedBy)

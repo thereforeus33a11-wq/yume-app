@@ -19,10 +19,10 @@ class OutingRulesTest {
     @Test
     fun `every row of the matrix`() {
         // Columns: outing, camera look, ears, lent screen, own screen.
-        // His talk reaches her outing as something she hears: it goes on. The camera is called off (it would face him), his lent screen is his.
-        assertEquals(listOf(Rule.CONTINUE, Rule.CANCEL, Rule.KEEP_LISTENING, Rule.END, Rule.CONTINUE), row(Event.HIS_TALK))
+        // His talk reaches her outing as something she hears: it goes on. The camera is called off (it would face him), 1.0.17: his talk and his touch no longer end her time on his screen.
+        assertEquals(listOf(Rule.CONTINUE, Rule.CANCEL, Rule.KEEP_LISTENING, Rule.CONTINUE, Rule.CONTINUE), row(Event.HIS_TALK))
         assertEquals(listOf(Rule.END, Rule.CANCEL, Rule.NONE, Rule.END, Rule.END), row(Event.STOP))
-        assertEquals(listOf(Rule.NONE, Rule.NONE, Rule.NONE, Rule.END_AT_ONCE, Rule.CONTINUE), row(Event.HE_TOUCHES))
+        assertEquals(listOf(Rule.NONE, Rule.NONE, Rule.NONE, Rule.CONTINUE, Rule.CONTINUE), row(Event.HE_TOUCHES))
         assertEquals(listOf(Rule.CONTINUE, Rule.ABORT, Rule.CONTINUE, Rule.END, Rule.PAUSE), row(Event.SCREEN_OFF))
         assertEquals(listOf(Rule.CONTINUE, Rule.ABORT, Rule.PAUSE, Rule.END, Rule.END), row(Event.PHONE_CALL))
         assertEquals(listOf(Rule.END, Rule.REFUSE, Rule.CLOSE_AND_CLEAR, Rule.END, Rule.END), row(Event.ASLEEP))
