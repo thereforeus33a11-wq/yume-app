@@ -184,9 +184,9 @@ class PhoneSpace(
         if (hands.findsByHand) {
             // 1.0.16: she finds it as a person does: home, its icon, else his app drawer, else the drawer's search.
             launched = true
-            val how = openByHand(body) ?: return Did("you could not find ${app.name} on his home screen, in his app drawer or in its search", left = true)
+            val how = openByHand(body) ?: return Did("you could not bring ${app.name} up: not by its icon on his home screen, not in his apps screen or its search, and not by the phone's own launch", left = true)
             watch.arrived()
-            return Did("found ${app.name} $how and opened it")
+            return Did("opened ${app.name} $how")
         }
         if (!hands.open(packageName)) return Did("the app could not open ${app.name}", left = true)
         launched = true
@@ -493,14 +493,14 @@ class PhoneSpace(
     }
 
     /**
-     * His home screen, then the app by its label the way a person finds it: its icon there, else
-     * his app drawer (a swipe up) page by page, else the drawer's search box with its name typed.
-     * Every touch is hers and marked; his touch ends it as any. Returns where it was found, or null.
+     * His home screen, then the app by its label the way a person finds it: its icon there, else his apps screen (a
+     * swipe up, or the button where a launcher draws one) page by page, else its search box with the name typed, and
+     * where none of that finds it the phone's own launch, said plainly. Every touch is hers and marked; his touch ends
+     * it as any. Returns how it came to open, or null only when even the launch did not bring it up (1.0.20: the
+     * hunt used to end the outing there, on his home screen, after a few swipes up).
      */
     private suspend fun openByHand(body: MotorModel.Body): String? {
-        val name = LookOnly.normal(app.name)
-        fun icon(s: Screen?): ScreenNode? = s?.tappable?.firstOrNull { LookOnly.normal(it.shownLabel) == name }
-            ?: s?.tappable?.firstOrNull { LookOnly.normal(it.shownLabel).startsWith(name) && name.length >= 3 }
+        val name = app.name
         suspend fun pressNode(node: ScreenNode, s: Screen): Boolean {
             val area = areaOf(s) ?: return false
             var at = body
@@ -514,47 +514,105 @@ class PhoneSpace(
             }
             return false
         }
+        fun inApp(): Boolean = screen?.packageName?.let { it in app.packages } == true
+        suspend fun arrivedNow(): Boolean {
+            look()
+            if (inApp()) return true
+            wait(ARRIVE_MILLIS)
+            look()
+            return inApp()
+        }
         suspend fun tapIcon(node: ScreenNode, s: Screen): Boolean {
             if (!pressNode(node, s)) return false
             wait(motion.settle(body) + OPEN_SETTLE_MILLIS)
-            if (look()?.packageName in app.packages) return true
-            wait(ARRIVE_MILLIS)
-            return look()?.packageName in app.packages
+            return arrivedNow()
+        }
+        // A screen that has settled: read again while it is empty or not there (a launcher draws late after the home key).
+        suspend fun read(): Screen? {
+            var s: Screen? = null
+            repeat(READ_TRIES) {
+                s = hands.screen()
+                if (s != null && s!!.nodes.isNotEmpty()) return s
+                wait(READ_RETRY_MILLIS)
+            }
+            return s ?: hands.screen()
+        }
+        suspend fun scan(from: Screen?, how: String): String? {
+            var s = from
+            repeat(DRAWER_PAGES) { page ->
+                val icon = s?.let { LauncherSeen.iconFor(it, name) }
+                if (icon != null && tapIcon(icon, s!!)) return how
+                val here = s ?: return null
+                if (page == DRAWER_PAGES - 1) return null
+                val before = here.signature
+                val area = areaOf(here) ?: return null
+                if (!perform(motion.scroll(area, true, HisApps.Shape.FEED, body))) return null
+                wait(motion.settle(body) + DRAWER_MILLIS)
+                s = read()
+                // The page did not move: the end of the list.
+                if (s?.signature == before) return null
+            }
+            return null
+        }
+        // The phone's own launch: the app is brought up, and what happened is said as it is.
+        suspend fun launch(why: String): String? {
+            val at = clock()
+            watch.herMove(at, at + OPEN_SETTLE_MILLIS)
+            if (!hands.open(packageName)) return null
+            wait(motion.settle(body) + OPEN_SETTLE_MILLIS)
+            return if (arrivedNow()) "by the phone's own launch ($why)" else null
         }
         var at = clock()
         watch.herMove(at, at + HOME_MILLIS)
-        if (!hands.home()) return null
+        if (!hands.home()) return launch("the home key did not go through")
         wait(motion.settle(body) + HOME_MILLIS)
-        var s = hands.screen()
-        icon(s)?.let { if (tapIcon(it, s!!)) return "on his home screen" }
-        // His app drawer: a swipe up from the home screen.
-        val area = s?.let(::areaOf) ?: return null
-        if (!perform(motion.scroll(area, true, HisApps.Shape.FEED, body))) return null
-        wait(motion.settle(body) + DRAWER_MILLIS)
-        repeat(DRAWER_PAGES) {
-            s = hands.screen()
-            icon(s)?.let { if (tapIcon(it, s!!)) return "in his app drawer" else return null }
-            if (it < DRAWER_PAGES - 1) {
-                if (!perform(motion.scroll(area, true, HisApps.Shape.FEED, body))) return null
-                wait(motion.settle(body))
+        var s = read()
+        s?.let { screen = it }
+        // 1. Its icon on the home screen: by any node that says its name, a bare label under an icon too.
+        s?.let { LauncherSeen.iconFor(it, name) }?.let { if (tapIcon(it, s!!)) return "on his home screen" }
+        // 2. A button for the apps screen, where the launcher draws one.
+        s?.let { LauncherSeen.appsButton(it) }?.let { button ->
+            if (pressNode(button, s!!)) {
+                wait(motion.settle(body) + DRAWER_MILLIS)
+                scan(read(), "in his app drawer")?.let { return it }
+                s = read()
             }
         }
-        // The drawer's search: its box, or the button that opens one, then the name typed.
-        var now = hands.screen() ?: return null
-        var box = now.nodes.firstOrNull { it.editable && !LookOnly.settingsHis(it, now) }
-        if (box == null) {
-            val button = now.tappable.firstOrNull { LookOnly.isSearchButton(it) || LookOnly.normal(it.shownLabel).contains("search") } ?: return null
-            if (!pressNode(button, now)) return null
-            wait(motion.settle(body))
-            now = hands.screen() ?: return null
-            box = now.nodes.firstOrNull { it.editable && !LookOnly.settingsHis(it, now) } ?: return null
+        // 3. A swipe up from the home screen. If nothing on the screen changed, the launcher has no swipe for it: she knows that and does not repeat it.
+        var drawer = s?.let { LauncherSeen.isDrawer(it) } == true
+        val area = s?.let(::areaOf)
+        if (area != null && !drawer) {
+            val before = s!!.signature
+            if (perform(motion.scroll(area, true, HisApps.Shape.FEED, body))) {
+                wait(motion.settle(body) + DRAWER_MILLIS)
+                val after = read()
+                drawer = after != null && (after.signature != before)
+                if (drawer) s = after
+            }
         }
-        screen = now
-        if (!keys(box, app.name, body, search = false).ok) return null
-        wait(motion.settle(body) + SEARCH_SETTLE_MILLIS)
-        s = hands.screen()
-        icon(s)?.let { if (tapIcon(it, s!!)) return "through his app drawer's search" }
-        return null
+        if (drawer) scan(s, "in his app drawer")?.let { return it }
+        // 4. The search of the apps screen: its box, or the button that opens one, then the name typed.
+        var now = read()
+        var box = now?.let { LauncherSeen.searchBox(it) }
+        if (box == null && now != null) {
+            LauncherSeen.searchButton(now)?.let { button ->
+                if (pressNode(button, now!!)) {
+                    wait(motion.settle(body))
+                    now = read()
+                    box = now?.let { LauncherSeen.searchBox(it) }
+                }
+            }
+        }
+        if (box != null && now != null) {
+            screen = now
+            if (keys(box!!, name, body, search = false).ok) {
+                wait(motion.settle(body) + SEARCH_SETTLE_MILLIS)
+                val found = read()
+                found?.let { LauncherSeen.iconFor(it, name) }?.let { if (tapIcon(it, found)) return "through his app drawer's search" }
+            }
+        }
+        // 5. Not found by hand: the phone's own launch.
+        return launch("its icon was not found on his home screen or in his apps screen")
     }
 
     private suspend fun watching(seconds: Int, body: MotorModel.Body): Did {
@@ -718,6 +776,10 @@ class PhoneSpace(
 
         /** How many pages of his app drawer she looks through before she searches it. */
         const val DRAWER_PAGES = 4
+
+        /** Reads of a launcher's screen while it is empty, and how long between them. */
+        const val READ_TRIES = 3
+        const val READ_RETRY_MILLIS = 450L
 
         /** The most items she is shown to open at once. */
         const val MAX_ITEMS = 24
