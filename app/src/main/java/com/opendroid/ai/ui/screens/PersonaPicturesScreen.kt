@@ -66,28 +66,23 @@ import com.opendroid.ai.ui.theme.TextSecondary
 import com.opendroid.ai.ui.viewmodel.PersonaPicturesViewModel
 
 /**
- * Where the owner keeps her pictures: the ones that show how she looks, each with its
- * caption, and the one background picture with the text that lies under her awareness.
+ * Where her pictures are: the ones that show how she looks, each with its caption, which she
+ * writes herself when she looks at it. The owner can add or remove a picture; nobody types a caption.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PersonaPicturesScreen(viewModel: PersonaPicturesViewModel, onNavigateBack: () -> Unit) {
     val selfPictures by viewModel.selfPictures.collectAsState()
-    val background by viewModel.background.collectAsState()
     val modelSeesPictures by viewModel.modelSeesPictures.collectAsState()
     val whyNoPicture by viewModel.whyNoPicture.collectAsState()
     val sheIsOn by viewModel.sheIsOn.collectAsState()
     val whereAPictureGoes by viewModel.whereAPictureGoes.collectAsState()
-    val underEnabled by viewModel.underEnabled.collectAsState()
     val unlistedFiles by viewModel.unlistedFiles.collectAsState()
 
     // The system photo picker hands over the one picture he picks. It needs no storage permission.
     val imagesOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
     val pickSelfPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) viewModel.addSelfPicture(uri)
-    }
-    val pickBackgroundPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) viewModel.setBackgroundPicture(uri)
     }
 
     // Back, by gesture or by the arrow, does not throw away what is on the screen and
@@ -122,7 +117,6 @@ fun PersonaPicturesScreen(viewModel: PersonaPicturesViewModel, onNavigateBack: (
         },
         containerColor = DarkBackground
     ) { padding ->
-        LaunchedEffect(Unit) { viewModel.loadUnderText() }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -205,119 +199,7 @@ fun PersonaPicturesScreen(viewModel: PersonaPicturesViewModel, onNavigateBack: (
                     )
                 }
 
-                SectionTitle("WHAT MADE HER")
-                Note(PersonaPicturesViewModel.BACKGROUND_NOTE)
-                background?.let { picture ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        PictureThumbnail(picture.id, viewModel, "The background picture")
-                        OutlinedButton(onClick = {
-                            removingIsBackground = true
-                            removing = picture
-                        }) { Text("Remove", color = TextPrimary) }
-                    }
-                }
-                OutlinedButton(
-                    onClick = { pickBackgroundPicture.launch(imagesOnly) },
-                    enabled = !viewModel.adding,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (background == null) "Add the background picture" else "Replace the background picture", color = TextPrimary)
-                }
-                OutlinedButton(
-                    onClick = viewModel::readBackgroundIntoText,
-                    enabled = background != null && modelSeesPictures && !viewModel.readingBackground,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (viewModel.readingBackground) {
-                        CircularProgressIndicator(color = AccentCyan, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                    } else {
-                        Text("Read the picture into the text", color = TextPrimary)
-                    }
-                }
-                Note(
-                    when {
-                        !modelSeesPictures ->
-                            PersonaPicturesViewModel.buttonIsOffLine("Read the picture into the text", whyNoPicture)
-                        background == null -> "Add the background picture first, or type the text yourself."
-                        else ->
-                            "Sends the background picture once to the model on her route, without her card and not in her " +
-                                "voice, and puts what it writes down into the box below for you to check and save."
-                    }
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text(
-                            text = "Keep this under her awareness in every reply",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = "Off: the text below is kept but left out of her prompt.",
-                            fontSize = 12.sp,
-                            color = TextSecondary
-                        )
-                    }
-                    Switch(
-                        checked = underEnabled,
-                        onCheckedChange = viewModel::setUnderEnabled,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = TextPrimary,
-                            checkedTrackColor = TextPrimary.copy(alpha = 0.5f)
-                        )
-                    )
-                }
-                Text(
-                    text = when {
-                        viewModel.underHasUnsavedChanges -> "Your wording · ${viewModel.underText.length} characters · not saved"
-                        viewModel.underIsOwnWording -> "Your saved wording · ${viewModel.underText.length} characters"
-                        viewModel.underText.isBlank() -> "Her files have no such text in this build, and you have saved none"
-                        else -> "The text from her files · ${viewModel.underText.length} characters · press Edit to start from it"
-                    },
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = if (viewModel.underHasUnsavedChanges) AccentCyan else TextSecondary
-                )
-                OutlinedTextField(
-                    value = viewModel.underText,
-                    onValueChange = viewModel::onUnderTextChange,
-                    readOnly = !viewModel.underEditing,
-                    textStyle = TextStyle(fontSize = 13.sp, fontFamily = FontFamily.Monospace, color = TextPrimary),
-                    colors = fieldColors(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 160.dp, max = 420.dp)
-                )
-                Note("{{owner}} stands for your profile name. Changes apply from her next reply.")
-                if (viewModel.underEditing) {
-                    Button(
-                        onClick = viewModel::saveUnderText,
-                        enabled = viewModel.underHasUnsavedChanges,
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentCyan, contentColor = DarkBackground),
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Save") }
-                } else {
-                    Button(
-                        onClick = viewModel::startEditingUnderText,
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentCyan, contentColor = DarkBackground),
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Edit") }
-                }
-                if (viewModel.canUndoReading) {
-                    OutlinedButton(onClick = viewModel::undoReading, modifier = Modifier.fillMaxWidth()) {
-                        Text("Undo the reading", color = TextPrimary)
-                    }
-                }
-                OutlinedButton(
-                    onClick = viewModel::backToTextFromHerFiles,
-                    enabled = viewModel.underIsOwnWording || viewModel.underEditing,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Back to the text from her files", color = TextPrimary) }
+                // 1.0.22: nothing here writes the text that made her. Her own wording and her files are hers.
             }
             // Outside the scrolling part, so it is in sight wherever he is on the screen:
             // what the last button did, or in plain words why it did nothing.
@@ -472,7 +354,9 @@ private fun SelfPictureCard(
             PictureThumbnail(picture.id, viewModel, "A picture of her")
             OutlinedTextField(
                 value = draft,
-                onValueChange = { viewModel.onCaptionChange(picture.id, it) },
+                onValueChange = {},
+                // 1.0.22: nobody types what she looks like; the words are hers, from when she looked, or the app's name for it.
+                readOnly = true,
                 label = { Text("What is on it, the way she would say it", fontSize = 12.sp) },
                 textStyle = TextStyle(fontSize = 13.sp, color = TextPrimary),
                 minLines = 2,
@@ -539,13 +423,6 @@ private fun SelfPictureCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Button(
-                onClick = { viewModel.saveCaption(picture.id, draft) },
-                enabled = changed,
-                colors = ButtonDefaults.buttonColors(containerColor = AccentCyan, contentColor = DarkBackground),
-                contentPadding = tight,
-                modifier = Modifier.weight(1f)
-            ) { Text("Save", maxLines = 1) }
             OutlinedButton(
                 onClick = { viewModel.letHerLook(picture.id) },
                 enabled = canLook && viewModel.lookingAt == null,
