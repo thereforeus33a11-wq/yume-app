@@ -42,7 +42,7 @@ class PersonaWallTest {
             "data/repository/MemoryRepository.kt", // leaves her notes OUT of every by-type read
             "data/db/dao/MemoryDao.kt", // leaves her notes OUT of the wipe of a memory category
             "core/memory/MemoryManager.kt", // leaves her notes OUT of memory search
-            "ui/viewmodel/PersonaViewModel.kt", // the owner reads and edits her card and hands her notes
+            "ui/viewmodel/PersonaViewModel.kt", // the owner reads her card (read-only) and the counts of her days in the Mind tab
             "ui/viewmodel/PersonaPicturesViewModel.kt", // the owner keeps her pictures, beside the card editor
             "ui/viewmodel/PersonaPresenceViewModel.kt", // tells the screens whether she is the one who talks, and shows a picture she made
             "actions/PersonaPictureActions.kt", // the phone action by which she makes a picture of herself

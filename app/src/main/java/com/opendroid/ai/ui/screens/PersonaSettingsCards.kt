@@ -1504,12 +1504,7 @@ private fun FeedRow(name: String, note: String, action: String, onAction: () -> 
     }
 }
 
-/** The row in Settings that leads to her notebook, and what it says is to be found there. */
-internal const val NOTEBOOK_ROW_TITLE = "Her notebook"
-internal const val NOTEBOOK_ROW_HINT =
-    "Give her notes, copy her notebook to move it to another phone, or empty it. It is on the same screen as her card, below the card."
-
-/** A row that opens the card screen: for the card itself, or under another [title] for what else is on that screen. */
+/** A row with a title, a line under it and one action word that opens what it names. */
 @Composable
 private fun ActionRow(description: String, action: String, onOpen: () -> Unit, title: String) {
     Row(

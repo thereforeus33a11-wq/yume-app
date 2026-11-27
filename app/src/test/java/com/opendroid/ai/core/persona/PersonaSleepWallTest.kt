@@ -135,11 +135,11 @@ class PersonaSleepWallTest {
         assertTrue(memory.contains("letGo(row, FADED, marks[key])"))
         assertTrue(memory.contains("letGo(row, ROOM, marks[note.storageKey])"))
         assertTrue(memory.contains("archive(old, REPLACED, marks[note.storageKey])"))
-        // Emptying is the owner's act, from the card screen alone.
+        // 1.0.22: no screen empties her notebook any more, so nothing calls it.
         val callers = main.walkTopDown().filter { it.isFile && it.extension == "kt" }
             .filter { Regex("""memory\.empty\(\)""").containsMatchIn(it.readText()) }
             .map { it.relativeTo(main).path.replace('\\', '/') }.toSet()
-        assertEquals(setOf("ui/viewmodel/PersonaViewModel.kt"), callers)
+        assertEquals(emptySet<String>(), callers)
     }
 
     @Test

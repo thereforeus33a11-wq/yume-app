@@ -268,13 +268,14 @@ class HerOwnMindTest {
     }
 
     @Test
-    fun `nothing but his own empty and wipe on her card screen clears her notebook, her archive or her thoughts`() {
+    fun `nothing in the app, no screen included, clears her notebook, her archive or her thoughts`() {
         val sources = java.io.File("src/main/java/com/opendroid/ai").walkTopDown().filter { it.isFile && it.extension == "kt" }
         val emptiers = sources.filter { file ->
             val text = file.readText()
             Regex("""\bmemory\.empty\(\)|\bthoughts\.wipe\(\)""").containsMatchIn(text)
         }.map { it.invariantSeparatorsPath.substringAfter("com/opendroid/ai/") }.toSet()
-        assertEquals(setOf("ui/viewmodel/PersonaViewModel.kt"), emptiers)
+        // 1.0.22: the owner has no button for it any more; her memory is hers.
+        assertEquals(emptySet<String>(), emptiers)
         // Her archive's rows leave only with the whole of it, in empty(): no other delete reaches them.
         val memory = java.io.File("src/main/java/com/opendroid/ai/core/persona/PersonaMemory.kt").readText()
         val deletes = Regex("""deleteMemory\(""").findAll(memory).count()

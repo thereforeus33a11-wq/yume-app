@@ -117,8 +117,8 @@ class OpenDroidNavigationBackStackTest {
     }
 
     @Test
-    fun `the back arrow of her two screens tapped twice goes back once and leaves the dashboard where it is`() {
-        for (screen in listOf(OpenDroidRoutes.PERSONA_CARD, OpenDroidRoutes.PERSONA_PICTURES)) {
+    fun `the back arrow of her pictures screen tapped twice goes back once and leaves the dashboard where it is`() {
+        for (screen in listOf(OpenDroidRoutes.PERSONA_PICTURES)) {
             val navController = newController()
             navController.navigateAfterSplash(isOnboardingCompleted = true)
             navController.navigate(screen)
@@ -135,13 +135,14 @@ class OpenDroidNavigationBackStackTest {
         // What it replaces: popped without a name, the second tap takes the dashboard as well.
         val plain = newController()
         plain.navigateAfterSplash(isOnboardingCompleted = true)
-        plain.navigate(OpenDroidRoutes.PERSONA_CARD)
+        plain.navigate(OpenDroidRoutes.PERSONA_PICTURES)
         plain.popBackStack()
         plain.popBackStack()
         assertEquals(emptyList<String>(), plain.routeStack.filter { it in ALL_ROUTES })
 
         val navigation = java.io.File("src/main/java/com/opendroid/ai/ui/Navigation.kt").readText()
-        assertTrue(navigation.contains("onNavigateBack = { navController.leave(OpenDroidRoutes.PERSONA_CARD) }"))
+        // 1.0.22: her card has no screen of its own; it is read in the Mind tab.
+        assertFalse(navigation.contains("PERSONA_CARD"))
         assertTrue(navigation.contains("onNavigateBack = { navController.leave(OpenDroidRoutes.PERSONA_PICTURES) }"))
     }
 
@@ -231,9 +232,8 @@ class OpenDroidNavigationBackStackTest {
             OpenDroidRoutes.PERMISSIONS to "PERMISSIONS",
             OpenDroidRoutes.CRASH_LOG to "CRASH_LOG",
             OpenDroidRoutes.ROUTINES to "ROUTINES",
-            OpenDroidRoutes.PERSONA_CARD to "PERSONA_CARD",
             OpenDroidRoutes.PERSONA_PICTURES to "PERSONA_PICTURES",
-            // Opened from her card screen, and going back the same way.
+            // Opened from the Mind tab, and going back the same way.
             OpenDroidRoutes.HER_DAY to "HER_DAY"
         )
         val SCREENS_OPENED_FROM_THE_DASHBOARD = ROUTE_NAMES.keys.toList()
@@ -252,7 +252,6 @@ class OpenDroidNavigationBackStackTest {
             OpenDroidRoutes.PERMISSIONS,
             OpenDroidRoutes.CRASH_LOG,
             OpenDroidRoutes.ROUTINES,
-            OpenDroidRoutes.PERSONA_CARD,
             OpenDroidRoutes.PERSONA_PICTURES,
             OpenDroidRoutes.HER_DAY
         )

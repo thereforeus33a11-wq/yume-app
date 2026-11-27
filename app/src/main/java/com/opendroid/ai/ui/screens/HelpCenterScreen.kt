@@ -174,8 +174,8 @@ fun HelpCenterScreen(
                             "• Semantic Memory — Facts about you (name, preferences)\n" +
                             "• Procedural Memory — Learned task patterns\n\n" +
                             "You can view and clear any memory type from the Memory tab. The persona's notebook is not listed or cleared there: " +
-                            "it is copied and emptied on the Character card screen (Settings, PERSONA). Her private thoughts are shown nowhere; " +
-                            "the same screen says how many there are and can delete them."
+                            "it is hers, and no screen edits, copies or empties it. Her private thoughts are shown nowhere; " +
+                            "the Mind tab says how many there are."
                 )
             }
 
@@ -189,9 +189,9 @@ fun HelpCenterScreen(
                             "\"WhatsApp messages aren't sending automatically\"\n" +
                             "→ Enable the Accessibility Service in Android Settings.\n\n" +
                             "\"App crashes on startup\"\n" +
-                            "→ Clearing app data resets the app, and it deletes everything the app has stored: the chats, the persona's notebook, her private thoughts and her pictures, an edited character card and your settings. " +
+                            "→ Clearing app data resets the app, and it deletes everything the app has stored: the chats, the persona's notebook, her private thoughts and her pictures and your settings. " +
                             "Backups are switched off for this app, so none of it can be restored. " +
-                            "If the app still opens, copy her notebook first (Settings, PERSONA, Character card, \"Copy her notebook\"). Your API keys will need to be entered again."
+                            "Her notebook cannot be copied out first: nothing in the app edits or moves it. Your API keys will need to be entered again."
                 )
             }
 

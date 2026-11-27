@@ -695,11 +695,11 @@ class PersonaWordingTest {
         assertEquals(2, Regex("""speakLine\(armed\.words, t, onOwn = (true|false), voiceId = armed\.voiceId\)\n            true""").findAll(sayArmed).count())
 
         // The screen shows them under the settings card's own name, read when the screen is opened.
-        val screen = java.io.File(main, "ui/screens/PersonaCardScreen.kt").readText()
+        val screen = java.io.File(main, "ui/screens/MindScreen.kt").readText()
         assertTrue(screen.substringAfter("LaunchedEffect(Unit) {").substringBefore("}").contains("viewModel.loadMindStatus()"))
-        val section = screen.substringAfter("text = \"HER MIND, ONE STREAM\",").substringBefore("text = \"HER OWN LIFE\",")
-        assertTrue(section.contains("Text(text = MIND_STATUS_HINT, fontSize = 11.sp, color = TextSecondary)"))
-        assertTrue(section.contains("viewModel.mindLines.forEach { line ->"))
+        val section = screen.substringAfter("Panel(\"HER MIND, ONE STREAM\") {").substringBefore("Panel(\"HER OWN LIFE\")")
+        assertTrue(section.contains("Hint(MIND_STATUS_HINT)"))
+        assertTrue(section.contains("viewModel.mindLines.forEach { Line(it) }"))
         assertTrue(java.io.File(main, "ui/screens/PersonaSettingsCards.kt").readText().contains("text = \"HER MIND, ONE STREAM\","))
         // "Counts and times only: nothing you or she said is shown or read for it."
         assertTrue(MIND_STATUS_HINT.contains("Counts and times only: nothing you or she said is shown or read for it."))
@@ -720,7 +720,7 @@ class PersonaWordingTest {
         assertEquals(setOf("core/mind/HerMind.kt", "core/mind/MindPresence.kt"), users("""counts\??\.snapshot\(\)"""))
         assertEquals(setOf("ui/viewmodel/PersonaViewModel.kt"), users("""\.counts\(\)"""))
         assertEquals(setOf("ui/viewmodel/PersonaViewModel.kt"), users("""\bmindStatusLines\b"""))
-        assertEquals(setOf("ui/screens/PersonaCardScreen.kt"), users("""\bviewModel\.mindLines\b"""))
+        assertEquals(setOf("ui/screens/MindScreen.kt"), users("""\bviewModel\.mindLines\b"""))
         assertEquals(1, Regex("""counts\.snapshot\(\)""").findAll(mind).count())
         assertTrue(mind.contains("countsLog(counts.snapshot().logLine(t, stopped))"))
     }
@@ -777,54 +777,51 @@ class PersonaWordingTest {
     }
 
     @Test
-    fun `the card screen says what copying her notebook does, and that her thoughts can be neither shown nor moved`() {
-        val screen = java.io.File(main, "ui/screens/PersonaCardScreen.kt").readText()
+    fun `her thoughts are counted in the Mind tab, shown nowhere, and nothing deletes them`() {
+        val screen = java.io.File(main, "ui/screens/MindScreen.kt").readText()
         val model = java.io.File(main, "ui/viewmodel/PersonaViewModel.kt").readText()
-
-        // Copying asks first, and says what it is for and that it lets him read what she kept.
-        assertTrue(COPY_NOTEBOOK_CONFIRM.contains("This puts every note she keeps on the clipboard as plain text."))
-        assertTrue(COPY_NOTEBOOK_CONFIRM.contains("It is there for moving her to another phone."))
-        assertTrue(COPY_NOTEBOOK_CONFIRM.contains("Once it is copied you can read what she kept for herself"))
-        assertTrue(COPY_NOTEBOOK_CONFIRM.contains("Her private thoughts are not part of it."))
-        val copyButton = screen.substringBefore(") { Text(\"Copy her notebook\", color = TextPrimary) }").substringAfterLast("OutlinedButton(")
-        assertTrue(copyButton.contains("onClick = { confirmCopy = true }"))
-        assertEquals(1, Regex("""viewModel\.copyNotebook""").findAll(screen).count())
-        assertTrue(screen.indexOf("viewModel.copyNotebook") > screen.indexOf("if (confirmCopy) {"))
-        assertTrue(screen.contains("text = { Text(COPY_NOTEBOOK_CONFIRM) }"))
-        // What is copied is her notes and nothing of her thoughts.
-        val copy = model.substringAfter("fun copyNotebook(").substringBefore("fun emptyNotebook(")
-        assertTrue(copy.contains("PersonaNotes.export(notes, started)"))
-        assertFalse(copy.contains("thoughts"))
-
-        // "they stay on this phone and are gone when the app is uninstalled"
-        assertTrue(THOUGHTS_STAY_LINE.contains("cannot be copied or moved: they stay on this phone and are gone when the app is uninstalled."))
-        assertTrue(screen.contains("Text(text = THOUGHTS_STAY_LINE,"))
         val store = java.io.File(main, "core/persona/PersonaThoughts.kt").readText()
         assertTrue(store.contains("{ File(context.filesDir, DIRECTORY) }"))
         assertTrue(java.io.File("src/main/res/xml/backup_rules.xml").readText().contains("""<exclude domain="file" path="."/>"""))
-
-        // "this screen knows only how many there are and since when"
-        assertTrue(THOUGHTS_HINT.contains("The app shows them nowhere, here neither: this screen knows only how many there are and since when."))
         assertEquals(
-            listOf("thoughts.summary()", "thoughts.wipe()", "thoughts.summary()"),
+            listOf("thoughts.summary()"),
             Regex("""[^.\w]thoughts\.\w+\([^)]*\)""").findAll(model).map { it.value.drop(1) }.toList()
         )
+        assertFalse(screen.contains("emptyThoughts"))
         val english = java.util.Locale.ENGLISH
         val day = 1_700_000_000_000 // 14 Nov 2023 in every zone a phone is likely to be in
         assertEquals("She has kept no thoughts of her own on this phone.", com.opendroid.ai.ui.viewmodel.thoughtsCountLine(0, null, english))
         assertTrue(com.opendroid.ai.ui.viewmodel.thoughtsCountLine(1, day, english).startsWith("She has kept 1 thought of her own on this phone, from 1"))
         assertTrue(com.opendroid.ai.ui.viewmodel.thoughtsCountLine(12, day, english).startsWith("She has kept 12 thoughts of her own on this phone, the oldest from 1"))
         assertTrue(com.opendroid.ai.ui.viewmodel.thoughtsCountLine(12, day, english).endsWith("Nov 2023."))
+    }
 
-        // Emptying them asks first and says that the app cannot show them first.
-        assertTrue(EMPTY_THOUGHTS_CONFIRM.contains("Everything she has thought for herself is deleted from this phone and cannot be brought back."))
-        assertTrue(EMPTY_THOUGHTS_CONFIRM.contains("The app cannot show you any of it first: her thoughts are shown nowhere."))
-        assertTrue(screen.contains(") { Text(\"Empty her private thoughts\", color = AccentRed) }"))
-        assertTrue(screen.contains("text = { Text(EMPTY_THOUGHTS_CONFIRM) }"))
-        assertEquals(1, Regex("""viewModel\.emptyThoughts\(\)""").findAll(screen).count())
-        assertTrue(screen.indexOf("viewModel.emptyThoughts()") > screen.indexOf("if (confirmEmptyThoughts) {"))
-        // Next to the button that empties her notebook.
-        assertTrue(screen.indexOf("Text(\"Empty her private thoughts\"") > screen.indexOf("Text(\"Empty her notebook\", color = AccentRed)"))
+    @Test
+    fun `her card is read-only everywhere in the app, and her identity is not something an owner or anyone else can edit`() {
+        val sources = main.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        fun users(of: String) = sources.filter { Regex(of).containsMatchIn(it.readText()) }.map { it.relativeTo(main).invariantSeparatorsPath }.toSet()
+        // Nothing in the UI layer writes the card, restores it, keeps an edit, hands her notes or empties her notebook.
+        val ui = sources.filter { it.relativeTo(main).path.startsWith("ui") }
+        for (call in listOf("saveCard(", "keepEdit(", "restoreBundled(", "giveNotes(", "emptyNotebook(", "copyNotebook(", "emptyThoughts(", "onTextChange(")) {
+            assertEquals(call, emptyList<String>(), ui.filter { it.readText().contains(call) }.map { it.name })
+        }
+        assertFalse(java.io.File(main, "ui/screens/PersonaCardScreen.kt").exists())
+        val nav = java.io.File(main, "ui/Navigation.kt").readText()
+        assertFalse(nav.contains("PERSONA_CARD"))
+        // The model of the Mind tab only reads her card.
+        val model = java.io.File(main, "ui/viewmodel/PersonaViewModel.kt").readText()
+        assertTrue(model.contains("cardText = withContext(Dispatchers.IO) { store.card() }"))
+        assertEquals(setOf("core/persona/PersonaStore.kt"), users("""\bfun saveCard\("""))
+        // The Mind tab shows it as text, in a panel that says it is read-only: no field to type in.
+        val mind = java.io.File(main, "ui/screens/MindScreen.kt").readText()
+        assertTrue(mind.contains("Panel(\"WHO SHE IS (HER CARD, READ-ONLY)\")"))
+        assertFalse(mind.contains("OutlinedTextField"))
+        assertFalse(mind.contains("TextField("))
+        assertTrue(CARD_VIEW_HINT.contains("It is read-only: nobody edits it, you included."))
+        assertTrue(CARD_READ_ONLY_NOTE.startsWith("Her character card is read-only."))
+        val settings = java.io.File(main, "ui/screens/PersonaSettingsCards.kt").readText()
+        assertFalse(settings.contains("onEditCard"))
+        assertTrue(settings.contains("Text(text = CARD_READ_ONLY_NOTE,"))
     }
 
     @Test
@@ -995,29 +992,6 @@ class PersonaWordingTest {
         assertTrue(moderationNotice(LLMConfig(activeProvider = "OpenAI", personaChatProvider = "No Such Provider"))!!.startsWith("OpenAI"))
     }
 
-    // ── Her notebook in Settings ─────────────────────────────────────────────────────
-
-    @Test
-    fun `settings name her notebook, and what the row says is on the screen it opens`() {
-        assertEquals("Her notebook", NOTEBOOK_ROW_TITLE)
-        assertEquals(
-            "Give her notes, copy her notebook to move it to another phone, or empty it. " +
-                "It is on the same screen as her card, below the card.",
-            NOTEBOOK_ROW_HINT
-        )
-        val settings = java.io.File("src/main/java/com/opendroid/ai/ui/screens/PersonaSettingsCards.kt").readText()
-        // The row opens the card screen, like the row for the card.
-        assertTrue(settings.contains(
-            "CardEditorRow(title = NOTEBOOK_ROW_TITLE, description = NOTEBOOK_ROW_HINT, action = \"OPEN\", onEditCard = onEditCard)"
-        ))
-        val screen = java.io.File("src/main/java/com/opendroid/ai/ui/screens/PersonaCardScreen.kt").readText()
-        val card = screen.indexOf("value = viewModel.cardText")
-        val notebook = screen.indexOf("text = \"HER NOTEBOOK\"")
-        assertTrue(card >= 0 && notebook > card)
-        for (action in listOf("Add to her notebook", "Copy her notebook", "Empty her notebook")) {
-            assertTrue(action, screen.indexOf(action) > notebook)
-        }
-    }
 
     // ── The privacy card ─────────────────────────────────────────────────────────────
 

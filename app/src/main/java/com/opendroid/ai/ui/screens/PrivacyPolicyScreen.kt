@@ -181,8 +181,8 @@ fun PrivacyPolicyScreen(
                             "• Memory entries support time-to-live (TTL) and are automatically cleaned on expiration.\n" +
                             "• Execution history remains until you clear it from System Logs or uninstall the app.\n" +
                             "• Saving a completed task as a macro is an explicit user action; API keys, tokens, passwords, and recognized credentials are replaced with [REDACTED] before recording.\n" +
-                            "• You can clear any memory type (Working, Episodic, Semantic, Procedural) from the Memory screen. The persona's notebook is not listed or cleared there: it is copied and emptied on the Character card screen.\n" +
-                            "• The persona's private thoughts are kept in a file of their own on the phone, encrypted with a key in the phone's keystore. No screen shows them; the Character card screen says how many there are and can delete them.\n" +
+                            "• You can clear any memory type (Working, Episodic, Semantic, Procedural) from the Memory screen. The persona's notebook is not listed or cleared there: it is hers: no screen edits, copies or empties it, and it goes when you clear the app's data in Android or uninstall.\n" +
+                            "• The persona's private thoughts are kept in a file of their own on the phone, encrypted with a key in the phone's keystore. No screen shows them; the Mind tab says how many there are. No screen deletes them: they go when you clear the app's data in Android or uninstall.\n" +
                             "• Uninstalling the app removes all stored data permanently."
                 )
             }

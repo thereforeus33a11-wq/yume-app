@@ -49,13 +49,13 @@ class PictureWordingTest {
         assertTrue(PICTURE_MODELS_MATCH_HINT.contains("About 4 cents more for each generate model"))
         // The settings card offers the try where pictures are switched on, and the route leads to it.
         val card = source("ui/screens/PersonaSettingsCards.kt")
-        assertTrue(card.contains("CardEditorRow(title = TRY_PICTURE_MODELS_TITLE, description = TRY_PICTURE_MODELS_HINT, action = \"TRY\", onEditCard = onTryPictureModels)"))
+        assertTrue(card.contains("ActionRow(title = TRY_PICTURE_MODELS_TITLE, description = TRY_PICTURE_MODELS_HINT, action = \"TRY\", onOpen = onTryPictureModels)"))
         val navigation = source("ui/Navigation.kt")
         assertTrue(navigation.contains("composable(OpenDroidRoutes.PICTURE_MODELS)"))
         assertTrue(navigation.contains("navController.navigate(OpenDroidRoutes.PICTURE_MODELS)"))
         // "Make her reference sheets" stands beside the try, on its own route (added with the sheets).
         assertTrue(source("ui/screens/SettingsScreen.kt").contains("onNavigateToPersonaPictures, onNavigateToPictureModels, onTryBrain = onNavigateToBrainTrial, onMakeReferenceSheets = onNavigateToReferenceSheets) }"))
-        assertTrue(card.contains("CardEditorRow(title = MAKE_REFERENCE_SHEETS_TITLE, description = MAKE_REFERENCE_SHEETS_HINT, action = \"MAKE\", onEditCard = onMakeReferenceSheets)"))
+        assertTrue(card.contains("ActionRow(title = MAKE_REFERENCE_SHEETS_TITLE, description = MAKE_REFERENCE_SHEETS_HINT, action = \"MAKE\", onOpen = onMakeReferenceSheets)"))
         assertTrue(navigation.contains("composable(OpenDroidRoutes.REFERENCE_SHEETS)"))
         assertTrue(navigation.contains("navController.navigate(OpenDroidRoutes.REFERENCE_SHEETS)"))
     }

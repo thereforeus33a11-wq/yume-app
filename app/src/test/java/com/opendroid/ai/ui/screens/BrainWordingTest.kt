@@ -56,7 +56,7 @@ class BrainWordingTest {
         assertTrue(TRY_BRAIN_HINT.contains("two to four models side by side"))
         assertTrue(TRY_BRAIN_HINT.contains("Nothing of it is kept"))
         val card = source("ui/screens/PersonaSettingsCards.kt")
-        assertTrue(card.contains("CardEditorRow(title = TRY_BRAIN_TITLE, description = TRY_BRAIN_HINT, action = \"TRY\", onEditCard = onTryBrain)"))
+        assertTrue(card.contains("ActionRow(title = TRY_BRAIN_TITLE, description = TRY_BRAIN_HINT, action = \"TRY\", onOpen = onTryBrain)"))
         val navigation = source("ui/Navigation.kt")
         assertTrue(navigation.contains("composable(OpenDroidRoutes.BRAIN_TRIAL)"))
         assertTrue(navigation.contains("navController.navigate(OpenDroidRoutes.BRAIN_TRIAL)"))

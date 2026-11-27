@@ -666,25 +666,26 @@ class SettingsWordingTest {
         assertTrue(policy.contains("a screenshot, or the text on the screen, then goes to the model you configured"))
 
         // Her notebook stays when a memory type is cleared, and the Memory screen does not list it.
-        assertTrue(policy.contains("The persona's notebook is not listed or cleared there: it is copied and emptied on the Character card screen."))
+        assertTrue(policy.contains("The persona's notebook is not listed or cleared there: it is hers: no screen edits, copies or empties it, and it goes when you clear the app's data in Android or uninstall."))
         assertTrue(source("data/db/dao/MemoryDao.kt").contains("WHERE type = :type AND `key` NOT LIKE '\" + PersonaNotes.KEY_PREFIX + \"%'"))
         assertTrue(source("ui/viewmodel/MemoryViewModel.kt").contains("val memoriesList: StateFlow<List<Memory>> = memoryRepository.listedMemories"))
-        val cardScreen = source("ui/screens/PersonaCardScreen.kt")
-        assertTrue(cardScreen.contains("Text(\"Copy her notebook\""))
-        assertTrue(cardScreen.contains("Text(\"Empty her notebook\""))
+        // 1.0.22: no screen copies, edits or empties it.
+        val mindScreen = source("ui/screens/MindScreen.kt")
+        assertFalse(mindScreen.contains("Copy her notebook"))
+        assertFalse(mindScreen.contains("Empty her notebook"))
 
-        // Her private thoughts: a file of their own, sealed with a Keystore key, shown nowhere, deleted on the card screen.
+        // Her private thoughts: a file of their own, sealed with a Keystore key, shown nowhere, deleted by no screen.
         assertTrue(
             policy.contains(
                 "The persona's private thoughts are kept in a file of their own on the phone, encrypted with a key in the " +
-                    "phone's keystore. No screen shows them; the Character card screen says how many there are and can delete them."
+                    "phone's keystore. No screen shows them; the Mind tab says how many there are. No screen deletes them: they go when you clear the app's data in Android or uninstall."
             )
         )
         val thoughts = source("core/persona/PersonaThoughts.kt")
         assertTrue(thoughts.contains("private const val FILE = \"thoughts.sealed\""))
         assertTrue(thoughts.contains("AndroidKeyStoreAeadCipher(KEY_ALIAS)"))
-        assertTrue(cardScreen.contains("Text(\"Empty her private thoughts\""))
-        assertTrue(cardScreen.contains("text = viewModel.thoughtsStatus.ifEmpty { viewModel.thoughtsLine },"))
+        assertFalse(mindScreen.contains("Empty her private thoughts"))
+        assertTrue(mindScreen.contains("Line(viewModel.thoughtsLine)"))
 
         // A request is also made with no message of his, when her own time is on: one per moment, on her route.
         assertTrue(
@@ -763,12 +764,12 @@ class SettingsWordingTest {
         assertTrue(help.contains("Find \\\"\${com.opendroid.ai.BuildConfig.SETTINGS_LABEL}\\\" in Installed Services"))
 
         // Clearing app data is said to delete what it deletes, and nothing can be restored.
-        assertTrue(help.contains("it deletes everything the app has stored: the chats, the persona's notebook, her private thoughts and her pictures, an edited character card and your settings"))
+        assertTrue(help.contains("it deletes everything the app has stored: the chats, the persona's notebook, her private thoughts and her pictures and your settings"))
         // Her thoughts are a file in the app's own storage, which clearing app data takes with it.
         assertTrue(source("core/persona/PersonaThoughts.kt").contains("File(context.filesDir, DIRECTORY)"))
         assertTrue(help.contains("Backups are switched off for this app, so none of it can be restored."))
         assertTrue(java.io.File("src/main/AndroidManifest.xml").readText().contains("android:allowBackup=\"false\""))
-        assertTrue(help.contains("copy her notebook first (Settings, PERSONA, Character card, \\\"Copy her notebook\\\")"))
+        assertTrue(help.contains("Her notebook cannot be copied out first: nothing in the app edits or moves it."))
 
         // A provider that could read what it is sent is refused as shipped.
         assertTrue(help.contains("As this build ships, a provider that could read what it is sent is refused before anything leaves the phone."))

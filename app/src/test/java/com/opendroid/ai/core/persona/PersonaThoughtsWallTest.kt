@@ -36,14 +36,14 @@ class PersonaThoughtsWallTest {
         .toSet()
 
     @Test
-    fun `outside her package only the model of the card screen knows the store, and it can only count and empty it`() {
+    fun `outside her package only the model of the Mind tab knows the store, and it can only count them`() {
         assertEquals(setOf("ui/viewmodel/PersonaViewModel.kt"), outsideHerPackage("PersonaThoughts"))
         // The marker rules and the block of her prompt are not used anywhere else either.
         assertEquals(emptySet<String>(), outsideHerPackage("PersonaThoughtLines"))
 
         val model = source("ui/viewmodel/PersonaViewModel.kt")
         val calls = Regex("""[^.\w]thoughts\.(\w+)\(""").findAll(model).map { it.groupValues[1] }.toSet()
-        assertEquals(setOf("summary", "wipe"), calls)
+        assertEquals(setOf("summary"), calls)
         // What it shows is a count and a date. Nothing of a thought is in the line it builds.
         val line = model.substringAfter("internal fun thoughtsCountLine(").substringBefore("@HiltViewModel")
         assertTrue(line.startsWith("count: Int, oldestAtMillis: Long?,"))
