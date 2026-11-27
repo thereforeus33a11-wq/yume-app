@@ -697,12 +697,12 @@ class PersonaWordingTest {
         // The screen shows them under the settings card's own name, read when the screen is opened.
         val screen = java.io.File(main, "ui/screens/MindScreen.kt").readText()
         assertTrue(screen.substringAfter("LaunchedEffect(Unit) {").substringBefore("}").contains("viewModel.loadMindStatus()"))
-        val section = screen.substringAfter("Panel(\"HER MIND, ONE STREAM\") {").substringBefore("Panel(\"HER OWN LIFE\")")
+        val section = screen.substringAfter("Panel(\"MY MIND, ONE STREAM\") {").substringBefore("Panel(\"MY OWN LIFE\")")
         assertTrue(section.contains("Hint(MIND_STATUS_HINT)"))
         assertTrue(section.contains("viewModel.mindLines.forEach { Line(it) }"))
         assertTrue(java.io.File(main, "ui/screens/PersonaSettingsCards.kt").readText().contains("text = \"HER MIND, ONE STREAM\","))
         // "Counts and times only: nothing you or she said is shown or read for it."
-        assertTrue(MIND_STATUS_HINT.contains("Counts and times only: nothing you or she said is shown or read for it."))
+        assertTrue(MIND_STATUS_HINT.contains("Counts and times only: nothing you or i said is shown or read for it."))
         val model = java.io.File(main, "ui/viewmodel/PersonaViewModel.kt").readText()
         assertTrue(model.contains("mindLines = mindStatusLines(mind.counts(), nowMillis())"))
         // All the model asks of her mind is that copy of its numbers, which is safe to take from the screen's thread.
