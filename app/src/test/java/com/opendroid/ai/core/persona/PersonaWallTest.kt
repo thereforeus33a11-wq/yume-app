@@ -85,6 +85,7 @@ class PersonaWallTest {
             "core/life/inner/InnerLife.kt", // 1.0.21: her inner life reads how she feels (AffectModel) and tells her small feelings back as appraisals
             "core/life/inner/Interoception.kt", // 1.0.21: what the phone's body is to her, as appraisals for her affect model
             "core/life/inner/Traits.kt", // 1.0.21: her disposition weighs the appraisals her affect model takes in
+            "core/life/inner/Money.kt", // 1.0.22: her purse, as appraisals for her affect model
             "core/mind/StreamChanges.kt" // a feel line of hers written outside her stream is told with its age, as her notes say theirs
         )
         val users = kotlinSources()

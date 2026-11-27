@@ -32,6 +32,8 @@ object Drives {
         SOCIAL(6.0, "wanting him"),
         NOVELTY(4.0, "wanting something new"),
         FED_UP(2.0, "fed up with being at"),
+        /** Not built by time: it is how short she is of money now ([Money.scarcity]), set as it changes. */
+        PURSE(0.0, "uneasy about money"),
         REST(0.0, "tired")
     }
 
@@ -64,6 +66,7 @@ object Drives {
                 Drive.SOCIAL -> build(l, h * rate(d), d.buildHours, if (sinceHeardHours == null) 0.5 else min(1.0, 0.3 + sinceHeardHours / 12.0))
                 Drive.NOVELTY -> build(l, h * rate(d), d.buildHours, (s.repetition + rep) / 2)
                 Drive.FED_UP -> l * exp(-h / FED_UP_RELIEF_TAU_HOURS)
+                Drive.PURSE -> l
                 Drive.REST -> 0.0
             }
         }
@@ -124,6 +127,12 @@ object Drives {
         return t.copy(levels = t.levels.withEased(Drive.FED_UP, min(0.6, 0.15 * hours)))
     }
 
+    /** How short she is of money at [now] ([Money.scarcity]): the purse drive is that much, easing at once when she is better off. */
+    fun purse(s: State, now: Long, scarcity: Double): State {
+        val t = tick(s, now)
+        return t.copy(levels = t.levels + (Drive.PURSE to scarcity.coerceIn(0.0, 1.0)))
+    }
+
     private fun Map<Drive, Double>.withEased(d: Drive, by: Double): Map<Drive, Double> =
         this + (d to max(0.0, (this[d] ?: 0.0) * (1 - by.coerceIn(0.0, 1.0))))
 
@@ -133,7 +142,7 @@ object Drives {
 
     /** The strongest urge as a number, 0..1: 0 below [URGE_AT]; it is what may bring her next moment forward. */
     fun pressure(levels: Map<Drive, Double>): Double {
-        val top = levels.filterKeys { it != Drive.REST && it != Drive.FED_UP }.values.maxOrNull() ?: 0.0
+        val top = levels.filterKeys { it != Drive.REST && it != Drive.FED_UP && it != Drive.PURSE }.values.maxOrNull() ?: 0.0
         return if (top < URGE_AT) 0.0 else ((top - URGE_AT) / (1 - URGE_AT)).coerceIn(0.0, 1.0)
     }
 
@@ -149,6 +158,7 @@ object Drives {
                 Drive.SOCIAL -> "you are wanting him, $how: it has been a while."
                 Drive.NOVELTY -> "you want something you have not done or seen before, $how: it has all been the same."
                 Drive.FED_UP -> "you are fed up with being at, $how: you want to be left to yourself for a bit."
+                Drive.PURSE -> "you are uneasy about money, $how: what you have to spend is running low."
                 Drive.REST -> "you are tired, $how."
             }
         }

@@ -1572,13 +1572,49 @@ class PersonaEngine @Inject constructor(
                 val mine = recentMessages.filter { it.sender != ChatMessage.Sender.USER }.takeLast(4).map { it.text }
                 val minutes = recentMessages.lastOrNull { it.sender != ChatMessage.Sender.USER }?.let { (nowMillis - it.timestamp) / 60_000.0 } ?: 999.0
                 val verdict = inner.deliberate(moment.said, answering = false, recentSent = mine, minutesSinceSpoke = minutes, now = nowMillis)
-                if (verdict.act == com.opendroid.ai.core.life.inner.InnerSpeech.Act.WITHHOLD) "" else moment.said.also { inner.said(it, nowMillis) }
+                when (verdict.act) {
+                    com.opendroid.ai.core.life.inner.InnerSpeech.Act.WITHHOLD -> ""
+                    // 1.0.22: she says it again, as a second request of hers on her own route; her draft stands where that fails.
+                    com.opendroid.ai.core.life.inner.InnerSpeech.Act.REVISE -> sayAgain(config, moment.said, verdict.why, nowMillis).also { inner.said(it, nowMillis) }
+                    else -> moment.said.also { inner.said(it, nowMillis) }
+                }
             } else {
                 moment.said
             }
             return OwnMoment(said, moment.command, moment.unrun)
         } finally {
             inOwnMoment.set(false)
+        }
+    }
+
+    /**
+     * Her inner speech asked her to say [draft] again ([com.opendroid.ai.core.life.inner.InnerSpeech.Act.REVISE]): one more request
+     * on her own route, with her card as its system prompt, her draft and her own reason ([why]) as its turn. The line that comes
+     * back is the line; where the request fails, is cut off or comes back empty, the draft she wrote stands. Nothing is checked
+     * in what she says.
+     */
+    private suspend fun sayAgain(config: LLMConfig, draft: String, why: String, nowMillis: Long): String {
+        val inner = com.opendroid.ai.core.life.inner.InnerSpeech
+        val request = LLMRequest(
+            systemPrompt = PersonaPrompts.fillOwner(store.card().trim(), ownerName()) + "\n\n" + inner.REVISE_SYSTEM,
+            messages = listOf(
+                ChatMessage(id = UUID.randomUUID().toString(), text = inner.revisePage(draft, why, answering = false), sender = ChatMessage.Sender.USER)
+            ),
+            temperature = CHAT_TEMPERATURE,
+            maxTokens = inner.REVISE_MAX_TOKENS,
+            responseFormat = ResponseFormat.TEXT,
+            retryPolicy = RetryPolicy.NONE
+        )
+        return try {
+            val answer = turn.thinking { answeredWhole(chatProvider(config), withChatModel(request, config)) }
+            inner.readRevision(answer.text, answer.cutOff, draft)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HerTurn.Cut) {
+            draft
+        } catch (e: Exception) {
+            Log.w(TAG, "Her second look at a line did not come about: ${(e as? LLMException)?.error?.code ?: e.javaClass.simpleName}")
+            draft
         }
     }
 

@@ -90,7 +90,7 @@ class PersonaOwnTimeWiringTest {
 
     // ── The engine around the one call ───────────────────────────────────────────────
 
-    private val ownMoment = engine.substringAfter("suspend fun ownMoment(").substringBefore("private fun momentFacts(")
+    private val ownMoment = engine.substringAfter("suspend fun ownMoment(").substringBefore("private fun momentFacts(").substringBefore("private suspend fun sayAgain(")
 
     @Test
     fun `a moment is one request of her own, on her route and through the gate, with no retry`() {
@@ -201,6 +201,12 @@ class PersonaOwnTimeWiringTest {
         // 1.0.21: what she drafted passes her inner speech first; only her line (or nothing, if she held it back) and her command are handed back.
         assertTrue(after.contains("return OwnMoment(said, moment.command, moment.unrun)"))
         assertTrue(after.contains("inner.deliberate(moment.said,"))
+        // 1.0.22: a line she rereads and is not satisfied with is written again by a second request of hers, from her own reason.
+        assertTrue(after.contains("InnerSpeech.Act.REVISE -> sayAgain(config, moment.said, verdict.why, nowMillis)"))
+        val again = engine.substringAfter("private suspend fun sayAgain(").substringBefore("// ── Her stream of beats")
+        assertTrue(again.contains("answeredWhole(chatProvider(config), withChatModel(request, config))"))
+        assertTrue(again.contains("inner.readRevision(answer.text, answer.cutOff, draft)"))
+        assertTrue(again.contains("retryPolicy = RetryPolicy.NONE"))
         // Her thoughts are in nothing that is handed back.
         val handedBack = engine.substringAfter("data class OwnMoment(").substringBefore(")")
         assertEquals("val said: String, val command: String?, val unrun: List<PersonaActionRows.Unrun>", handedBack)

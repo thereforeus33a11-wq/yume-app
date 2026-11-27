@@ -1811,6 +1811,13 @@ class HerMind(
             SelfModel.Brain(SelfModel.BRAIN_NOT_KNOWN, "", SelfModel.READERS_NOT_KNOWN)
         }
         val d = decision
+        // 1.0.22: her purse, which she feels as a person feels money: the lower of what is left of her day's talk and own-time budgets.
+        com.opendroid.ai.core.life.inner.InnerLife.current?.money(
+            listOfNotNull(
+                com.opendroid.ai.core.life.inner.Money.fraction(d?.talkUsdLeft, current.governor.talkUsdPerDay),
+                if (current.ownTimeOn) com.opendroid.ai.core.life.inner.Money.fraction(d?.ownUsdLeft, current.governor.ownUsdPerDay) else null
+            ).minOrNull()
+        )
         return SelfModel(
             body = bodyFacts.body,
             senses = SelfModel.Senses(

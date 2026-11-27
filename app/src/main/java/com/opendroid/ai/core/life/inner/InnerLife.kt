@@ -62,6 +62,9 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
     private var noticedAt = 0L
     private var noticed = ""
     private var lastFeltAt = 0L
+    /** The fraction of her budget left now and as it was when she last felt it ([Money]). */
+    private var purse: Double? = null
+    private var purseFelt: Double? = null
     private var lastUrgeAt = 0L
     private var lastAbsorbFeelAt = 0L
     private var lastSaved = 0L
@@ -162,8 +165,19 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
     fun bodyFeelings(now: Long = clock()): List<AffectModel.Appraisal> = synchronized(lock) {
         if (now - lastFeltAt < FELT_EVERY_MILLIS) return emptyList()
         lastFeltAt = now
-        Interoception.appraisals(Interoception.felt(bodyAt(now)))
+        val money = purse?.let { fraction ->
+            Money.appraisals(purseFelt, fraction).also {
+                purseFelt = fraction
+                ensure()
+                drives = Drives.purse(drives, now, Money.scarcity(fraction))
+                dirty = true
+            }
+        }.orEmpty()
+        Interoception.appraisals(Interoception.felt(bodyAt(now))) + money
     }
+
+    /** What is left of her day's budget as a fraction of it ([Money.fraction]), or null where none is set: her purse, as of now. */
+    fun money(fraction: Double?) = synchronized(lock) { purse = fraction }
 
     /** [a] as she, with her disposition, takes it. */
     fun shape(a: AffectModel.Appraisal): AffectModel.Appraisal = synchronized(lock) { ensure(); Traits.appraised(traits.big5, a) }

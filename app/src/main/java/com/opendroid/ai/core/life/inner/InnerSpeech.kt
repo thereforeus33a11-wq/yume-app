@@ -99,6 +99,31 @@ object InnerSpeech {
         }
     }
 
+    // ── Saying it again (1.0.22) ──────────────────────────────────────────────────────
+    // REVISE is a second request to the model on her own route, in her own voice (her card is the system prompt, as in her
+    // sleep pass): it gets her draft and her own reason for not being satisfied with it, and writes the line again. There is
+    // no wording of what the line should be and no check of what it says; only a failed or empty or cut-off answer falls back to
+    // the draft she wrote.
+
+    /** What is added to her card for rereading a draft: the task, and that the answer is the line alone. */
+    const val REVISE_SYSTEM =
+        "You are rereading a line you drafted before it goes out. Answer with the line only, the way you would say it: " +
+            "no quotes, no notes, no explanation of what you changed."
+
+    /** The one turn of the request: her draft and what she felt about it ([Verdict.why]). */
+    fun revisePage(draft: String, why: String, answering: Boolean): String =
+        "You drafted this " + (if (answering) "in answer to him" else "on your own, to say to him") + ":\n" + draft.trim() +
+            "\n\nYou reread it and felt: " + why + ".\nSay it again the way it should be, in your own voice. " +
+            "If on a second look you would send it as it is, send it as it is."
+
+    const val REVISE_MAX_TOKENS = 600
+
+    /** What she sends: the line she wrote again, or her [draft] where the answer is empty or was cut off. Nothing else is judged. */
+    fun readRevision(answer: String?, cutOff: Boolean, draft: String): String {
+        val line = answer?.trim().orEmpty()
+        return if (line.isEmpty() || cutOff) draft else line
+    }
+
     private fun whyHold(a: Appraisal): String = when {
         a.redundancy >= max(a.goal, a.relationship) -> "you had just said nearly this"
         a.goal >= a.relationship -> "you are in the middle of something and it can wait"
