@@ -1657,7 +1657,7 @@ object PersonaOwnTime {
                 "your last go: line did not start: $words. the app could not tell how the phone was folded, so it could not tell which way a camera faced."
             HerLog.NotStarted.NO_HANDS ->
                 "your last go: line did not start: $words. the app's accessibility service is off on his phone, so it can neither see his screen nor move on it."
-            HerLog.NotStarted.SCREEN_LOCKED -> "your last go: line did not start: $words. his screen was off or locked: nothing on it works then."
+            HerLog.NotStarted.SCREEN_LOCKED -> "your last go: line did not start: $words. his screen was off or locked: nothing on it works then. on a folding phone the main screen is off while it is folded, and only he can open it."
             HerLog.NotStarted.ON_A_CALL -> "your last go: line did not start: $words. a phone call was going on."
             HerLog.NotStarted.HIS_SOUND -> "your last go: line did not start: $words. his music or a video of his was playing: he may be watching or listening."
             HerLog.NotStarted.IN_HIS_HAND -> "your last go: line did not start: $words. he was using his phone just then."
