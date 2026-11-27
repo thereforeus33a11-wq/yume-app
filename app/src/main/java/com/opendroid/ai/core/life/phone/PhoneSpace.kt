@@ -306,9 +306,13 @@ class PhoneSpace(
         val now = screen ?: return Did("the screen could not be read, so nothing was tapped")
         if (opensLeft <= 0) return Did("you opened as much as an outing opens, so nothing was tapped")
         val shown = items
+        var byMemory = false
         val target = when {
             verb.n != null -> shown.getOrNull(verb.n - 1) ?: return Did("there is no item ${verb.n} on the screen, so nothing was tapped")
-            verb.words != null -> named(verb.words, now) ?: return Did("nothing on the screen reads \"${verb.words}\", so nothing was tapped")
+            verb.words != null -> named(verb.words, now)
+                // 1.0.22: no label matched; where a tap on it worked here before, checked against what is there now.
+                ?: remembered(verb.words, now)?.also { byMemory = true }
+                ?: return Did("nothing on the screen reads \"${verb.words}\", so nothing was tapped")
             else -> return Did("nothing was named, so nothing was tapped")
         }
         // The guard first, every time: a node her words found need not be one she was shown.
@@ -333,8 +337,9 @@ class PhoneSpace(
             false -> "nothing on the screen changed"
             null -> "you could not read what came of it"
         }
-        lastHand = "${tapped.hand}; $result"
-        return Did("tapped \"${short(label)}\"; ${tapped.hand}; $result", opened = short(label), moved = changed, misses = tapped.misses, quirks = tapped.quirks)
+        val memory = if (byMemory) "; no label said it, you went by where it was last time" else ""
+        lastHand = "${tapped.hand}$memory; $result"
+        return Did("tapped \"${short(label)}\"; ${tapped.hand}$memory; $result", opened = short(label), moved = changed, misses = tapped.misses, quirks = tapped.quirks)
     }
 
     private suspend fun back(body: MotorModel.Body): Did {
@@ -805,6 +810,18 @@ class PhoneSpace(
             ?.first
     }
 
+    /**
+     * What she remembers of where a tap on [words] worked in this app ([com.opendroid.ai.core.life.inner.Experience.whereWas]),
+     * for when no label on the screen is them: the control that is under that place now, if it can stand for what she means.
+     * Checked against the current screen: nothing there, or a control that says it is something else, is not it. It is then
+     * tapped like any other, under the same guards.
+     */
+    private fun remembered(words: String, now: Screen): ScreenNode? {
+        val spot = com.opendroid.ai.core.life.inner.InnerLife.current?.app(now.packageName)
+            ?.let { com.opendroid.ai.core.life.inner.Experience.whereWas(it, words) }
+        return byMemory(spot, words, now.width, now.height, items.ifEmpty { now.tappable })
+    }
+
     /** The real tabs ([LookOnly.isTab]): the bottom bar, a row at the top with one selected, and tab widgets anywhere. */
     private fun tabsOf(now: Screen): List<ScreenNode> {
         val widgets = now.tappable.filter {
@@ -814,6 +831,21 @@ class PhoneSpace(
     }
 
     companion object {
+
+        /**
+         * The control that stands where [spot] (shares of the screen) was remembered, among [candidates]: the smallest that
+         * holds the point, if it says nothing of itself (an icon) or says [words]; a control that says something else is not
+         * what she remembers, and nor is an empty place.
+         */
+        internal fun byMemory(spot: Pair<Double, Double>?, words: String, width: Int, height: Int, candidates: List<ScreenNode>): ScreenNode? {
+            if (spot == null || width <= 0 || height <= 0) return null
+            val x = spot.first * width
+            val y = spot.second * height
+            val there = candidates.filter { it.bounds.contains(x, y) }.minByOrNull { it.bounds.area } ?: return null
+            val shown = LookOnly.normal(there.shownLabel)
+            val wanted = LookOnly.normal(words).removePrefix("the ").trim()
+            return there.takeIf { shown.isEmpty() || (wanted.isNotEmpty() && (shown.contains(wanted) || wanted.contains(shown))) }
+        }
         const val MAX_SEARCHES = 30
         const val MAX_OPENS = 200
 
