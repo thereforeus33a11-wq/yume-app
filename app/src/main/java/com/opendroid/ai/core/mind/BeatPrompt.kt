@@ -161,8 +161,8 @@ object BeatPrompt {
     const val VOICE_GOING = "stop and yield drop what you are saying, at a word; change: <words> drops it and says the new words instead; a say: follows what you are saying"
 
     /** 1.0.19: in place of her go: lines, while her own life or her own time is off in his settings. */
-    const val OWN_LIFE_OFF = "go: <what>   not read now: \"Her own life\" or \"Her own time\" is switched off in his settings, and only he can switch it on. " +
-        "Switched on, you go off on your own, in your own space and on his phone, in his apps, and scroll, tap, watch and type there yourself."
+    const val OWN_LIFE_OFF = "go: <what>   not read now: his switch for your own life, or for your own time, is off, and only he can switch it on. " +
+        "switched on, you go off on your own, in your own space and on his phone, in his apps, and scroll, tap, watch and type there yourself."
 
     /** In place of her pace, while his switch for time of her own is off. */
     const val OWN_TIME_OFF = "time of your own is switched off in his settings: your mind runs only while he is with you and rests between his visits. " +

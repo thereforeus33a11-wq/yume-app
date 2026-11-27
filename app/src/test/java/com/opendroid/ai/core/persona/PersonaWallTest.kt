@@ -81,6 +81,7 @@ class PersonaWallTest {
             "core/mind/Tempo.kt", // her next: line, read as a moment's is, becomes her standing gap (the old own-time plan, in her tempo)
             "core/agent/FixedLines.kt", // the phone's own approval line names a command of hers by her name, and nothing more of her
             "ui/screens/ChatScreen.kt", // the phone's own rows are labelled as the phone's by the badges they are kept under
+            "core/life/phone/PhoneOuting.kt", // 1.0.19: what happens on the phone is appraised by her affect model, the type only (Mind.happened)
             "core/mind/StreamChanges.kt" // a feel line of hers written outside her stream is told with its age, as her notes say theirs
         )
         val users = kotlinSources()

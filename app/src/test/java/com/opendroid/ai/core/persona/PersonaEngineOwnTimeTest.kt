@@ -224,7 +224,7 @@ class PersonaEngineOwnTimeTest {
         // The prompt is the one for a moment, not for a reply.
         assertTrue(system.contains("- What you write now is not a reply to him."))
         assertFalse(system.contains("- What you write now is text only"))
-        assertTrue(system.contains("- You cannot see his screen now: no screenshot is taken for a moment of your own."))
+        assertTrue(system.contains("- No screenshot of his screen is taken for a moment of your own"))
         // Order: her notes, her thoughts, the app's lines, the talk, the moment.
         val order = listOf(
             "=== YOUR OWN NOTES", PersonaThoughtLines.HEADING, "=== WHAT THE APP WROTE IN THIS CHAT LATELY",

@@ -117,7 +117,9 @@ class PhoneRecordPromptTest {
             setOf(
                 "core/persona/PhoneRecordLink.kt", "core/persona/PersonaEngine.kt", "core/persona/PersonaPrompts.kt",
                 "core/persona/PersonaOwnTime.kt", "core/record/RecordForHer.kt", "core/record/RecordLines.kt",
-                "core/record/PhoneRecord.kt", "di/PhoneRecordModule.kt"
+                "core/record/PhoneRecord.kt", "di/PhoneRecordModule.kt",
+                // 1.0.19: reads her own outing log (HerLog.entries()) for how many times she has been in the app: not the record
+                "core/life/phone/PhoneOuting.kt"
             ),
             readers
         )

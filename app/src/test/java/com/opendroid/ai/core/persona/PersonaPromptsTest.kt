@@ -329,7 +329,7 @@ class PersonaPromptsTest {
     fun `what she is told about his screen is true whether or not her model is given pictures`() {
         // Her model is given pictures: "read my screen" brings her the screenshot.
         val looks = screenLine(attached = false, seesScreenshots = true)
-        assertTrue(looks.startsWith("- You cannot see his screen in this reply: no screenshot came with his last message."))
+        assertTrue(looks.startsWith("- No screenshot of his screen came with his last message."))
         assertTrue(looks.contains("a screenshot comes to you with that message and you look yourself"))
         assertTrue(looks.contains("This chat's own window is never captured"))
         assertTrue(looks.contains("the app's own reader reads the screen to him itself"))

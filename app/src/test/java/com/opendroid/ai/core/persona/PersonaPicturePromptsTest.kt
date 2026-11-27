@@ -221,10 +221,10 @@ class PersonaPicturePromptsTest {
     fun `the line about his screen stays true next to her picture`() {
         val withPicture = prompt(ownPictureAttached = true, ownPictureCaption = "nails")
         // Her picture is not a screenshot: she is still told she cannot see his screen.
-        assertTrue(withPicture.contains("- You cannot see his screen in this reply: no screenshot came with his last message."))
+        assertTrue(withPicture.contains("- No screenshot of his screen came with his last message."))
         assertFalse(withPicture.contains("A screenshot of his screen is attached"))
         // The two lines stand next to each other, the screen first.
-        val screen = withPicture.indexOf("- You cannot see his screen in this reply:")
+        val screen = withPicture.indexOf("- No screenshot of his screen came with his last message.")
         val picture = withPicture.indexOf("- A picture of you is attached")
         assertTrue(screen in 0 until picture)
         assertEquals(1, withPicture.substring(screen, picture).count { it == '\n' })

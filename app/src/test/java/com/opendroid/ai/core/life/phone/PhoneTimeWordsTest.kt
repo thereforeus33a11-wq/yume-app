@@ -103,7 +103,8 @@ class PhoneTimeWordsTest {
             now
         )
         assertTrue(lines[0], lines[0].contains("was on his phone in tiktok: 14 scrolls, opened 1 thing (\"nene_gal profile\")"))
-        assertTrue(lines[1], lines[1].contains("That ends it: the app gives him his screen back as it was."))
+        assertTrue(lines[1], lines[1].contains("It goes on while he writes or talks to you"))
+        assertTrue(lines[1], lines[1].contains("go: stop"))
         assertFalse(lines[1].contains("It waits while you two talk"))
     }
 

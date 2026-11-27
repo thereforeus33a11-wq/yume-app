@@ -48,7 +48,7 @@ class SensesWallTest {
                 inOwnTime = inOwnTime, attachedLine = attached, lookLine = look
             )
         val plain = prompt()
-        assertTrue(plain.contains("- You cannot see his screen in this reply: no screenshot came with his last message."))
+        assertTrue(plain.contains("- No screenshot of his screen came with his last message."))
         val withPicture = prompt(attached = HIS_PICTURE_ATTACHED_LINE)
         assertTrue(withPicture.contains(HIS_PICTURE_ATTACHED_LINE + "\n"))
         assertFalse(withPicture.contains("no screenshot came with his last message"))

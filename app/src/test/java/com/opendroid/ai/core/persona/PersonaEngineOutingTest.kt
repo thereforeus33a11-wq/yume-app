@@ -189,7 +189,7 @@ class PersonaEngineOutingTest {
         // A step says it is a step: its own block, then the page; the last block is not hers to take orders from.
         assertTrue(system.contains("- What you write now is not a reply to him. You are out on your own: the block YOUR OUTING further down says what that is and what becomes of each line; the block after it is only what is in front of you."))
         assertFalse(system.contains("It is a moment of your own: the last block of this text"))
-        assertTrue(system.contains("- You cannot see his screen now: no screenshot is taken while you are out on your own."))
+        assertTrue(system.contains("- No screenshot of his screen is taken while you are out on your own"))
         assertFalse(system.contains("no screenshot is taken for a moment of your own"))
         // Nothing runs from a step: plans and words for another person are not spoken of there.
         assertFalse(system.contains("- A plan made from his own command"))

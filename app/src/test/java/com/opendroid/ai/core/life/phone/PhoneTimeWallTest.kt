@@ -57,8 +57,8 @@ class PhoneTimeWallTest {
         val verbs = space.split("private suspend fun ").drop(1)
         val door = verbs.single { it.startsWith("tapOn(") }
         val steps = listOf(
-            "motion.lead(energy)", "hands.screen()", "LookOnly.tap(node, fresh, app, asTab)", "LookOnly.keepOff(node, fresh, app)",
-            "motion.press(area, node.bounds, energy, keepOff)", "LookOnly.under(", "if (!press(touch)) return Tapped.Cut"
+            "motion.lead(at, choices)", "hands.screen()", "LookOnly.tap(node, fresh, app, asTab)", "LookOnly.keepOff(node, fresh, app)",
+            "motion.press(area, node.bounds, at, keepOff", "blocked(touch.start.x", "if (!press(touch)) return Tapped.Cut"
         ).map { door.indexOf(it) }
         assertTrue("$steps", steps.all { it >= 0 } && steps == steps.sorted())
         assertFalse(space.contains("motion.tap("))
@@ -99,7 +99,9 @@ class PhoneTimeWallTest {
         assertEquals(
             setOf(
                 "core/life/phone/HumanMotion.kt", "core/life/phone/PhoneSpace.kt", "core/life/phone/PhoneOuting.kt",
-                "core/life/phone/HisScreen.kt", "core/life/phone/PhonePrompt.kt", "accessibility/LentScreenHands.kt"
+                "core/life/phone/HisScreen.kt", "core/life/phone/PhonePrompt.kt", "accessibility/LentScreenHands.kt",
+                // 1.0.19: the motor model her hands are built on, and what she is told of the screen's geometry
+                "core/life/phone/MotorModel.kt", "core/life/phone/PhoneAwareness.kt"
             ),
             users
         )
@@ -119,7 +121,7 @@ class PhoneTimeWallTest {
         assertTrue(outing.contains("if (step.said.isNotEmpty()) {"))
         // The log is written through its tally only.
         for (call in Regex("""\blog\.(\w+)\(""").findAll(outing).map { it.groupValues[1] }) {
-            assertTrue(call, call in setOf("start", "update", "end", "phoneMinutes"))
+            assertTrue(call, call in setOf("start", "update", "end", "phoneMinutes", "entries"))
         }
         // The record is built from counts, her search words and how it ended: never the screen, her thoughts or what she opened.
         val record = outing.substringAfter("OutingEntries.PhoneTime(").substringBefore("back(came(")

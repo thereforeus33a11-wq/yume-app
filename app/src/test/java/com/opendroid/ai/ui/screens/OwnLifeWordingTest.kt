@@ -43,13 +43,12 @@ class OwnLifeWordingTest {
             ),
             OutingKind.Kind.entries.toSet()
         )
-        assertTrue(LEND_HINT.contains("She has no accounts of her own, so it is your app and your account, and she only looks"))
-        assertTrue(LEND_HINT.contains("ends the moment you touch the phone, lock it, or a call or a notification comes up"))
+        assertTrue(LEND_HINT.contains("It is your app and your account, so what she does there is done as you"))
+        assertTrue(LEND_HINT.contains("ends when you press Stop, lock the phone, or a call comes"))
         // What it does to his account that he would not see otherwise: her searches and views are his account's history.
         assertTrue(
             LEND_HINT.contains(
-                "Her searches and the videos and posts she opens are made from your account, so they show in that app's search and " +
-                    "watch history and can change what it recommends to you."
+                "her searches and the videos and posts she opens show in that app's history and can change what it recommends to you."
             )
         )
         assertTrue(source("ui/screens/PersonaSettingsCards.kt").contains("checked = config.personaLendScreen,"))

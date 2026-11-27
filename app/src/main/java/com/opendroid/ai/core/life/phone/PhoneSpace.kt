@@ -473,9 +473,12 @@ class PhoneSpace(
         watch.herMove(at, at + (typing?.totalMillis ?: 0L) + SEARCH_MILLIS)
         if (typing != null) {
             val step = max(1, ceil(typing.events.size / MAX_REPLAYS.toDouble()).toInt())
+            // Each state of the box is shown as she goes; where the box will not take a half-written line she keeps typing
+            // (the time passes) and the final text goes in at the end, which is what decides.
+            var shows = true
             typing.events.forEachIndexed { i, e ->
                 wait(e.delayMillis)
-                if (i < typing.events.lastIndex && i % step == 0 && e.text.isNotEmpty() && !hands.type(field, e.text)) return Typed(false, "")
+                if (shows && i < typing.events.lastIndex && i % step == 0 && e.text.isNotEmpty() && !hands.type(field, e.text)) shows = false
             }
         }
         val written = typing?.finalText ?: words

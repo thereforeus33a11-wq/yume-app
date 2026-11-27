@@ -79,9 +79,9 @@ class HumanMotionTest {
     @Test
     fun `reading takes longer when tired and less in a hurry, and longer for Japanese`() {
         val m = HumanMotion(noise = MotorModel.Noise.NONE)
-        assertTrue(m.reading(800, 0.0, Body(fatigue = 1.0)) > m.reading(800, 0.0, Body()))
-        assertTrue(m.reading(800, 0.0, Body(hurry = 1.0)) < m.reading(800, 0.0, Body()))
-        assertTrue(m.reading(800, 1.0, Body()) > m.reading(800, 0.0, Body()))
+        assertTrue(m.reading(120, 0.0, Body(fatigue = 1.0)) > m.reading(120, 0.0, Body()))
+        assertTrue(m.reading(120, 0.0, Body(hurry = 1.0)) < m.reading(120, 0.0, Body()))
+        assertTrue(m.reading(120, 1.0, Body()) > m.reading(120, 0.0, Body()))
     }
 
     @Test

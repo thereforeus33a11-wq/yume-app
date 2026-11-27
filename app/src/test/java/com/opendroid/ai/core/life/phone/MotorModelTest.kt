@@ -190,7 +190,7 @@ class MotorModelTest {
         var fixed = 0
         var slower = 0
         for (seed in 0 until 300) {
-            val b = Body(fatigue = 0.9, hurry = 0.9)
+            val b = Body(fatigue = 0.5, hurry = 0.4)
             val t = MotorModel.typing(text, kb, area, b, Noise.of(Random(seed.toLong())))
             if (t.typos > 0 && t.finalText == text) {
                 fixed++

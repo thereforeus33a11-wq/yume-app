@@ -415,7 +415,7 @@ class PersonaEnginePicturesTest {
         // Her prompt says so, and the request carries it on his first message.
         val prompt = chatPrompt(ownPicture = picture)
         assertTrue(prompt.contains("- A picture of you is attached to the first message below: your own picture, kept on this phone. Its caption: nails, gold tips. It is you, not his screen."))
-        assertTrue(prompt.contains("- You cannot see his screen in this reply: no screenshot came with his last message."))
+        assertTrue(prompt.contains("- No screenshot of his screen came with his last message."))
         assertFalse(prompt.contains(PersonaPrompts.PICTURES_HEADING))
         val sent = PersonaPictureRules.withOwnPicture(dialogue, picture)
         assertEquals(base64Of("c"), sent.first().imageBase64)

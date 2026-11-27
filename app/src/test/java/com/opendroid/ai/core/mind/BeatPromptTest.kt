@@ -31,7 +31,8 @@ class BeatPromptTest {
         assertTrue(a.contains(SelfModel.HEADING_START))
         assertTrue(rules.contains("\"he, aloud\""))
         assertTrue(rules.contains("  " + PersonaOwnTime.commandLine(true, PersonaRein.ASK, inStream = true)))
-        assertFalse(rules.contains("go: <what>"))
+        assertFalse(rules.contains("you go off on your own for a while"))
+        assertTrue(rules.contains(BeatPrompt.OWN_LIFE_OFF))
         val deaf = BeatPrompt.rules(hearsSound = false, ownLife = true, actions = false)
         assertFalse(deaf.contains("\"he, aloud\""))
         assertTrue(deaf.contains("go: <what>"))
@@ -113,7 +114,8 @@ class BeatPromptTest {
         // No picture where none can be made; no go: without her own life.
         val plain = BeatPrompt.rules(hearsSound = true, ownLife = false, actions = true, own = PersonaOwnTime.StreamMarks(makesPictures = false, life = life, bounds = bounds))
         assertFalse(plain.contains("make a picture of me"))
-        assertFalse(plain.contains("go: <what>"))
+        assertFalse(plain.contains("you go off on your own for a while"))
+        assertTrue(plain.contains(BeatPrompt.OWN_LIFE_OFF))
         // Her stream has beats, not moments: no line of her own time in the rules speaks of a moment, and none of what moves is in them.
         val all = BeatPrompt.rules(hearsSound = true, ownLife = true, actions = true, own = PersonaOwnTime.StreamMarks(makesPictures = true, life = life, bounds = bounds))
         assertFalse(all, Regex("""\b(per|next|this|your last) moment\b|\bmoments\b|moment of your own""").containsMatchIn(all))

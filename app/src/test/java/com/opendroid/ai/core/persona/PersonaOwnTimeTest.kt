@@ -983,7 +983,7 @@ class PersonaOwnTimeTest {
             assertFalse(onlyInAReply, chatPrompt(inOwnTime = true, ownActions = false).contains(onlyInAReply))
         }
         // No screenshot is ever taken for it, and no message of his is spoken of as the last one.
-        assertTrue(moment.contains("- You cannot see his screen now: no screenshot is taken for a moment of your own."))
+        assertTrue(moment.contains("- No screenshot of his screen is taken for a moment of your own"))
         assertFalse(moment.contains("his last message"))
         // The app's lines are not at the bottom there: the talk and the block of the moment follow them.
         assertTrue(reply.contains("only once one of the app's lines at the bottom says it was."))

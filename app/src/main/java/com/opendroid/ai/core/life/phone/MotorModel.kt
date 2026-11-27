@@ -149,7 +149,7 @@ object MotorModel {
 
     /** The factor her body puts on every movement time: fatigue and low mood slow it, hurry and arousal quicken it. */
     fun slowness(body: Body): Double =
-        ((1.0 + 0.45 * body.fatigue + 0.25 * body.lowMood) * (1.0 - 0.25 * body.familiarity) * (1.0 - 0.30 * body.hurry) * (1.0 - 0.10 * body.arousal))
+        ((1.0 + 0.30 * body.fatigue + 0.25 * body.lowMood) * (1.0 - 0.15 * body.familiarity) * (1.0 - 0.30 * body.hurry) * (1.0 - 0.10 * body.arousal))
             .coerceAtLeast(0.4)
 
     /** Fitts's law: seconds to move [distMm] to a target [widthMm] wide. */
@@ -163,8 +163,10 @@ object MotorModel {
 
     /** Signal-dependent noise: the endpoint's standard deviation, mm, for a reach whose peak speed is [speed]. */
     fun endpointSd(speed: Double, body: Body, regrip: Boolean = false): Double {
-        val base = SD0_MM * (1.0 + 0.8 * body.fatigue + 0.4 * body.arousal) * (1.0 - 0.35 * body.familiarity)
-        return (base + SD_PER_SPEED * speed) * (if (regrip) REGRIP_SPREAD else 1.0)
+        // Fatigue and arousal raise the whole noise (tremor, poorer force control); a practised hand has a better internal
+        // model of its own thumb and lowers it. Her slowing in tiredness is smaller than this, so she is less exact tired.
+        val control = (1.0 + 1.2 * body.fatigue + 0.4 * body.arousal) * (1.0 - 0.5 * body.familiarity)
+        return (SD0_MM + SD_PER_SPEED * speed) * control * (if (regrip) REGRIP_SPREAD else 1.0)
     }
 
     /** Hick's law: seconds to choose among [choices] things, slowed by fatigue and low mood and shortened by practice. */
@@ -469,6 +471,7 @@ object MotorModel {
             if (hit == '\b') {
                 // Backspace landed where a letter was meant: it deletes the last character.
                 if (buffer.isNotEmpty()) buffer.setLength(buffer.length - 1)
+                if (errorAt >= buffer.length) errorAt = -1
                 events += KeyEvent(buffer.toString(), (movementSeconds(keyMm, keyMm, body, KEY_A, KEY_B) * 1_000).roundToLong(), true)
                 typos++
                 // The letter before it is gone: it is typed again.
