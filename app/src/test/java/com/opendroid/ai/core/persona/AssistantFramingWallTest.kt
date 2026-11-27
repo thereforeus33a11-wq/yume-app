@@ -45,6 +45,8 @@ class AssistantFramingWallTest {
         "core/persona/PersonaPrompts.kt" to "i apologize",
         "core/persona/PersonaPrompts.kt" to "my apologies",
         "core/persona/PersonaPrompts.kt" to "as a language model",
+        "core/persona/PersonaPrompts.kt" to "as an assistant",
+        "core/persona/PersonaPrompts.kt" to "as a helpful assistant",
         "core/persona/PersonaPrompts.kt" to "i'm unable",
         "core/persona/PersonaPrompts.kt" to "i am unable",
         "core/persona/PersonaPictureRules.kt" to "as an ai",

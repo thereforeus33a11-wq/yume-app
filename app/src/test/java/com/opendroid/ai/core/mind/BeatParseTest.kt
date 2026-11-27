@@ -29,7 +29,7 @@ class BeatParseTest {
         assertEquals(Act.Stance("listening", null), BeatParse.line("stance: listening | mm: soft laugh"))
         // The rules offer no pick-list of noises (none can play yet): her stance in her own words, and a noise she names is read.
         val rules = BeatPrompt.rules(hearsSound = true, ownLife = false, actions = true)
-        assertTrue(rules.contains("    stance: <how you listen>   (kept as your stance while you listen)\n"))
+        assertTrue(rules.contains("    stance: <how i listen>   (kept as my stance while i listen)\n"))
         assertFalse(rules.contains("mm: un"))
         assertFalse(rules.contains(BeatParse.Sound.OFFERED))
         // No mark that does nothing is laid out: no want: / project: line, no attend: him or the room, no "nothing more comes of".

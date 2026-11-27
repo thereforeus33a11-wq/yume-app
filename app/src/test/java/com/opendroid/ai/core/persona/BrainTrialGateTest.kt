@@ -31,6 +31,12 @@ import java.net.InetAddress
 @Config(sdk = [35], application = MigrationTestApplication::class)
 class BrainTrialGateTest {
 
+    /** Her sampling follows her state; a try is held at her resting temperature, whatever an earlier test left running. */
+    @org.junit.Before
+    fun herStateIsAtRest() {
+        com.opendroid.ai.core.life.inner.InnerLife.use(null)
+    }
+
     private val custom = PersonaEngineTestSetup.CUSTOM
     private val server = MockWebServer().also { it.start(InetAddress.getByName("127.0.0.1"), 0) }
     private val endpoint = server.url("/v1").toString()

@@ -59,7 +59,7 @@ class BrainTrialWiringTest {
         assertTrue(source("ui/viewmodel/BrainTrialViewModel.kt").contains("hisLooks.get().replyFact(config, makesPictures = engine.makesPictures(config))"))
         // The request: her reply's own sampling, room and format, marked as hers.
         val request = loop.substringAfter("val chatRequest = LLMRequest(").substringBefore("provider.streamComplete(")
-        assertTrue(request.contains("temperature = if (personaOn) com.opendroid.ai.core.persona.PersonaEngine.CHAT_TEMPERATURE else 0.5f"))
+        assertTrue(request.contains("temperature = if (personaOn) com.opendroid.ai.core.persona.PersonaEngine.herTemperature() else 0.5f"))
         assertTrue(request.contains("maxTokens = if (personaOn) com.opendroid.ai.core.persona.PersonaEngine.CHAT_MAX_TOKENS else 500"))
         assertTrue(request.contains("responseFormat = ResponseFormat.TEXT"))
         assertTrue(loop.contains("if (personaOn) persona.withChatModel(chatRequest, chatConfig) else chatRequest"))

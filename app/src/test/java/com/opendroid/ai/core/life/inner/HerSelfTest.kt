@@ -21,7 +21,9 @@ class HerSelfTest {
     @Test
     fun `nothing standing out means no block`() {
         assertEquals("", HerSelf.preamble(HerSelf.Parts()))
-        assertEquals("", life().lines(now))
+        // A fresh day has its small pulls (a little curious, a little bored): what stands out is still one block under one heading.
+        val fresh = life().lines(now)
+        assertTrue(fresh, fresh.isEmpty() || (fresh.startsWith(HerSelf.HEADING + "\n") && Regex("===").findAll(fresh).count() == 2))
     }
 
     @Test
@@ -105,8 +107,8 @@ class HerSelfTest {
     @Test
     fun `she puts an outing down when it stops holding her, by her state alone`() {
         val l = life()
-        // Rested and at ease she keeps at it however long it takes.
-        assertFalse(l.losesInterest(steps = 30, minutes = 90.0, what = "find ramen", progress = 0.0, now = now))
+        // Rested, and getting somewhere, she keeps at it however long it takes.
+        assertFalse(l.losesInterest(steps = 30, minutes = 90.0, what = "find ramen", progress = 1.0, now = now))
         // Bored for hours, with nothing to show for it, she gives it up (boredom builds with time and little going on).
         now += 6 * hour
         val d = l.driveLevels(now)

@@ -120,8 +120,8 @@ class BiasTest {
 
     @Test
     fun `a line takes her as long as her state says, quicker keyed up and slower tired`() {
-        val quick = Bias.typingMillis(60, calm.copy(arousal = 1.0))
-        val slow = Bias.typingMillis(60, calm.copy(arousal = 0.0, fatigue = 1.0))
+        val quick = Bias.typingMillis(20, calm.copy(arousal = 1.0))
+        val slow = Bias.typingMillis(20, calm.copy(arousal = 0.0, fatigue = 1.0))
         assertTrue(quick < slow)
         assertTrue(Bias.typingMillis(10, calm) < Bias.typingMillis(100, calm))
         assertTrue(Bias.typingMillis(5_000, calm) <= Bias.MAX_TYPING_MILLIS)

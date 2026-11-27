@@ -254,11 +254,11 @@ object ListeningBeats {
     fun toldLines(previous: BeatLines.Read?, talkGoesOn: Boolean): List<String> = buildList {
         if (previous == null) return@buildList
         if (previous.count(BeatLines.Act.READY) > 0) {
-            add(if (talkGoesOn) "your ready line was not said: he kept talking" else "your ready line was not said: nothing is spoken in this test")
+            add(if (talkGoesOn) "my ready line was not said: he kept talking" else "my ready line was not said: nothing is spoken in this test")
         }
-        if (previous.count(BeatLines.Act.SAY) > 0) add("your line was not said: nothing is spoken in this test")
+        if (previous.count(BeatLines.Act.SAY) > 0) add("my line was not said: nothing is spoken in this test")
         if (previous.acts.any { it == BeatLines.Act.CUT_NOW || it == BeatLines.Act.CUT_AT_BREATH || it == BeatLines.Act.CUT_UNTIMED }) {
-            add("your cut-in was not said: a recording plays on and cannot be talked over")
+            add("my cut-in was not said: a recording plays on and cannot be talked over")
         }
     }
 
@@ -324,11 +324,11 @@ object ListeningBeats {
 
     private fun rules(byTranscript: Boolean): String {
         val how = if (byTranscript) {
-            "It plays to you now the way he would reach you live while your brain cannot hear sound: about every 2 seconds you get the newest of his words as the phone wrote them down, and your next beat goes as soon as your last has ended, while he goes on; a beat with nothing in it is hush too. It is a transcript, not his voice, and it can be wrong: while he is still talking you get his newest few seconds read again, and once he pauses the whole stretch written down."
+            "It plays to me now the way he would reach me live while my brain cannot hear sound: about every 2 seconds i get the newest of his words as the phone wrote them down, and my next beat goes as soon as my last has ended, while he goes on; a beat with nothing in it is hush too. It is a transcript, not his voice, and it can be wrong: while he is still talking i get his newest few seconds read again, and once he pauses the whole stretch written down."
         } else {
-            "It plays to you now the way he would reach you live: about every 2 seconds you get the newest stretch of his voice as sound, and your next beat goes as soon as your last has ended, while he goes on; a beat with nothing in it is hush too."
+            "It plays to me now the way he would reach me live: about every 2 seconds i get the newest stretch of his voice as sound, and my next beat goes as soon as my last has ended, while he goes on; a beat with nothing in it is hush too."
         }
-        val heard = if (byTranscript) "the newest of his words, as you took them" else "the newest stretch, as you heard it"
+        val heard = if (byTranscript) "the newest of his words, as i took them" else "the newest stretch, as i heard it"
         return RULES_TEMPLATE.replace("{how}", how).replace("{heard}", heard)
             .replace("{sounds}", com.opendroid.ai.core.mind.BeatParse.Sound.OFFERED)
             .replace("{room}", com.opendroid.ai.core.mind.BeatPrompt.roomWords(MAX_TOKENS).toString())
@@ -336,17 +336,17 @@ object ListeningBeats {
 
     private val RULES_TEMPLATE = """
         === LISTENING: A TEST HE SET UP ("Measure her brain") ===
-        He recorded himself talking and chose the recording for this test, so that he can see how you listen while someone talks. {how} Nothing you write in this test is said aloud, and none of it is kept: the phone counts only which kinds of line you wrote.
+        He recorded himself talking and chose the recording for this test, so that he can see how i listen while someone talks. {how} Nothing i write in this test is said aloud, and none of it is kept: the phone counts only which kinds of line i wrote.
 
         Each beat, write only these lines, each on its own line:
         1. One act line first:
-           hush (you stay quiet and keep listening; writing nothing is the same)
-           say: <words> (what you would say the moment you write it, over him if he is talking)
-           stance: <how you listen> | mm: {sounds} (the one small noise you would make now, or none)
-           ready: <words> (what you would say the moment he stops; ready: none if you would stay quiet)
-           cut: now | <words>, or cut: at his breath | <words> (you would cut in)
+           hush (i stay quiet and keep listening; writing nothing is the same)
+           say: <words> (what i would say the moment i write it, over him if he is talking)
+           stance: <how i listen> | mm: {sounds} (the one small noise i would make now, or none)
+           ready: <words> (what i would say the moment he stops; ready: none if i would stay quiet)
+           cut: now | <words>, or cut: at his breath | <words> (i would cut in)
         2. Then heard: <{heard}>. It is never said.
-        3. Then, if you like, << a thought of your own.
+        3. Then, if i like, << a thought of my own.
         A beat has room for a line or two, about {room} words, so keep it short.
         When a line says he has stopped talking, the recording is over.
     """.trimIndent()

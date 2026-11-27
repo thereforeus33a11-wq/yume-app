@@ -55,6 +55,12 @@ import java.util.concurrent.CopyOnWriteArrayList
 @Config(sdk = [35], application = MigrationTestApplication::class)
 class BrainTrialTest {
 
+    /** Her sampling follows her state; a try is held at her resting temperature, whatever an earlier test left running. */
+    @org.junit.Before
+    fun herStateIsAtRest() {
+        com.opendroid.ai.core.life.inner.InnerLife.use(null)
+    }
+
     private val custom = PersonaEngineTestSetup.CUSTOM
     private val seeing = VenicePrivateTier.SEEING_BRAIN
     private val encrypted = "e2ee-kimi-k2-6"

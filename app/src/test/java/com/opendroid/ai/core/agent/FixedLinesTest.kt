@@ -176,7 +176,7 @@ class FixedLinesTest {
             "A command from Yume. The plan has 2 steps: Send a message to Riya, Set an alarm for 07:00. Say approve to run it, or cancel.",
             FixedLines.Plain.approvalPrompt("2 steps", steps, true, false, false)
         )
-        assertTrue(FixedLines.Plain.approvalPrompt("2 steps", steps, true, true, false).startsWith("A command from Yume, with words from outside the two of us, so the phone asks me first. "))
+        assertTrue(FixedLines.Plain.approvalPrompt("2 steps", steps, true, true, false).startsWith("A command from Yume, with words from outside the two of you, so the phone asks you first. "))
     }
 
     @Test
@@ -200,7 +200,7 @@ class FixedLinesTest {
             assertEquals(line, line.lowercase(), line)
             assertFalse(line, notHerWords.containsMatchIn(line))
             // It says what happened, never what she should feel or do, and never that someone waits on her.
-            assertFalse(line, Regex("""\b(should|must|please|feel|do not|dont|never say|answer him|waits for me|waiting for me)\b""").containsMatchIn(line))
+            assertFalse(line, Regex("""\b(should|must|please|feel|do not|dont|never say|answer him|waits for you|waiting for you)\b""").containsMatchIn(line))
         }
     }
 }

@@ -131,7 +131,7 @@ class FixedLinesWiringTest {
         assertEquals(">> text riya the inspector comes on friday", herCommandLine("text riya the inspector comes on friday"))
         assertEquals(">> open the camera", herCommandLine("  open the camera "))
         assertEquals("My own command, as i wrote it:", HER_COMMAND_LABEL)
-        assertEquals("Shown to me first: the words in it may be someone else's.", HER_COMMAND_BORROWED_NOTE)
+        assertEquals("Shown to you first: the words in it may be someone else's.", HER_COMMAND_BORROWED_NOTE)
         for (label in listOf(HER_COMMAND_LABEL, HER_COMMAND_BORROWED_NOTE)) {
             assertFalse(label, Regex("""(?i)\b(i|my|me|mine)\b""").containsMatchIn(label))
         }
