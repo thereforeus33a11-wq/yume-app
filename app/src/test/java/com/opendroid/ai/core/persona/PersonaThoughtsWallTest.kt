@@ -143,7 +143,8 @@ class PersonaThoughtsWallTest {
         // What is handed back is the reply without them, whether there were any, and the sleep
         // one of them asks for, read off the line: never what they said.
         assertTrue(heard.contains("return Heard(split.text, split.marked, PersonaSleep.askedIn(split.thoughts), PersonaOwnTime.goInThoughts(split.thoughts))"))
-        assertTrue(engine.contains("class Heard(val text: String, val keptThoughts: Boolean, val sleep: PersonaSleep.Ask? = null)"))
+        assertTrue(engine.contains("class Heard(\n        val text: String,\n        val keptThoughts: Boolean,\n        val sleep: PersonaSleep.Ask? = null,"))
+        assertTrue(engine.contains("val go: PersonaOwnTime.Go? = null"))
         // What the sleep is read as holds a length or a clock time, and no text at all.
         val ask = source("core/persona/PersonaSleep.kt").substringAfter("sealed class Ask {").substringBefore("\n    }\n")
         assertFalse(ask, ask.contains("String"))

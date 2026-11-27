@@ -72,9 +72,10 @@ class PhoneTimeWallTest {
         val search = verbs.single { it.startsWith("search(") }
         val guard = search.indexOf("OutgoingGuard.check(words, his)")
         val typing = search.indexOf("LookOnly.typing(field)")
-        val typed = search.indexOf("hands.search(field, words)")
+        val typed = search.indexOf("keys(field, words, body, search = true)")
         assertTrue(guard in 0 until typing && typing < typed)
         assertEquals(1, Regex("""hands\.search\(""").findAll(space).count())
+        assertTrue(space.substringAfter("private suspend fun keys(").contains("if (search) hands.search(field, written) else hands.type(field, written)"))
         // The guard reads every app's labels and the major apps' view ids.
         val guardSource = code(source("core/life/phone/LookOnly.kt"))
         // Each of a node's words on its own, and its view id before any tab is let through (changed on purpose: one label was read).

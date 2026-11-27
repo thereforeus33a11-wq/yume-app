@@ -115,6 +115,10 @@ class PhoneOutingTest {
 
         /** The screen a tap on the search button opens. */
         @Volatile var afterSearchTap: Screen? = searchPage
+
+        /** The screen a tap on a post opens (1.0.19: a screen that did not change answers nothing, so depth moves only when it does), once. */
+        @Volatile var afterPostTap: Screen? = null
+        private var beforePostTap: Screen? = null
         @Volatile var frameNow: PhoneTime.Frame = PhoneTime.Frame.None("no picture in this test")
         val opened = CopyOnWriteArrayList<String>()
         val touches = CopyOnWriteArrayList<HumanMotion.Touch>()
@@ -158,12 +162,17 @@ class PhoneOutingTest {
                     touch.start.y in search.bounds.top.toFloat()..search.bounds.bottom.toFloat()
                 ) {
                     afterSearchTap?.let { screen = it }
+                } else if (afterPostTap != null && touch.parts.size == 1) {
+                    beforePostTap = screen
+                    screen = afterPostTap
+                    afterPostTap = null
                 }
                 return true
             }
 
             override suspend fun back(): Boolean {
                 backs++
+                beforePostTap?.let { screen = it; beforePostTap = null }
                 return true
             }
 
@@ -390,6 +399,7 @@ class PhoneOutingTest {
 
     @Test
     fun `a scroll outing opens his app, moves like a person, and gives his screen back`() {
+        time.afterPostTap = forYou.copy(nodes = forYou.nodes + ScreenNode(text = "nene_gal's page", bounds = Box(40, 300, 600, 360)))
         val host = host()
         reply(
             "<< THOUGHT_SENTINEL nene again lol\nfeel: amused | some | hours\ndo: scroll down",
