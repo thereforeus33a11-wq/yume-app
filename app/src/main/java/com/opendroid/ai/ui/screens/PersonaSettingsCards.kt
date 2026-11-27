@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -72,6 +73,7 @@ import com.opendroid.ai.data.models.SpeechTuning
 import com.opendroid.ai.data.models.personaOwnTimeKey
 import com.opendroid.ai.data.models.resolvedCloudTimeoutSeconds
 import com.opendroid.ai.ui.theme.AccentCyan
+import com.opendroid.ai.ui.theme.AccentRed
 import com.opendroid.ai.ui.theme.BorderColor
 import com.opendroid.ai.ui.theme.CardBackground
 import com.opendroid.ai.ui.theme.TextPrimary
@@ -684,6 +686,19 @@ fun PersonaSettingsCard(
             )
 
             PersonaPicturesRow(onOpenPictures)
+
+            // A context size for small models, not a steer on her: the refusal card sends him here.
+            SettingChoiceRow(
+                label = "How much of her files goes into a reply",
+                options = PersonaLibraryBudget.STEPS,
+                selected = config.personaLibraryChars,
+                onSelect = viewModel::updatePersonaLibraryChars
+            )
+            Text(
+                text = "All of her files are stored in the app. The card is in every reply; the pages that fit what you two are talking about are picked on this phone and added, up to this much.",
+                fontSize = 10.sp,
+                color = TextSecondary
+            )
 
             Box(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
@@ -2031,7 +2046,7 @@ internal const val HANDS_LEND_OFF = "\"Lend her your screen\" is off below, so y
 @Composable
 internal fun HerHandsStatus(config: LLMConfig) {
     val context = LocalContext.current
-    var refresh by remember { mutableStateOf(0) }
+    var refresh by remember { mutableIntStateOf(0) }
     val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->

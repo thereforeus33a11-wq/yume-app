@@ -359,6 +359,9 @@ class ReadingSpace(
                     is Wikipedia.Result.Found -> {
                         val article = result.value
                         val kid = KidGuard.flag(article.title, article.parts.firstOrNull().orEmpty().take(LEDE_CHARS), clock())
+                        // What she read is hers to know (1.0.21): the opening of a public article, kept on the phone as a fact
+                        // that fades unless she uses it. Not when the kid guard flagged it.
+                        if (kid == null) com.opendroid.ai.core.life.inner.InnerLife.current?.learn(article.title, article.parts.firstOrNull().orEmpty().take(300))
                         go(
                             View.Page(
                                 article.site, article.title, article.url, article.parts, 0, emptyList(), emptyList(),

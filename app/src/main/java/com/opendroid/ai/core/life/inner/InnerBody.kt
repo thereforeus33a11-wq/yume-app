@@ -35,7 +35,7 @@ object InnerBody {
         }
         try {
             val sm = app.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-            val hinge = sm?.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE)
+            val hinge = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) sm?.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE) else null
             if (sm != null && hinge != null) {
                 sm.registerListener(object : SensorEventListener {
                     override fun onSensorChanged(e: SensorEvent) {

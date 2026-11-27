@@ -368,12 +368,10 @@ class PersonaWordingTest {
         assertEquals("90 minutes", minutesLabel(90))
         assertTrue(ownTimeCountChoices(7).contains(7 to "7"))
         assertEquals(0 to "None: she has no time of her own", ownTimeCountChoices(24).first())
-        // Each of the two rows sets its own field, and is named for what it still bounds: the old way of waking her only.
+        // 1.0.21: the two rows are no longer offered (they steered her pacing); the stored values and their labels stay for the old way.
         val settings = java.io.File(main, "ui/screens/PersonaSettingsCards.kt").readText()
-        assertTrue(settings.contains("onSelect = viewModel::updatePersonaOwnTimeMinGap"))
-        assertTrue(settings.contains("onSelect = viewModel::updatePersonaOwnTimeMaxPerDay"))
-        assertTrue(settings.contains("label = OWN_TIME_OLD_GAP_LABEL,"))
-        assertTrue(settings.contains("label = OWN_TIME_OLD_COUNT_LABEL,"))
+        assertFalse(settings.contains("onSelect = viewModel::updatePersonaOwnTimeMinGap"))
+        assertFalse(settings.contains("onSelect = viewModel::updatePersonaOwnTimeMaxPerDay"))
         assertTrue(OWN_TIME_OLD_GAP_LABEL.startsWith("Old way only: "))
         assertTrue(OWN_TIME_OLD_COUNT_LABEL.startsWith("Old way only: "))
 

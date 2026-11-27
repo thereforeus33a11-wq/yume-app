@@ -198,7 +198,9 @@ class PersonaOwnTimeWiringTest {
         assertTrue(after.contains("wishGiven = moment.wishText != null,"))
         assertTrue(after.contains("bounds = bounds"))
         assertTrue(after.indexOf("memory.saveOwnTime(") in 0 until after.indexOf("ownTimeAlarm.set("))
-        assertTrue(after.contains("return OwnMoment(moment.said, moment.command, moment.unrun)"))
+        // 1.0.21: what she drafted passes her inner speech first; only her line (or nothing, if she held it back) and her command are handed back.
+        assertTrue(after.contains("return OwnMoment(said, moment.command, moment.unrun)"))
+        assertTrue(after.contains("inner.deliberate(moment.said,"))
         // Her thoughts are in nothing that is handed back.
         val handedBack = engine.substringAfter("data class OwnMoment(").substringBefore(")")
         assertEquals("val said: String, val command: String?, val unrun: List<PersonaActionRows.Unrun>", handedBack)

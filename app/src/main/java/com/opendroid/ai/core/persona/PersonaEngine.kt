@@ -1565,7 +1565,18 @@ class PersonaEngine @Inject constructor(
             turn.tell(nowMillis, momentLine(moment))
             // Her outing starts once all of that is stored: it runs in her own space, by itself.
             moment.outing?.takeIf { it.runs }?.let { goes(it) }
-            return OwnMoment(moment.said, moment.command, moment.unrun)
+            // Her inner speech (1.0.21): she rereads what she drafted against how she is, and holds it back when it does not sit
+            // with her (a line she kept is a thought, and her moment goes on). Judged by its shape and her state, never by its words.
+            val inner = com.opendroid.ai.core.life.inner.InnerLife.current
+            val said = if (inner != null && moment.said.isNotBlank()) {
+                val mine = recentMessages.filter { it.sender != ChatMessage.Sender.USER }.takeLast(4).map { it.text }
+                val minutes = recentMessages.lastOrNull { it.sender != ChatMessage.Sender.USER }?.let { (nowMillis - it.timestamp) / 60_000.0 } ?: 999.0
+                val verdict = inner.deliberate(moment.said, answering = false, recentSent = mine, minutesSinceSpoke = minutes, now = nowMillis)
+                if (verdict.act == com.opendroid.ai.core.life.inner.InnerSpeech.Act.WITHHOLD) "" else moment.said.also { inner.said(it, nowMillis) }
+            } else {
+                moment.said
+            }
+            return OwnMoment(said, moment.command, moment.unrun)
         } finally {
             inOwnMoment.set(false)
         }

@@ -472,9 +472,19 @@ class PhoneSpace(
         val kb = s?.keyboard ?: area?.let { Box(0, (it.height * KEYBOARD_FALLBACK).toInt(), it.width, it.height) }
         val typing = if (area != null && kb != null) motion.typing(words, kb, area, body) else null
         val at = clock()
+        // On the keyboard's real keys (1.0.21): each press a touch of hers on the key the thumb landed nearest, her typos
+        // and her fixes real; she reads the box back. Only for letters and spaces on a keyboard that was found, and not
+        // where the keys failed her before in this app. Otherwise, or if the keys do not take, the text goes in as before.
+        val pkg = s?.packageName.orEmpty()
+        val inner = com.opendroid.ai.core.life.inner.InnerLife.current
+        val experience = inner?.app(pkg) ?: com.opendroid.ai.core.life.inner.Experience.App()
+        val realKeys = typing != null && s?.keyboard != null &&
+            words.all { (it.isLetter() && it.code < 128) || it == ' ' } && com.opendroid.ai.core.life.inner.Experience.tryRealKeys(experience)
+        val byKeys = if (realKeys && typing != null) tapKeys(field, typing, body) else null
+        if (realKeys) inner?.learnedApp(pkg) { a -> com.opendroid.ai.core.life.inner.Experience.typedOnKeys(a, byKeys != null) }
         // Her words go in by the accessibility service, not by a touch: only what the app reports is hers.
-        watch.herMove(at, at + (typing?.totalMillis ?: 0L) + SEARCH_MILLIS)
-        if (typing != null) {
+        if (byKeys == null) watch.herMove(at, at + (typing?.totalMillis ?: 0L) + SEARCH_MILLIS)
+        if (typing != null && byKeys == null) {
             val step = max(1, ceil(typing.events.size / MAX_REPLAYS.toDouble()).toInt())
             // Each state of the box is shown as she goes; where the box will not take a half-written line she keeps typing
             // (the time passes) and the final text goes in at the end, which is what decides.
@@ -484,15 +494,51 @@ class PhoneSpace(
                 if (shows && i < typing.events.lastIndex && i % step == 0 && e.text.isNotEmpty() && !hands.type(field, e.text)) shows = false
             }
         }
-        val written = typing?.finalText ?: words
-        val ok = if (search) hands.search(field, written) else hands.type(field, written)
+        val written = byKeys?.shown ?: typing?.finalText ?: words
+        // Typed on the real keys, a box that shows it needs nothing more; a search then presses the keyboard's search key.
+        val ok = if (byKeys != null && !search) true else if (search) hands.search(field, written) else hands.type(field, written)
         val fact = when {
+            byKeys != null -> byKeys.fact
             typing == null -> "you typed it"
             typing.typos == 0 -> "you typed it on the keyboard, ${mm(typing.totalMillis / 1_000.0)} s, every key right"
             typing.finalText == words -> "you typed it on the keyboard, ${mm(typing.totalMillis / 1_000.0)} s: ${typing.typos} wrong key(s), you noticed and fixed them"
             else -> "you typed it on the keyboard, ${mm(typing.totalMillis / 1_000.0)} s: ${typing.typos} wrong key(s), and one is still in what it says: \"${short(typing.finalText)}\""
         }
         return Typed(ok, fact)
+    }
+
+    /**
+     * Her typing as real touches on the keyboard ([MotorModel.Typing]): every press is a tap where the thumb landed (the wrong
+     * key too, and the backspaces that fix it), timed by the same model. When it is over she reads the box back; what it shows
+     * is what she typed (letter case is the keyboard's own). Returns null when a tap was not taken or the box shows something
+     * else entirely, so the caller puts the text in the other way.
+     */
+    private class ByKeys(val shown: String, val fact: String)
+
+    private suspend fun tapKeys(field: ScreenNode, typing: MotorModel.Typing, body: MotorModel.Body): ByKeys? {
+        val start = clock()
+        watch.herMove(start, start + typing.totalMillis + SEARCH_MILLIS)
+        for (e in typing.events) {
+            wait(e.delayMillis)
+            val x = e.x ?: continue
+            val y = e.y ?: continue
+            val held = MotorModel.contactMillis(body)
+            val tap = HumanMotion.Touch(listOf(HumanMotion.Part(listOf(HumanMotion.Point(x.toFloat(), y.toFloat()), HumanMotion.Point(x.toFloat() + 0.5f, y.toFloat() + 0.5f)), held)))
+            if (!press(tap)) return null
+        }
+        wait(motion.settle(body))
+        look()
+        val shown = screen?.nodes?.firstOrNull { it.editable && it.bounds == field.bounds }?.text.orEmpty()
+        val want = typing.finalText
+        val matches = shown.trim().equals(want.trim(), ignoreCase = true)
+        // Something else entirely (the keys went to another place): not taken. A near miss (its own autocorrect) is hers to leave.
+        if (!matches && shown.length < want.length / 2) return null
+        val fact = when {
+            typing.typos == 0 -> "you typed it on the real keys, ${mm(typing.totalMillis / 1_000.0)} s, every key right"
+            matches -> "you typed it on the real keys, ${mm(typing.totalMillis / 1_000.0)} s: ${typing.typos} wrong key(s), you noticed and fixed them"
+            else -> "you typed it on the real keys, ${mm(typing.totalMillis / 1_000.0)} s, and the box reads \"${short(shown)}\""
+        }
+        return ByKeys(shown.ifBlank { want }, fact)
     }
 
     /**

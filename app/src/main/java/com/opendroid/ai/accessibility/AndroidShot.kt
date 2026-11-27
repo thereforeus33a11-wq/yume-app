@@ -2,6 +2,8 @@ package com.opendroid.ai.accessibility
 
 import android.graphics.Bitmap
 import android.graphics.Rect
+import androidx.core.graphics.get
+import androidx.core.graphics.scale
 import com.opendroid.ai.core.life.phone.Box
 import com.opendroid.ai.core.life.vision.Glance
 import com.opendroid.ai.core.life.vision.Shot
@@ -14,7 +16,7 @@ import java.io.ByteArrayOutputStream
  */
 internal class AndroidShot(val bitmap: Bitmap, atMillis: Long) : Shot {
 
-    override val glance: Glance = Glance.of(atMillis, bitmap.width, bitmap.height, { x, y -> bitmap.getPixel(x, y) })
+    override val glance: Glance = Glance.of(atMillis, bitmap.width, bitmap.height, { x, y -> bitmap[x, y] })
 
     @Volatile private var closed = false
 
@@ -27,7 +29,7 @@ internal class AndroidShot(val bitmap: Bitmap, atMillis: Long) : Shot {
             val long = maxOf(part.width, part.height)
             val scaled = if (long > maxLongSide) {
                 val k = maxLongSide.toFloat() / long
-                Bitmap.createScaledBitmap(part, (part.width * k).toInt().coerceAtLeast(1), (part.height * k).toInt().coerceAtLeast(1), true)
+                part.scale((part.width * k).toInt().coerceAtLeast(1), (part.height * k).toInt().coerceAtLeast(1), true)
             } else {
                 part
             }

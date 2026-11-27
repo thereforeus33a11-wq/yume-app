@@ -1,6 +1,7 @@
 package com.opendroid.ai.core.mind
 
 import android.content.Context
+import androidx.core.content.edit
 import android.util.Log
 import com.opendroid.ai.core.agent.herRouteHoldsBack
 import com.opendroid.ai.core.memory.MemoryManager
@@ -123,7 +124,7 @@ class EngineMindSelf @Inject constructor(
         val offered = engine.streamMarks(nowMillis)?.life?.phone != null
         if (!offered) return null
         handsTold = true
-        prefs.edit().putBoolean(HANDS_TOLD_KEY, true).apply()
+        prefs.edit { putBoolean(HANDS_TOLD_KEY, true) }
         return HANDS_NEWS
     }
 

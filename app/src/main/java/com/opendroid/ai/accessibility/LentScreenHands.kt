@@ -390,6 +390,7 @@ internal object LentScreenHands {
                     if (going.isActive) going.resume(result) else (result as? Capture.Got)?.shot?.close()
                 }
 
+                @android.annotation.SuppressLint("SwitchIntDef")
                 override fun onFailure(errorCode: Int) {
                     val result = when (errorCode) {
                         AccessibilityService.ERROR_TAKE_SCREENSHOT_SECURE_WINDOW -> Capture.Hidden

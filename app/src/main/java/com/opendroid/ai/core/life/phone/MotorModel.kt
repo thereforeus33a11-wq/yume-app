@@ -389,7 +389,14 @@ object MotorModel {
     const val MAX_ROUNDS = 3
 
     /** One state of the text in the box and the time that passed before it. */
-    data class KeyEvent(val text: String, val delayMillis: Long, val typo: Boolean)
+    data class KeyEvent(
+        val text: String,
+        val delayMillis: Long,
+        val typo: Boolean,
+        /** Where the thumb landed for this press (screen px), when the event is a press of a key; null for a pause or a key the model does not place. */
+        val x: Double? = null,
+        val y: Double? = null
+    )
 
     data class Typing(val events: List<KeyEvent>, val typos: Int, val corrections: Int, val finalText: String, val totalMillis: Long)
 
@@ -438,6 +445,8 @@ object MotorModel {
         val events = ArrayList<KeyEvent>()
         val buffer = StringBuilder()
         var at: Pair<Double, Double> = keys.space
+        var lastX = 0.0
+        var lastY = 0.0
         var errorAt = -1
         var errorSince = 0.0
         var clock = 0.0
@@ -460,19 +469,25 @@ object MotorModel {
             val x = target.first + noise.gauss() * sd * s
             val y = target.second + (PARALLAX_MM + noise.gauss() * sd) * s
             val hit = keys.nearest(x, y)
+            lastX = x
+            lastY = y
             at = keys.center(hit) ?: (x to y)
             clock += mt
             return hit
         }
+        var landX = 0.0
+        var landY = 0.0
         var guard = 0
         while (i < text.length && guard++ < text.length * 6 + 24) {
             val wanted = text[i]
             val hit = press(wanted)
+            landX = lastX
+            landY = lastY
             if (hit == '\b') {
                 // Backspace landed where a letter was meant: it deletes the last character.
                 if (buffer.isNotEmpty()) buffer.setLength(buffer.length - 1)
                 if (errorAt >= buffer.length) errorAt = -1
-                events += KeyEvent(buffer.toString(), (movementSeconds(keyMm, keyMm, body, KEY_A, KEY_B) * 1_000).roundToLong(), true)
+                events += KeyEvent(buffer.toString(), (movementSeconds(keyMm, keyMm, body, KEY_A, KEY_B) * 1_000).roundToLong(), true, landX, landY)
                 typos++
                 // The letter before it is gone: it is typed again.
                 if (i > 0 && buffer.length < i) i = buffer.length
@@ -481,7 +496,7 @@ object MotorModel {
             val typed = if (wanted.lowercaseChar() == hit || keys.center(wanted) == null) wanted else hit
             val wrong = keys.center(wanted) != null && wanted.lowercaseChar() != hit
             buffer.append(typed)
-            events += KeyEvent(buffer.toString(), (if (events.isEmpty()) clock else (clock - events.sumOf { it.delayMillis } / 1_000.0)).times(1_000).roundToLong().coerceAtLeast(1L), wrong)
+            events += KeyEvent(buffer.toString(), (if (events.isEmpty()) clock else (clock - events.sumOf { it.delayMillis } / 1_000.0)).times(1_000).roundToLong().coerceAtLeast(1L), wrong, landX, landY)
             if (wrong) {
                 typos++
                 if (errorAt < 0) { errorAt = buffer.length - 1; errorSince = clock }
@@ -501,7 +516,7 @@ object MotorModel {
                     clock += mt
                     at = toKey
                     buffer.setLength(buffer.length - 1)
-                    events += KeyEvent(buffer.toString(), (mt * 1_000).roundToLong(), false)
+                    events += KeyEvent(buffer.toString(), (mt * 1_000).roundToLong(), false, toKey.first + noise.gauss() * keys.keyW * 0.08, toKey.second + noise.gauss() * keys.keyH * 0.08)
                     back--
                 }
                 corrections++
