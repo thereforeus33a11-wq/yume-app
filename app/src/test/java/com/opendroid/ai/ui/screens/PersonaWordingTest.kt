@@ -296,7 +296,7 @@ class PersonaWordingTest {
         assertTrue(switch.contains("onCheckedChange = viewModel::updatePersonaCheckIns"))
 
         val engine = java.io.File(main, "core/persona/PersonaEngine.kt").readText()
-        val moment = engine.substringAfter("suspend fun ownMoment(").substringBefore("private fun momentFacts(")
+        val moment = engine.substringAfter("suspend fun ownMoment(").substringBefore("private fun momentFacts(").substringBefore("private suspend fun sayAgain(")
         // While the app holds her, her own time is her stream's beats: "about every 45 seconds while you are near, and
         // while you are away at the gap she picks herself, from 1 minute to 1 hour (5 to 10 minutes when she names none)".
         assertTrue(OWN_TIME_HINT.contains("her mind is one stream that goes on beating by itself: about every 45 seconds while you are near, and while you are away at the gap she picks herself, from 1 minute to 1 hour (5 to 10 minutes when she names none)."))

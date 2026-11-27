@@ -42,11 +42,11 @@ class HerTurnWallTest {
             .filterValues { it > 0 }
         assertEquals(
             mapOf(
-                // Her engine: the two declarations (one names the other), the mark itself, and nine requests: her notebook pass, a moment the old way,
+                // Her engine: the two declarations (one names the other), the mark itself, and ten requests: her notebook pass, a moment the old way, her second look at a line she drafted,
                 // her sleep pass, her words for a message, a step of an outing, her two looks at a
                 // picture of herself (each with her turn, below); the background picture's reading, which carries nothing of
                 // hers; and his try of brains for her, which builds the request his try and his measure send with her turn (below).
-                "core/persona/PersonaEngine.kt" to 13,
+                "core/persona/PersonaEngine.kt" to 14,
                 // The loop: her reply and its second try without her picture (in her turn, below), and the stock planner
                 // where a command of hers must be planned on her route (the planner's own prompt: none of her in it).
                 "core/agent/AgentLoop.kt" to 3,
@@ -111,7 +111,11 @@ class HerTurnWallTest {
         // A moment the old way.
         val ownMoment = code(between(engine, "suspend fun ownMoment(", "private suspend fun momentOfHers("))
         assertTrue(ownMoment.contains("turn.take(HerTurn.Holder.MOMENT) { momentOfHers(relevantContext, recentMessages, nowMillis, zone, ownPlanWaits, glance, goes) }"))
-        val moment = code(between(engine, "private suspend fun momentOfHers(", "class StreamPrompt("))
+        val moment = code(between(engine, "private suspend fun momentOfHers(", "private suspend fun sayAgain("))
+        // 1.0.22: her second look at a line she drafted: her turn before the call, the call inside thinking.
+        val again = code(between(engine, "private suspend fun sayAgain(", "class StreamPrompt("))
+        assertTrue(again.contains("val answer = turn.thinking { answeredWhole(chatProvider(config), withChatModel(request, config)) }"))
+        assertEquals(1, Regex("""answeredWhole\(""").findAll(again).count())
         assertTrue(moment.indexOf("turn.thinking {") in 0 until moment.indexOf("answeredWhole(chatProvider(config), withChatModel(ownTimeRequest(systemPrompt), config))"))
         assertEquals(1, Regex("""answeredWhole\(""").findAll(moment).count())
         assertTrue(moment.contains("turn.tell(nowMillis, momentLine(moment))"))

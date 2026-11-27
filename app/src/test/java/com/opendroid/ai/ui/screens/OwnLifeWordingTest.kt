@@ -180,9 +180,9 @@ class OwnLifeWordingTest {
     // ── "Her day", the tile, the manifest ────────────────────────────────────────────
 
     @Test
-    fun `her day is reached from her card screen and goes back by its own name`() {
+    fun `her day is reached from the Mind tab and goes back by its own name`() {
         val navigation = source("ui/Navigation.kt")
-        assertTrue(navigation.contains("onOpenHerDay = { navController.navigate(OpenDroidRoutes.HER_DAY) }"))
+        assertTrue(navigation.contains("onNavigateToHerDay = {\n                    navController.navigate(OpenDroidRoutes.HER_DAY)"))
         assertTrue(navigation.contains("onNavigateBack = { navController.leave(OpenDroidRoutes.HER_DAY) }"))
         assertTrue(OWN_LIFE_STATUS_HINT.contains("\"Her day\" lists what she did, entry by entry."))
     }

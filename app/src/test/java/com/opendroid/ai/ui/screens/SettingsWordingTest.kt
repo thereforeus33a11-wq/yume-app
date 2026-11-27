@@ -714,7 +714,10 @@ class SettingsWordingTest {
         assertTrue(policy.contains("a moment of hers can start an outing in which she reads on her own. Each step of it is one request to the same model, under the same settings, with the page or list in front of her and nothing of the conversation."))
         assertTrue(engine.contains("val request = withPictures(outingRequest(systemPrompt, look), if (chatSeesImages(config)) pictures.take(picturesHerModelTakes(config)) else emptyList())"))
         assertTrue(engine.contains("answeredWhole(chatProvider(config), withChatModel(request, config))"))
-        assertEquals(3, Regex("""answeredWhole\(chatProvider""").findAll(engine).count())
+        // 1.0.22: the fourth is her second look at a line she drafted, said in the policy.
+        assertTrue(policy.contains("she writes it again: one more request to the same model, under the same settings, with her character card, the line and her own reason, and nothing of the conversation."))
+        assertTrue(engine.contains("answeredWhole(chatProvider(config), withChatModel(request, config))"))
+        assertEquals(4, Regex("""answeredWhole\(chatProvider""").findAll(engine).count())
 
         // What leaves the phone besides model requests, each by the code that sends it.
         assertTrue(policy.contains("Data leaves the phone in these cases:"))
