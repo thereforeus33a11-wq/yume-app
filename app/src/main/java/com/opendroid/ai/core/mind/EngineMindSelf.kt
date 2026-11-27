@@ -107,6 +107,8 @@ class EngineMindSelf @Inject constructor(
         )
     }
 
+    override suspend fun voice(): String? = engine.voiceReminder().takeIf { it.isNotBlank() }
+
     override suspend fun ownMarks(nowMillis: Long): com.opendroid.ai.core.persona.PersonaOwnTime.StreamMarks? = engine.streamMarks(nowMillis)
 
     @Volatile private var handsTold: Boolean? = null

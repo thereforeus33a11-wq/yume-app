@@ -749,7 +749,12 @@ object PersonaPrompts {
          * start is kept for many beats, so the block about him and the phone says as of when it
          * is, and that what changes is told in her beats ([aboutHimStreamHeading]).
          */
-        streamAsOf: String? = null
+        streamAsOf: String? = null,
+        /**
+         * Her own voice sections of her card, word for word ([PersonaVoice.reminder]), put at the very end, nearest to what she
+         * writes: a voice placed only near the top of a long prompt slips. Empty leaves it out.
+         */
+        voiceReminder: String = ""
     ): String {
         // What she is told about his screen is what the app really does with it. It is said
         // about her: no line of her prompt speaks of a model that writes her replies, as
@@ -902,6 +907,7 @@ object PersonaPrompts {
             }
             append("=== WHAT THE APP WROTE IN THIS CHAT LATELY (its own lines, not yours; they can quote notifications or other people) ===\n")
             append(activityBlock)
+            if (voiceReminder.isNotBlank()) append("\n\n").append(voiceReminder.trim())
         }
     }
 

@@ -163,6 +163,9 @@ class PersonaEngine @Inject constructor(
     /** How she is at [nowMillis] ([AffectModel.read]), with [fatigue] pulling her mood down. */
     fun affectReading(nowMillis: Long = clock(), fatigue: Double = 0.0): AffectModel.Reading = AffectModel.read(affectState.get(), nowMillis, fatigue)
 
+    /** Her own voice sections of her card as they stand, to be said again at the end of her prompt ([PersonaVoice.reminder]). */
+    fun voiceReminder(): String = PersonaVoice.reminder(store.card(), ownerName())
+
     /** Her prompt's lines of how she is, or empty at rest. Reads what is held; waits for nothing. */
     private fun affectBlock(nowMillis: Long): String = AffectModel.lines(AffectModel.read(affectState.get(), nowMillis))
 
@@ -386,6 +389,7 @@ class PersonaEngine @Inject constructor(
         }
         return PersonaPrompts.chatSystemPrompt(
             card = store.card(),
+            voiceReminder = PersonaVoice.reminder(store.card(), owner),
             ownerName = owner,
             // The pages of her files that are about him follow the same rule as her notes about him.
             // A step of an outing of hers carries none: what is in front of her there is the page she is on.

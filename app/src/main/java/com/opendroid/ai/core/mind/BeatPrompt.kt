@@ -52,7 +52,9 @@ object BeatPrompt {
         rein: PersonaRein = PersonaRein.ASK,
         own: PersonaOwnTime.StreamMarks? = null,
         lookFact: String? = null,
-        notificationShowsWords: Boolean = false
+        notificationShowsWords: Boolean = false,
+        /** Her own voice sections of her card ([com.opendroid.ai.core.persona.PersonaVoice.reminder]), put last, nearest her beat. */
+        voice: String = ""
     ): String = buildString {
         append("=== YOUR STREAM (how your mind runs now; plain facts) ===\n")
         append(paceLine(ownTimeOn)).append('\n')
@@ -115,6 +117,7 @@ object BeatPrompt {
         append("- everything the app did to your voice or your pace is told to you in your next beat: a line that was not said, your voice trailing off when he talked over you, your thinking slowed.")
         // Looking at his asking ([com.opendroid.ai.core.life.eyes.HisLook.streamRule]), where she can use the phone herself.
         if (actions && !lookFact.isNullOrBlank()) append('\n').append(lookFact.trim())
+        if (voice.isNotBlank()) append("\n\n").append(voice.trim())
     }
 
     /**

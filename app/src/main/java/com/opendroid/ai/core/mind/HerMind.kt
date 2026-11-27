@@ -1724,7 +1724,8 @@ class HerMind(
             rein = current.rein,
             own = marks,
             lookFact = lookNow?.rule,
-            notificationShowsWords = current.notificationShowsWords
+            notificationShowsWords = current.notificationShowsWords,
+            voice = guarded("read her own voice") { self.voice() }.orEmpty()
         )
     }
 

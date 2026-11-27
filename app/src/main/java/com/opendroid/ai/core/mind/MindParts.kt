@@ -340,6 +340,9 @@ interface MindSelf {
      */
     suspend fun feelings(nowMillis: Long): List<FeltNow>? = null
 
+    /** Her own voice sections of her card, word for word ([com.opendroid.ai.core.persona.PersonaVoice.reminder]), for the end of her stream's rules; null where there are none. */
+    suspend fun voice(): String? = null
+
     /**
      * A number that is another one whenever her notes have changed, whoever changed them. Her
      * stream builds its start again when they changed where it did not see: in her notebook pass,
