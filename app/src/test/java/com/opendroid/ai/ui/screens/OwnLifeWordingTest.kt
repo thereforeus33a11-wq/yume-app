@@ -193,11 +193,11 @@ class OwnLifeWordingTest {
         assertEquals("Yume", nothing.label)
         assertFalse(nothing.active)
         assertEquals("no outing", nothing.subtitle)
-        assertEquals("No outing of hers is running.", nothing.description)
+        assertEquals("No outing of mine is running.", nothing.description)
         val reading = com.opendroid.ai.ui.tile.YumeTile.of(HerNow.Now.Doing(HerLog.Kind.READ, "ja.wikipedia.org", 0L), 3 * 60_000L)
         assertTrue(reading.active)
         assertEquals("reading · 3 min", reading.subtitle)
-        assertEquals("Yume is reading · 3 min. Tap to stop her outing.", reading.description)
+        assertEquals("Yume is reading · 3 min. Tap to stop my outing.", reading.description)
         // Where she is is not on the tile, which shows on the lock screen's quick settings.
         assertFalse(reading.subtitle.contains("wikipedia"))
 

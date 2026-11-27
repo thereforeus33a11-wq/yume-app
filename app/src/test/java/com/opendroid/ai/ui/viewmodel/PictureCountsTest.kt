@@ -35,7 +35,7 @@ class PictureCountsTest {
         assertEquals(mapOf(HerLog.PICTURES_KEPT to 2), entry.counts)
         assertEquals(mapOf("kid:TEEN" to 1, SelfPictureMaker.BLOCKED to 1, "kid:UNCHECKED" to 1), entry.refusals)
         val line = herDayLine(entry, TimeZone.getTimeZone("UTC"), Locale.ENGLISH)
-        assertTrue(line, line.contains(" her pictures · 2 kept · 1 thrown away unseen (age check: teen), 1 thrown away unseen (flagged by Venice), 1 thrown away unseen (age check could not tell)"))
+        assertTrue(line, line.contains(" my pictures · 2 kept · 1 thrown away unseen (age check: teen), 1 thrown away unseen (flagged by Venice), 1 thrown away unseen (age check could not tell)"))
         assertEquals(
             "Pictures of her in 24 h: 2 kept, 3 thrown away unseen (age check: teen 1, flagged by Venice 1, age check could not tell 1).",
             HerLog.picturesLine(log.entries(), clock.get())

@@ -63,9 +63,9 @@ internal class SameMoment {
          * of hers and his had done the same; otherwise the other way round.
          */
         fun toldToHer(action: String, hers: Boolean): String = if (hers) {
-            "the phone did not do \"${said(action)}\" a second time for your command: it had done the same for a command of his a moment before. it was done once."
+            "the phone did not do \"${said(action)}\" a second time for my command: it had done the same for a command of his a moment before. it was done once."
         } else {
-            "the phone did not do \"${said(action)}\" a second time for his command: it had done the same for yours a moment before. it was done once."
+            "the phone did not do \"${said(action)}\" a second time for his command: it had done the same for mine a moment before. it was done once."
         }
     }
 }

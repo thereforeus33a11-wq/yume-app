@@ -492,7 +492,7 @@ class PersonaPicturesTest {
     fun `an index entry that points out of the picture folder is not followed`() {
         val card = File(File(context.filesDir, "persona"), "card.md")
         card.parentFile!!.mkdirs()
-        card.writeText("You are Yume.")
+        card.writeText("I am Yume.")
         directory.mkdirs()
         indexFile.writeText("""{"pictures": [{"id": "x", "file": "../card.md", "kind": "SELF"}]}""")
 
@@ -502,7 +502,7 @@ class PersonaPicturesTest {
         assertNull(runBlocking { store.base64("x") })
         // And a later clean-up of the picture folder does not reach it.
         add(picked(40, 30))
-        assertEquals("You are Yume.", card.readText())
+        assertEquals("I am Yume.", card.readText())
     }
 
     @Test

@@ -52,7 +52,7 @@ class PersonaWordingTest {
         assertEquals(deleteChatWarning("Bees", false), deleteChatWarning("Bees", null))
         assertEquals(
             "\"Bees\" and its messages will be permanently deleted. What the two of you said in it that her notebook " +
-                "has not read yet is kept on this phone until a notebook pass of hers has read it.",
+                "has not read yet is kept on this phone until a notebook pass of mine has read it.",
             deleteChatWarning("Bees", personaActive = true)
         )
         // That is what happens: the store tells before a chat goes, and her engine keeps the unread rows until a pass read them.
@@ -728,11 +728,11 @@ class PersonaWordingTest {
     @Test
     fun `the talk line on the status card is the sum and the cap her governor goes by`() {
         // In the shape of the line for her own time beside it.
-        assertEquals("Talk with her in 24 h: about $0.84 of your $3.00 a day.", com.opendroid.ai.core.mind.MindLedger.talkLine(0.84, 3.0))
+        assertEquals("My talk with him in 24 h: about $0.84 of my $3.00 a day.", com.opendroid.ai.core.mind.MindLedger.talkLine(0.84, 3.0))
         val ownLedger = java.io.File(main, "core/life/OwnLedger.kt").readText()
-        assertTrue(ownLedger.contains("return \"Beats of her own time in 24 h: \$beats, about \$\$spent of her \$\$cap a day.\$over\""))
+        assertTrue(ownLedger.contains("return \"Beats of my own time in 24 h: \$beats, about \$\$spent of her \$\$cap a day.\$over\""))
         val ledger = java.io.File(main, "core/mind/MindLedger.kt").readText()
-        assertTrue(ledger.contains("return \"Talk with her in 24 h: about \$\$spent of your \$\$cap a day.\$over\""))
+        assertTrue(ledger.contains("return \"My talk with him in 24 h: about \$\$spent of your \$\$cap a day.\$over\""))
         // "of your $3.00 a day" is his "Talk with her, most a day", $3 until he changes it.
         assertEquals("Talk with her, most a day", STREAM_TALK_BUDGET_LABEL)
         assertEquals(3.0, com.opendroid.ai.core.mind.Governor.DEFAULT_TALK_USD, 0.0)
@@ -767,7 +767,7 @@ class PersonaWordingTest {
         assertTrue(ledger.contains("val over = if (spentUsd >= capUsd) "))
         assertTrue(STREAM_TALK_BUDGET_HINT.contains("Once it is spent she still hears every word, but thinks every 3-4 seconds instead."))
         assertEquals(
-            "Talk with her in 24 h: about $3.02 of your $3.00 a day. Spent: she still hears every word, but thinks every 3-4 seconds " +
+            "My talk with him in 24 h: about $3.02 of my $3.00 a day. Spent: i still hear every word, but think every 3-4 seconds " +
                 "until the day's spend falls back under it.",
             com.opendroid.ai.core.mind.MindLedger.talkLine(3.02, 3.0)
         )

@@ -595,7 +595,7 @@ internal class SeenTurn(val images: List<String>, val attachedLine: String?)
 
 /** Her prompt's line for a picture he sent that reaches her as it is. */
 internal const val HIS_PICTURE_ATTACHED_LINE =
-    "- A picture he sent you is attached to his last message: you see it yourself, as he sent it. If you say anything of it, say only what is really in it. " +
+    "- A picture he sent me is attached to his last message: i see it myself, as he sent it. If i say anything of it, say only what is really in it. " +
         "The app checked it for kids first. Nothing of it is kept."
 
 /**
@@ -604,14 +604,14 @@ internal const val HIS_PICTURE_ATTACHED_LINE =
  * was a screenshot of his screen rather than a picture he sent.
  */
 internal fun withheldLine(screenshot: Boolean, why: String): String =
-    (if (screenshot) "- A screenshot of his screen was taken for his last message, but " else "- He sent you a picture with his last message, but ") +
-        why + ". What is in it is not known to you."
+    (if (screenshot) "- A screenshot of his screen was taken for his last message, but " else "- He sent me a picture with his last message, but ") +
+        why + ". What is in it is not known to me."
 
 /** Her app line with what the describer wrote of a picture he sent, where her own model cannot see (in memory only). */
 internal fun describedLine(words: String, cutOff: Boolean): String =
-    "the app's describer, not you, looked at the picture he sent with his last message and wrote: \"" +
+    "the app's describer, not me, looked at the picture he sent with his last message and wrote: \"" +
         words.replace(Regex("""\s*\n\s*"""), " ").trim().trimEnd('.').replace('"', '\'').replace("===", "= = =") + ".\"" +
-        (if (cutOff) " (its words were cut off.)" else "") + " you do not see the picture, and its words can be wrong."
+        (if (cutOff) " (its words were cut off.)" else "") + " i do not see the picture, and its words can be wrong."
 
 /**
  * How long a new message waits, before it is stored, for the record of the plan it cut
@@ -740,7 +740,7 @@ internal const val STREAM_KEPT = "kept on the phone"
 
 /** Why, as her stream is told it: plainly, since the row in the chat about it is his. */
 internal const val STREAM_KEPT_WHY =
-    "it was not sent to be planned: it carries what your notebook holds about him, and the phone plans only on a host where " +
+    "it was not sent to be planned: it carries what my notebook holds about him, and the phone plans only on a host where " +
         "his details are kept back; he can give it himself"
 
 /**
@@ -1168,7 +1168,7 @@ class AgentLoop @Inject constructor(
         val lines = com.opendroid.ai.core.persona.PersonaPrompts.shapeHistory(listOf(row), holdBackPrivateResults = heldBack).deviceActivity
         if (lines.isEmpty()) return
         val now = System.currentTimeMillis()
-        lines.forEach { mind.tell(now, "the phone, in the chat (its own line about what it did, not yours and not his): $it") }
+        lines.forEach { mind.tell(now, "the phone, in the chat (its own line about what it did, not mine and not his): $it") }
         appRowsTold.incrementAndGet()
         mind.offer(com.opendroid.ai.core.mind.PhoneEvent(now, com.opendroid.ai.core.mind.PhoneKinds.APP_LINE))
     }
@@ -2504,8 +2504,8 @@ class AgentLoop @Inject constructor(
                 persona.turn.tell(
                     System.currentTimeMillis(),
                     com.opendroid.ai.core.persona.HerTurn.cutLine(
-                        "what you were writing him outside your stream", cut.why,
-                        if (reachedHim) "what you had written of it stays in the chat as far as it got." else "nothing of it reached him."
+                        "what i was writing him outside my stream", cut.why,
+                        if (reachedHim) "what i had written of it stays in the chat as far as it got." else "nothing of it reached him."
                     )
                 )
                 _agentState.value = AgentState.Idle
@@ -2813,7 +2813,7 @@ class AgentLoop @Inject constructor(
             is PictureSight.Described -> SightForReply(
                 keepImage = false,
                 line = describedLine(sight.words, sight.cutOff),
-                attachedLine = "- The picture he sent does not reach you as it is: as things are set you cannot see pictures yourself. The app's line about it below says what a describer, not you, wrote."
+                attachedLine = "- The picture he sent does not reach me as it is: as things are set i cannot see pictures myself. The app's line about it below says what a describer, not me, wrote."
             )
             is PictureSight.Withheld -> SightForReply(keepImage = false, line = null, attachedLine = withheldLine(!his, sight.why))
             PictureSight.NotGiven -> SightForReply(keepImage = false, line = null, attachedLine = null)
@@ -2837,13 +2837,13 @@ class AgentLoop @Inject constructor(
                         val flag = com.opendroid.ai.core.life.KidGuard.flagOfPicture("", seen.ages, System.currentTimeMillis(), seen.seer)
                         PictureSight.Withheld(
                             if (flag != null) {
-                                "kid: the app marks it kid (${flag.why}), so it does not show it to you"
+                                "kid: the app marks it kid (${flag.why}), so it does not show it to me"
                             } else {
-                                com.opendroid.ai.core.life.KidGuard.noAges(seen.seer) + ", so the app does not show it to you"
+                                com.opendroid.ai.core.life.KidGuard.noAges(seen.seer) + ", so the app does not show it to me"
                             }
                         )
                     }
-                    is com.opendroid.ai.core.life.eyes.HerEyes.Seen.NotSeen -> PictureSight.Withheld("it did not reach you: " + seen.why.words)
+                    is com.opendroid.ai.core.life.eyes.HerEyes.Seen.NotSeen -> PictureSight.Withheld("it did not reach me: " + seen.why.words)
                 }
             } else if (his) {
                 val bytes = java.util.Base64.getDecoder().decode(image)
@@ -2856,9 +2856,9 @@ class AgentLoop @Inject constructor(
                     is com.opendroid.ai.core.life.eyes.HerEyes.Seen.Described -> {
                         val flag = com.opendroid.ai.core.life.KidGuard.flagOfPicture(seen.words, seen.ages, System.currentTimeMillis(), seen.seer)
                         when {
-                            flag != null -> PictureSight.Withheld("kid: the app marks it kid (${flag.why}), so it does not show you the describer's words")
+                            flag != null -> PictureSight.Withheld("kid: the app marks it kid (${flag.why}), so it does not show me the describer's words")
                             seen.ages !is com.opendroid.ai.core.life.KidGuard.Ages.Read ->
-                                PictureSight.Withheld(com.opendroid.ai.core.life.KidGuard.noAges(seen.seer) + ", so the app does not show you its words")
+                                PictureSight.Withheld(com.opendroid.ai.core.life.KidGuard.noAges(seen.seer) + ", so the app does not show me its words")
                             else -> PictureSight.Described(seen.words, seen.cutOff)
                         }
                     }
@@ -2866,7 +2866,7 @@ class AgentLoop @Inject constructor(
                     is com.opendroid.ai.core.life.eyes.HerEyes.Seen.Shown -> PictureSight.Withheld("it could not be checked")
                     is com.opendroid.ai.core.life.eyes.HerEyes.Seen.NotSeen ->
                         // What is so, and nothing of his settings' manual: that stays on his screen.
-                        PictureSight.Withheld("you cannot see it as things are set: " + seen.why.words)
+                        PictureSight.Withheld("i cannot see it as things are set: " + seen.why.words)
                 }
             } else {
                 PictureSight.NotGiven
@@ -2875,7 +2875,7 @@ class AgentLoop @Inject constructor(
             throw e
         } catch (e: Exception) {
             android.util.Log.w("AgentLoop", "The picture on his message did not reach her: ${e.javaClass.simpleName}")
-            PictureSight.Withheld("it did not reach you")
+            PictureSight.Withheld("it did not reach me")
         }
     }
 
@@ -2892,7 +2892,7 @@ class AgentLoop @Inject constructor(
             PictureSight.Shown -> listOf(if (screen) StreamDoor.SCREEN_SHOWN else StreamDoor.PICTURE_SHOWN) to listOfNotNull(image)
             is PictureSight.Described -> listOf(StreamDoor.pictureDescribed(sight.words, sight.cutOff)) to emptyList()
             is PictureSight.Withheld -> listOf(StreamDoor.notShown(screen, sight.why)) to emptyList()
-            PictureSight.NotGiven -> listOf(StreamDoor.notShown(screen, "you cannot see pictures yourself with the brain he set")) to emptyList()
+            PictureSight.NotGiven -> listOf(StreamDoor.notShown(screen, "i cannot see pictures myself with the brain he set")) to emptyList()
         }
     }
 

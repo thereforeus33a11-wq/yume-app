@@ -62,7 +62,7 @@ object HisLook {
         EYES_OFF("my eyes are off in his settings", "\"Her eyes\" is off, or its consent sheet is not taken: both are in the HER OWN LIFE settings"),
         OWN_HARDWARE(
             "his privacy setting keeps everything on his own hardware, so no picture goes out",
-            "the privacy setting keeps everything on my own hardware, so no picture goes out: another privacy setting lets one out"
+            "the privacy setting keeps everything on your own hardware, so no picture goes out: another privacy setting lets one out"
         ),
         NO_CAMERA_PERMISSION("the app may not use the camera", "the app may not use the camera: it is allowed for the app in Android's settings"),
         NEEDS_A_TAP("the camera needs one tap of his after the phone restarted", "the camera needs one tap after the phone restarted: \"Eyes and ears\" in the app's notification"),
@@ -71,7 +71,7 @@ object HisLook {
         IN_USE("another app is using the camera"),
         FRONT_OFF(
             "his settings let me look through the back camera only",
-            "the settings allow the back camera only: \"Front and back\" under Camera looks allows the one that faces me"
+            "the settings allow the back camera only: \"Front and back\" under Camera looks allows the one that faces you"
         ),
         FOLDED_NO_BACK(FoldState.Refusal.FOLDED_NO_BACK.words),
         FOLD_UNKNOWN(FoldState.Refusal.UNKNOWN.words),

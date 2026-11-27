@@ -29,7 +29,7 @@ class PlanWordsPassTest {
     )
 
     private val composedBody =
-        "Hello Tumblr Support,\n\nI am writing because my blog was flagged by mistake. Could you please review it?\n\nBest regards,\nRen"
+        "Hello Tumblr Support,\n\nI am writing because my blog was flagged by mistake. Could i please review it?\n\nBest regards,\nRen"
 
     private val tumblr = step(
         "s1", 1, "SEND_EMAIL",
@@ -99,13 +99,13 @@ class PlanWordsPassTest {
         assertEquals(listOf(HerWords.Fill("{answer 1}", "Get weather")), marked.asked.single().fills)
         assertEquals("the sky says this, love: \$\$s1", result.steps.last().params["message"])
         // Left out of her words, the forecast still goes, at their end.
-        val unmarked = PlanWordsPass.run(listOf(weather, sms), origin, Her { HerWords.Answer.Written(mapOf("message" to "weather for you")) }::write)
-        assertEquals("weather for you \$\$s1", unmarked.steps.last().params["message"])
+        val unmarked = PlanWordsPass.run(listOf(weather, sms), origin, Her { HerWords.Answer.Written(mapOf("message" to "weather for me")) }::write)
+        assertEquals("weather for me \$\$s1", unmarked.steps.last().params["message"])
         // And the request she gets says what the mark stands for, never the planner's words around it.
         val sent = ArrayList<LLMRequest>()
         PlanWordsPass.run(listOf(weather, sms), origin, model("message: here {answer 1}", sent))
         val note = sent.single().messages.single().text
-        assertTrue(note.contains("Where you write {answer 1}, the phone puts in what its step \"Get weather\" gives back when it runs."))
+        assertTrue(note.contains("Where i write {answer 1}, the phone puts in what its step \"Get weather\" gives back when it runs."))
         assertFalse(note.contains("Today's weather"))
     }
 
@@ -130,7 +130,7 @@ class PlanWordsPassTest {
         assertEquals(listOf(code.copy(fallback = "")), called.steps)
         assertEquals(listOf("Make call to 56767: 56767 is an SMS short code, which only sends, so its fallback was taken off. The step itself still runs."), called.lines)
 
-        val mom = step("s1", 1, "MAKE_CALL", mapOf("contact" to "Mom", "message" to "Call me back when you can, it's about Sunday.")).copy(fallback = "SEND_SMS")
+        val mom = step("s1", 1, "MAKE_CALL", mapOf("contact" to "Mom", "message" to "Call me back when i can, it's about Sunday.")).copy(fallback = "SEND_SMS")
         val origin = PlanWordsPass.Origin(HerWords.From.HIM, "call mom")
         for ((answer, why) in listOf(HerWords.Answer.Refused to HerWords.LeftOut.REFUSED, HerWords.Answer.Unreachable to HerWords.LeftOut.UNREACHABLE)) {
             val result = PlanWordsPass.run(listOf(mom), origin, Her { answer }::write)
@@ -282,7 +282,7 @@ class PlanWordsPassTest {
     @Test
     fun `a step to a machine that only sends is left out before anyone is asked`() = runBlocking {
         val her = Her { error("not asked") }
-        val noReply = step("s1", 1, "SEND_EMAIL", mapOf("to" to "no-reply@tumblr.com", "subject" to "Re: your blog", "body" to composedBody))
+        val noReply = step("s1", 1, "SEND_EMAIL", mapOf("to" to "no-reply@tumblr.com", "subject" to "Re: my blog", "body" to composedBody))
         val otp = step("s2", 2, "SEND_SMS", mapOf("contact" to "56161", "message" to "STOP"))
         val result = PlanWordsPass.run(listOf(noReply, otp), his, her::write)
         assertTrue(her.asked.isEmpty())
@@ -341,14 +341,14 @@ class PlanWordsPassTest {
     fun `a rewrite is checked only where it changed, against the words the plan already had and what it put out`() = runBlocking {
         val her = Her { HerWords.Answer.Refused }
         val ran = step("s1", 1, "GET_WEATHER", mapOf("location" to "Osaka")).copy(status = StepStatus.COMPLETED, result = "Light rain, 18 C")
-        val kept = step("s2", 2, "SEND_SMS", mapOf("contact" to "Mom", "message" to "take your umbrella, love"))
-        val rewritten = step("s3", 3, "SEND_SMS", mapOf("contact" to "Dad", "message" to "take your umbrella, love. Light rain, 18 C"))
+        val kept = step("s2", 2, "SEND_SMS", mapOf("contact" to "Mom", "message" to "take my umbrella, love"))
+        val rewritten = step("s3", 3, "SEND_SMS", mapOf("contact" to "Dad", "message" to "take my umbrella, love. Light rain, 18 C"))
         val result = PlanWordsPass.run(
             listOf(ran, kept, rewritten),
             PlanWordsPass.Origin(HerWords.From.HIM, "if it rains text mom"),
             her::write,
             only = setOf("s3"),
-            alreadyAllowed = listOf("take your umbrella, love"),
+            alreadyAllowed = listOf("take my umbrella, love"),
             pasted = listOf("Light rain, 18 C")
         )
         assertTrue(her.asked.isEmpty())
@@ -388,7 +388,7 @@ class PlanWordsPassTest {
 
     // ── End to end, with a stand-in for her model ────────────────────────────────────
 
-    private val card = "You are Yume Kisaragi. You love {{owner}} in your own way."
+    private val card = "I am Yume Kisaragi. I love {{owner}} in my own way."
 
     private fun model(reply: String, sent: MutableList<LLMRequest>): suspend (HerWords.Ask) -> HerWords.Answer = { ask ->
         PersonaEngine.writeWordsFrom(card, "Ren", ask) { request ->

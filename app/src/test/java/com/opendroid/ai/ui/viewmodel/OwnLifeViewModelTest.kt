@@ -74,7 +74,7 @@ class OwnLifeViewModelTest {
         model.addChannel("youtube.com/@gyarutv") { added += it; true }
         await("the channel to be found") { model.feedStatus.isNotEmpty() && !model.finding }
         assertEquals(listOf(FoundChannel(channel, "Gyaru TV & friends")), added.toList())
-        assertEquals("\"Gyaru TV & friends\" is among her feeds now: she sees its new videos as headlines.", model.feedStatus)
+        assertEquals("\"Gyaru TV & friends\" is among my feeds now: i see its new videos as headlines.", model.feedStatus)
 
         pageText = null
         model.addChannel("youtube.com/@gone") { error("nothing is added") }
@@ -82,7 +82,7 @@ class OwnLifeViewModelTest {
 
         model.unfollow(model.followed.single())
         await("her feed to be taken off") { model.followed.isEmpty() }
-        assertEquals("\"Example\" is off her feeds.", model.feedStatus)
+        assertEquals("\"Example\" is off my feeds.", model.feedStatus)
         assertTrue(herFeeds.followed().isEmpty())
     }
 }

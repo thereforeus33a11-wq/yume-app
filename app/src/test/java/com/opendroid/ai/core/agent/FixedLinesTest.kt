@@ -99,15 +99,15 @@ class FixedLinesTest {
         assertEquals(listOf<Percept>(PhoneEvent(now, PhoneKinds.SAID_HER_NAME)), door.given)
         assertEquals(listOf(now + 1 to FixedLines.nameTold("\"hey yume\"")), door.told)
         assertEquals(
-            "he said your name (\"hey yume\"). the phone opened its microphone for what he says next and gives it to you as his voice; " +
-                "nothing of yours waits for it: your voice goes on as you write it. on the loudspeaker that microphone hears your voice too, " +
-                "so what he says over you is lost to it there; with earbuds in, it hears him over your voice",
+            "he said my name (\"hey yume\"). the phone opened its microphone for what he says next and gives it to me as his voice; " +
+                "nothing of mine waits for it: my voice goes on as i write it. on the loudspeaker that microphone hears my voice too, " +
+                "so what he says over me is lost to it there; with earbuds in, it hears him over my voice",
             door.told.single().second
         )
         // Nothing of hers waits for the phone's listening (HER_PRINCIPLES, "No turns"), for her name or the phone's own word.
         for (told in listOf(FixedLines.nameTold("\"hey yume\""), FixedLines.phoneWordTold("\"opendroid\""))) {
             assertTrue(told, told.endsWith(FixedLines.MIC_OPEN_FACTS))
-            for (gone in listOf("your voice waits", "waits until it has closed", "as soon as this beat of yours is over", "short sound")) assertFalse(gone, told.contains(gone))
+            for (gone in listOf("my voice waits", "waits until it has closed", "as soon as this beat of mine is over", "short sound")) assertFalse(gone, told.contains(gone))
         }
         // The engine says a line of her mind's whatever microphone is open; only the phone's own lines wait for one.
         val engine = java.io.File("src/main/java/com/opendroid/ai/core/voice/TextToSpeechEngine.kt").readText()
@@ -118,7 +118,7 @@ class FixedLinesTest {
         val asleep = Door()
         FixedLines(asleep) { now }.heardWakePhrase(asleep = true, phrase = "hey yume", herName = true, heardAtMillis = now)
         assertEquals(listOf<Percept>(PhoneEvent(now, PhoneKinds.SAID_HER_NAME)), asleep.given)
-        assertTrue(asleep.told.single().second.startsWith("while you slept he said your name (\"hey yume\")"))
+        assertTrue(asleep.told.single().second.startsWith("while i slept he said my name (\"hey yume\")"))
     }
 
     @Test
@@ -140,8 +140,8 @@ class FixedLinesTest {
         assertEquals(listOf<Percept>(PhoneEvent(now, PhoneKinds.ASKS_HIM)), door.offered)
         val told = door.told.single().second
         assertEquals(FixedLines.approvalAsked("2 steps", hers = true, wordsFromOutside = true, onCardOnly = false), told)
-        assertTrue(told, told.contains("says its words came from outside the two of you, so it asks him first"))
-        assertTrue(told, told.endsWith("it waits for his yes or no. nothing was said in your voice"))
+        assertTrue(told, told.contains("says its words came from outside the two of us, so it asks him first"))
+        assertTrue(told, told.endsWith("it waits for his yes or no. nothing was said in my voice"))
         // With no mind running nothing is kept: the question stands in the chat.
         val none = Door(held = true, running = false)
         FixedLines(none) { now }.asksHim("x", now)
@@ -176,7 +176,7 @@ class FixedLinesTest {
             "A command from Yume. The plan has 2 steps: Send a message to Riya, Set an alarm for 07:00. Say approve to run it, or cancel.",
             FixedLines.Plain.approvalPrompt("2 steps", steps, true, false, false)
         )
-        assertTrue(FixedLines.Plain.approvalPrompt("2 steps", steps, true, true, false).startsWith("A command from Yume, with words from outside the two of you, so the phone asks you first. "))
+        assertTrue(FixedLines.Plain.approvalPrompt("2 steps", steps, true, true, false).startsWith("A command from Yume, with words from outside the two of us, so the phone asks me first. "))
     }
 
     @Test
@@ -200,7 +200,7 @@ class FixedLinesTest {
             assertEquals(line, line.lowercase(), line)
             assertFalse(line, notHerWords.containsMatchIn(line))
             // It says what happened, never what she should feel or do, and never that someone waits on her.
-            assertFalse(line, Regex("""\b(should|must|please|feel|do not|dont|never say|answer him|waits for you|waiting for you)\b""").containsMatchIn(line))
+            assertFalse(line, Regex("""\b(should|must|please|feel|do not|dont|never say|answer him|waits for me|waiting for me)\b""").containsMatchIn(line))
         }
     }
 }

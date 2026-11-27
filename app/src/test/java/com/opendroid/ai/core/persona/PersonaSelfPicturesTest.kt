@@ -162,9 +162,9 @@ class PersonaSelfPicturesTest {
 
     @Test
     fun `the chat finds the picture a result names and shows the line without its id`() {
-        val row = "Your alarm is set for 7:00 AM!\n${PersonaPictureActions.MADE_PREFIX}1f2e-3d4c): on a rooftop"
+        val row = "My alarm is set for 7:00 AM!\n${PersonaPictureActions.MADE_PREFIX}1f2e-3d4c): on a rooftop"
         assertEquals(listOf("1f2e-3d4c"), PersonaPictureActions.madePictureIds(row))
-        assertEquals("Your alarm is set for 7:00 AM!\nMade a new picture of her: on a rooftop", PersonaPictureActions.shownWithoutIds(row))
+        assertEquals("My alarm is set for 7:00 AM!\nMade a new picture of her: on a rooftop", PersonaPictureActions.shownWithoutIds(row))
         assertTrue(PersonaPictureActions.madePictureIds("Message sent to Bob!").isEmpty())
     }
 
@@ -176,7 +176,7 @@ class PersonaSelfPicturesTest {
         val loop = File("src/main/java/com/opendroid/ai/core/agent/AgentLoop.kt").readText()
         assertTrue(loop.contains("spoken = com.opendroid.ai.core.persona.PersonaSelfPictures.shownWithoutIds(record.spoken)"))
         assertFalse(PersonaSelfPictures.shownWithoutIds("${PersonaSelfPictures.MADE_PREFIX}1f2e-3d4c): x").contains("1f2e"))
-        assertTrue(PersonaPrompts.MAKES_PICTURES_LINE.contains("never the girl before, and never younger than you are"))
+        assertTrue(PersonaPrompts.MAKES_PICTURES_LINE.contains("never the girl before, and never younger than i am"))
         // It is never run unasked by the auto mode that asks about the rest.
         assertTrue(com.opendroid.ai.core.agent.ActionSchema.isNeverAutoApprove(PersonaPictureActions.NAME))
     }
@@ -188,10 +188,10 @@ class PersonaSelfPicturesTest {
         assertTrue(tool.description.contains("one of his own pictures of her or one of her reference pictures (an original or a master)"))
         assertTrue(tool.description.contains("a picture a model made, hers included, is never changed, so ask for a new picture for it"))
         assertTrue(tool.params.single { it.name == "from" }.description.contains("never one a model made"))
-        assertTrue(PersonaPrompts.MAKES_PICTURES_LINE.contains("one of his pictures of you or a reference picture, never one a model made, yours included; for those ask for a new picture."))
-        assertTrue(PersonaOwnTime.PICTURE_LINE.contains("one of his pictures of you or a reference picture, never one a model made, yours included; for those ask for a new picture"))
-        assertFalse(PersonaPrompts.MAKES_PICTURES_LINE.contains("to change one picture of yours a little"))
-        assertFalse(PersonaOwnTime.PICTURE_LINE.contains("to change one of your pictures a little"))
+        assertTrue(PersonaPrompts.MAKES_PICTURES_LINE.contains("one of his pictures of me or a reference picture, never one a model made, mine included; for those ask for a new picture."))
+        assertTrue(PersonaOwnTime.PICTURE_LINE.contains("one of his pictures of me or a reference picture, never one a model made, mine included; for those ask for a new picture"))
+        assertFalse(PersonaPrompts.MAKES_PICTURES_LINE.contains("to change one picture of mine a little"))
+        assertFalse(PersonaOwnTime.PICTURE_LINE.contains("to change one of my pictures a little"))
     }
 
     @Test

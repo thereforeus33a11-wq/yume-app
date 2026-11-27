@@ -226,7 +226,7 @@ internal class StreamDoor(
         val screen = ScreenContext.isAskedFor(query)
         if (!screen && asleep()) {
             // It does not wake her, and asks nothing back of her turn: her sleep pass goes on.
-            mind.tell(nowMillis, "while you slept he gave the phone a command (\"$words\"): the phone took it for itself, $HIS_PLANNER")
+            mind.tell(nowMillis, "while i slept he gave the phone a command (\"$words\"): the phone took it for itself, $HIS_PLANNER")
             return
         }
         // Awake, his command reaches her (typed, or as an event): whatever else of hers has her turn gives it back for it.
@@ -264,7 +264,7 @@ internal class StreamDoor(
     ) {
         if (!actionsOn) {
             notRun(PersonaActionRows.NotRun.ACTIONS_OFF)
-            mind.offer(ActResult(nowMillis, command, ok = false, summary = "not run: his settings do not let you use the phone"))
+            mind.offer(ActResult(nowMillis, command, ok = false, summary = "not run: his settings do not let me use the phone"))
             return
         }
         val outside = (outsideOfTheApp() + outsideFor(nowMillis, heardUnsure)).joinToString("\n")
@@ -312,29 +312,29 @@ internal class StreamDoor(
         const val HIS_PLANNER = "through its planner, and it runs or waits for his yes as his approval setting says"
 
         /** What her stream is told when he asks about his screen: the phone takes a picture of it, which rides on her next beat. */
-        fun screenAskedLine(words: String): String = "he asked about his screen (\"$words\"): the phone takes a picture of it for you"
+        fun screenAskedLine(words: String): String = "he asked about his screen (\"$words\"): the phone takes a picture of it for me"
 
         // ── What he showed her, as her stream is told it ──
 
         /** A picture he sent that reaches her as it is. */
-        const val PICTURE_SHOWN = "he sent you a picture: it is in front of you in this beat, as he sent it. the app checked it for kids first. it is not kept: after this beat it is gone."
+        const val PICTURE_SHOWN = "he sent me a picture: it is in front of me in this beat, as he sent it. the app checked it for kids first. it is not kept: after this beat it is gone."
 
         /** The picture of his screen the phone took for what he asked, as it reaches her. */
-        const val SCREEN_SHOWN = "a picture of his screen, as the phone took it for what he asked, is in front of you in this beat. the app checked it for kids first. it is not kept: after this beat it is gone."
+        const val SCREEN_SHOWN = "a picture of his screen, as the phone took it for what he asked, is in front of me in this beat. the app checked it for kids first. it is not kept: after this beat it is gone."
 
         /** A picture he sent that a describer looked at for her, where her brain cannot see. */
         fun pictureDescribed(words: String, cutOff: Boolean): String =
-            "he sent you a picture. a describer that is not you looked at it and wrote: \"" +
+            "he sent me a picture. a describer that is not me looked at it and wrote: \"" +
                 words.replace(Regex("""\s*\n\s*"""), " ").trim().trimEnd('.').replace('"', '\'').replace("===", "= = =") + ".\"" +
-                (if (cutOff) " (its words were cut off.)" else "") + " you do not see the picture, and its words can be wrong."
+                (if (cutOff) " (its words were cut off.)" else "") + " i do not see the picture, and its words can be wrong."
 
         /** A picture he sent, or of his screen, that does not reach her as it is, and [why]. */
         fun notShown(screen: Boolean, why: String): String =
-            (if (screen) "a picture of his screen was taken for what he asked, but " else "he sent you a picture, but ") +
-                why + ". what is in it is not known to you."
+            (if (screen) "a picture of his screen was taken for what he asked, but " else "he sent me a picture, but ") +
+                why + ". what is in it is not known to me."
 
         /** The frames of a look at his asking that reach her stream instead of a reply of hers outside it. */
-        const val LOOK_SHOWN = "what the camera took when you looked for him is in front of you in this beat. it is not kept: after this beat it is gone."
+        const val LOOK_SHOWN = "what the camera took when i looked for him is in front of me in this beat. it is not kept: after this beat it is gone."
 
         /** No picture of his screen could be taken for what he asked. */
         const val SCREEN_NOT_TAKEN =
@@ -357,10 +357,10 @@ internal class StreamDoor(
         /** What she is told, once, of a command from her stream that waits, and what for. */
         fun waitsLine(command: String, busy: HandsBusy): String {
             val words = command.replace('"', '\'')
-            return "your command \"$words\" waits: " + when (busy) {
-                HandsBusy.STILL_AT_WORK -> "the phone is still carrying out the command before it; yours starts when that has finished."
-                HandsBusy.HIS_YES -> "a plan is on his screen for his yes, and the phone shows one plan at a time; yours starts once he has answered it."
-                HandsBusy.HIS_ANSWER -> "the phone asked him something and waits for his answer; yours starts once he has given it."
+            return "my command \"$words\" waits: " + when (busy) {
+                HandsBusy.STILL_AT_WORK -> "the phone is still carrying out the command before it; mine starts when that has finished."
+                HandsBusy.HIS_YES -> "a plan is on his screen for his yes, and the phone shows one plan at a time; mine starts once he has answered it."
+                HandsBusy.HIS_ANSWER -> "the phone asked him something and waits for his answer; mine starts once he has given it."
             }
         }
 

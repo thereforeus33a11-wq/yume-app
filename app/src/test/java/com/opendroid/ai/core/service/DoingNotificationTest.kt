@@ -90,8 +90,8 @@ class DoingNotificationTest {
         assertTrue(service.contains("} else if (withDoing(builder, doingLine(), earsLine())) {"))
         assertEquals(1, Regex("""setRequestPromotedOngoing\(true\)""").findAll(service).count())
         // What shows is what she is told: her words, for two hours, the chip of her name, and his lock screen.
-        assertTrue(SelfModel.DOING_SHOWN.contains("for two hours after you write it"))
-        assertTrue(SelfModel.DOING_SHOWN.contains("a small chip of your name at the top of his screen"))
+        assertTrue(SelfModel.DOING_SHOWN.contains("for two hours after i write it"))
+        assertTrue(SelfModel.DOING_SHOWN.contains("a small chip of my name at the top of his screen"))
         assertTrue(SelfModel.DOING_SHOWN.contains("on his lock screen"))
     }
 }

@@ -79,7 +79,7 @@ class PersonaEnginePicturesTest {
         settings = PersonaEngineTestSetup.settings()
         store = PersonaStore(context)
         // Her card as the owner saved it, so that the test does not hang on files a build may or may not carry.
-        store.saveCard("You are Yume. {{owner}} built you.")
+        store.saveCard("I am Yume. {{owner}} built me.")
         pictures = PersonaPictures(context)
         library = PersonaLibrary(context)
         engine = PersonaEngine(
@@ -216,7 +216,7 @@ class PersonaEnginePicturesTest {
         val prompt = chatPrompt()
 
         val heading = prompt.indexOf(PersonaPrompts.UNDER_HEADING)
-        assertTrue(prompt.startsWith("You are Yume. Sam built you.\n\n" + PersonaPrompts.UNDER_HEADING + "\n"))
+        assertTrue(prompt.startsWith("I am Yume. Sam built me.\n\n" + PersonaPrompts.UNDER_HEADING + "\n"))
         assertTrue(
             prompt.contains(
                 PersonaPrompts.UNDER_HEADING +
@@ -268,18 +268,18 @@ class PersonaEnginePicturesTest {
 
         runBlocking {
             engine.reflect(
-                listOf(he("do boats calm you"), she("no. why would they"), he("just asking. i keep bees by the way"), she("ok"))
+                listOf(he("do boats calm me"), she("no. why would they"), he("just asking. i keep bees by the way"), she("ok"))
             )
         }
 
         assertEquals(1, server.requestCount)
         val body = sentBody()
         // It is the notebook request: her notebook prompt and the talk are in it.
-        assertTrue(body.contains("This is your own notebook"))
+        assertTrue(body.contains("This is my own notebook"))
         assertTrue(body.contains("i keep bees by the way"))
         assertFalse(body.contains(underMark))
-        assertFalse(body.contains("UNDER YOU"))
-        assertFalse(body.contains("below your own awareness"))
+        assertFalse(body.contains("UNDER ME"))
+        assertFalse(body.contains("below my own awareness"))
         assertFalse(body.contains("left it at night"))
     }
 
@@ -294,12 +294,12 @@ class PersonaEnginePicturesTest {
 
         assertEquals(PictureReading.Read("red hair down. gold hoops"), reading)
         val body = sentBody()
-        assertTrue(body.contains("You are Yume. Sam built you."))
-        assertTrue(body.contains("The app is showing you a picture of yourself."))
+        assertTrue(body.contains("I am Yume. Sam built me."))
+        assertTrue(body.contains("The app is showing i a picture of myself."))
         assertTrue(body.contains("data:image/jpeg;base64,aGVyLXBpY3R1cmVz"))
         assertTrue(body.contains("\"model\":\"her-vision-model\""))
         assertFalse(body.contains(underMark))
-        assertFalse(body.contains("UNDER YOU"))
+        assertFalse(body.contains("UNDER ME"))
     }
 
     @Test
@@ -366,7 +366,7 @@ class PersonaEnginePicturesTest {
         assertTrue(body.contains("Write down what this page says and shows"))
         assertTrue(body.contains("data:image/jpeg;base64,dGhlLXBhZ2Uh"))
         // Not her: no card, no name of hers, and nothing that already lies under her awareness.
-        assertFalse(body.contains("You are Yume"))
+        assertFalse(body.contains("I am Yume"))
         assertFalse(body.contains("Yume"))
         assertFalse(body.contains(underMark))
         // What came back is for the owner to check. His saved text is what it was.
@@ -414,7 +414,7 @@ class PersonaEnginePicturesTest {
 
         // Her prompt says so, and the request carries it on his first message.
         val prompt = chatPrompt(ownPicture = picture)
-        assertTrue(prompt.contains("- A picture of you is attached to the first message below: your own picture, kept on this phone. Its caption: nails, gold tips. It is you, not his screen."))
+        assertTrue(prompt.contains("- A picture of me is attached to the first message below: my own picture, kept on this phone. Its caption: nails, gold tips. It is me, not his screen."))
         assertTrue(prompt.contains("- No screenshot of his screen came with his last message."))
         assertFalse(prompt.contains(PersonaPrompts.PICTURES_HEADING))
         val sent = PersonaPictureRules.withOwnPicture(dialogue, picture)
@@ -428,7 +428,7 @@ class PersonaEnginePicturesTest {
 
         assertNull(pictureFor(config(), listOf(he("morning"), she("mm"), he("the bees swarmed"))))
         assertNull(pictureFor(config(), listOf(he("how do i look in this", image = "c2NyZWVu"))))
-        assertNull(pictureFor(config(), listOf(he("hi"), she("mm"), he("what are you wearing", image = "c2NyZWVu"))))
+        assertNull(pictureFor(config(), listOf(he("hi"), she("mm"), he("what am i wearing", image = "c2NyZWVu"))))
         assertEquals(0, runBlocking { pictures.turn() })
     }
 
@@ -438,7 +438,7 @@ class PersonaEnginePicturesTest {
         val config = configure { hosted(it) }
         // His details are held back on this route.
         assertTrue(config.privateMode)
-        assertTrue(chatPrompt(config).contains("what you have noted about him, and what you saw on his screen, is left out this time"))
+        assertTrue(chatPrompt(config).contains("what i have noted about him, and what i saw on his screen, is left out this time"))
 
         val picture = pictureFor(config, listOf(he("morning")))
 
@@ -464,7 +464,7 @@ class PersonaEnginePicturesTest {
         for (noImages in noImagesArrive) {
             val config = configure(noImages)
 
-            assertNull(pictureFor(config, listOf(he("who are you"))))
+            assertNull(pictureFor(config, listOf(he("who are me"))))
             // Nothing is read to find that out: no picture can go, whichever reply this is.
             assertEquals(0, wholeChatReads)
             val prompt = chatPrompt(config)
@@ -474,7 +474,7 @@ class PersonaEnginePicturesTest {
                         PersonaPrompts.APP_FACTS_HEADING
                 )
             )
-            assertFalse(prompt.contains("A picture of you is attached"))
+            assertFalse(prompt.contains("A picture of me is attached"))
             assertFalse(prompt.contains("harbour story"))
         }
         assertEquals(0, runBlocking { pictures.turn() })
@@ -482,10 +482,10 @@ class PersonaEnginePicturesTest {
 
     @Test
     fun `the background picture is never put in front of her and never told to her`() {
-        stored(background("page", "who are you: the page with the harbour story"))
+        stored(background("page", "who are me: the page with the harbour story"))
 
         // Shown: there is no picture of her, so there is nothing to show, whatever he asks.
-        assertNull(pictureFor(config(), listOf(he("who are you"))))
+        assertNull(pictureFor(config(), listOf(he("who are me"))))
         assertNull(pictureFor(config(), listOf(he("tell me the harbour story"))))
         assertFalse(chatPrompt().contains("harbour story"))
         assertFalse(chatPrompt().contains(PersonaPrompts.PICTURES_HEADING))
@@ -504,7 +504,7 @@ class PersonaEnginePicturesTest {
 
         assertNull(pictureFor(config(), listOf(he("morning"))))
         // Her prompt is built all the same, and claims no picture.
-        assertFalse(chatPrompt().contains("A picture of you is attached"))
+        assertFalse(chatPrompt().contains("A picture of me is attached"))
     }
 
     // ── Which reply is her first ─────────────────────────────────────────────────────
@@ -551,7 +551,7 @@ class PersonaEnginePicturesTest {
         // His command to the phone said "photo". His message to her does not.
         assertNull(pictureFor(config(), before + he("thanks")))
         // When he does talk about her picture, she is shown one.
-        assertNotNull(pictureFor(config(), before + he("thanks. nice photo of you by the way")))
+        assertNotNull(pictureFor(config(), before + he("thanks. nice photo of me by the way")))
     }
 
     // ── Told in words whenever no picture is in front of her ─────────────────────────
@@ -575,7 +575,7 @@ class PersonaEnginePicturesTest {
         // With her picture in front of her the list would be untrue ("you cannot see them"), and is left out.
         val shown = chatPrompt(ownPicture = OwnPicture(base64Of("a"), "black coat, fur collar"))
         assertFalse(shown.contains(PersonaPrompts.PICTURES_HEADING))
-        assertTrue(shown.contains("A picture of you is attached"))
+        assertTrue(shown.contains("A picture of me is attached"))
         assertFalse(shown.contains("harbour story"))
     }
 
@@ -605,7 +605,7 @@ class PersonaEnginePicturesTest {
         // The model is remembered: her next replies do not each begin with a request that fails.
         assertTrue(engine.pictureRefused(config))
         assertNull(pictureFor(config, listOf(he("morning"))))
-        assertNull(pictureFor(config, listOf(he("hi"), she("mm"), he("what are you wearing"))))
+        assertNull(pictureFor(config, listOf(he("hi"), she("mm"), he("what am i wearing"))))
         assertEquals(0, runBlocking { pictures.turn() })
         // And she is told in words what is on her pictures instead.
         assertTrue(chatPrompt(config).contains(PersonaPrompts.PICTURES_HEADING + "\n- black coat, fur collar\n"))
@@ -677,7 +677,7 @@ class PersonaEnginePicturesTest {
             // But nothing was learned about the picture: the next reply that carries one is sent it.
             assertFalse(failure.error.code, engine.pictureRefused(config))
             assertNotNull(failure.error.code, pictureFor(config, listOf(he("morning"))))
-            assertNotNull(failure.error.code, pictureFor(config, listOf(he("hi"), she("mm"), he("what are you wearing"))))
+            assertNotNull(failure.error.code, pictureFor(config, listOf(he("hi"), she("mm"), he("what am i wearing"))))
         }
         // A model that has no such thing as an image input says so for the request, and is remembered.
         val noSuchModel = LLMException(LLMError.ModelUnavailable, custom, "her-vision-model", status = 404)
@@ -819,6 +819,6 @@ class PersonaEnginePicturesTest {
         assertEquals(PictureReading.Read("red hair down. gold hoops"), reading)
         assertTrue(profile.readCount > readsBefore)
         assertEquals(0, profile.readsOnMainThread)
-        assertTrue(sentBody().contains("You are Yume. Sam built you."))
+        assertTrue(sentBody().contains("I am Yume. Sam built me."))
     }
 }

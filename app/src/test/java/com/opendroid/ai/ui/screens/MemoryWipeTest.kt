@@ -24,7 +24,7 @@ class MemoryWipeTest {
         assertTrue(memoryWipeQuestion(MemoryScreenTab.EPISODIC).text.contains("not only the one open now"))
         val longTerm = memoryWipeQuestion(MemoryScreenTab.SEMANTIC)
         assertEquals("Delete all saved facts and the growth graph?", longTerm.title)
-        assertTrue(longTerm.text.contains("Her own notebook stays."))
+        assertTrue(longTerm.text.contains("My own notebook stays."))
         assertTrue(memoryWipeQuestion(MemoryScreenTab.GROWTH_GRAPH).text.contains("The facts you saved and your secrets stay."))
         for (tab in MemoryScreenTab.entries) {
             val question = memoryWipeQuestion(tab)

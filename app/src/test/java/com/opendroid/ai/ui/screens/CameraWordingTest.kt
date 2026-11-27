@@ -128,6 +128,6 @@ class CameraWordingTest {
             herDayLine(dark, utc, Locale.ENGLISH)
         )
         val refused = HerLog.Entry("n", at, at, HerLog.Kind.NOT_STARTED, where = "looking", endedBy = HerLog.EndedBy.DONE, notStarted = HerLog.NotStarted.SCREEN_OFF)
-        assertEquals("08:00 a go: of hers did not start (looking): a camera look: his screen was off or locked", herDayLine(refused, utc, Locale.ENGLISH))
+        assertEquals("08:00 a go: of mine did not start (looking): a camera look: his screen was off or locked", herDayLine(refused, utc, Locale.ENGLISH))
     }
 }

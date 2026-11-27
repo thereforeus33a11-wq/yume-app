@@ -92,7 +92,7 @@ class StreamRoutingTest {
     fun `every message of his that reaches her cuts nothing of hers, whether or not her mind runs, and a reply it asks for has her turn once her own call ends by itself`() = runTest {
         // A screen question, talk, a picture he sent; with her mind held and without it.
         for (held in listOf(true, false)) for ((query, answering, special) in listOf(
-            Triple("what's on my screen?", false, false), Triple("how was your day", false, false),
+            Triple("what's on my screen?", false, false), Triple("how was my day", false, false),
             Triple("look at this", false, true)
         )) {
             val turn = com.opendroid.ai.core.persona.HerTurn { testScheduler.currentTime }
@@ -159,7 +159,7 @@ class StreamRoutingTest {
         runCurrent()
         assertEquals(null, asleep.cut)
         assertEquals(began + 60_000, asleep.endedAt)
-        assertTrue(mind.told.single().startsWith("while you slept he gave the phone a command (\"set an alarm for 7\")"))
+        assertTrue(mind.told.single().startsWith("while i slept he gave the phone a command (\"set an alarm for 7\")"))
         assertFalse(mind.told.any { it.contains("cut short") })
         // Nor does his answer to a question of the phone's, at night or by day: it goes to the phone.
         val answered = pass(com.opendroid.ai.core.persona.HerTurn.Holder.SLEEP_PASS)
@@ -181,7 +181,7 @@ class StreamRoutingTest {
         val talk = pass(com.opendroid.ai.core.persona.HerTurn.Holder.SLEEP_PASS)
         val talkBegan = testScheduler.currentTime
         StreamDoor(mind = Door(), shapeOf = { _, _ -> MessageShape.Talk }, asksTurnBack = talk.turn::startle)
-            .route("you up?", "s", answering = false, special = false, nowMillis = testScheduler.currentTime)
+            .route("i up?", "s", answering = false, special = false, nowMillis = testScheduler.currentTime)
         advanceTimeBy(61_000)
         runCurrent()
         assertEquals(null, talk.cut)
@@ -224,11 +224,11 @@ class StreamRoutingTest {
             return (testScheduler.currentTime - began) to cut
         }
         // As her reply outside her stream does it (AgentLoop.executeSimpleQuery): it ends by itself, after its 20 s.
-        val (pure, none) = reply { assertEquals(StreamDoor.Route.TALK, door.routeOf("tell me about your day", "s", answering = false, special = false)) }
+        val (pure, none) = reply { assertEquals(StreamDoor.Route.TALK, door.routeOf("tell me about my day", "s", answering = false, special = false)) }
         assertEquals(null, none)
         assertEquals(20_000L, pure)
         // The door's own entry asks her turn back: from inside the reply it would cut the reply itself, 12 s in.
-        val (asked, cut) = reply { door.route("tell me about your day", "s", answering = false, special = false, nowMillis = testScheduler.currentTime) }
+        val (asked, cut) = reply { door.route("tell me about my day", "s", answering = false, special = false, nowMillis = testScheduler.currentTime) }
         assertEquals(com.opendroid.ai.core.persona.HerTurn.Why.HE_SPOKE, cut?.why)
         assertEquals(com.opendroid.ai.core.persona.HerTurn.Holder.REPLY.yieldsWithinMillis, asked)
         // routeOf never asks: whatever it is given.
@@ -249,19 +249,19 @@ class StreamRoutingTest {
     fun `talk he types becomes one row and a typed percept, with no reply call, and is not lost when no mind is held`() = runTest {
         val mind = Door()
         val door = doorOn(mind)
-        assertEquals(StreamDoor.Route.TALK, door.route("how was your day", "s", answering = false, special = false))
+        assertEquals(StreamDoor.Route.TALK, door.route("how was my day", "s", answering = false, special = false))
         val rows = ArrayList<ChatMessage>()
         val replied = ArrayList<ChatMessage>()
         var givenBeforeRow = -1
-        door.typedTalk("how was your day", now, keep = { givenBeforeRow = mind.given.size; rows += it }, replyOldWay = { replied += it })
+        door.typedTalk("how was my day", now, keep = { givenBeforeRow = mind.given.size; rows += it }, replyOldWay = { replied += it })
         // Her mind has his words the moment they come: the row is written after, and nothing of hers waits for it.
         assertEquals(1, givenBeforeRow)
         // One row, as he wrote it, marked as his talk; then the percept; nothing is asked of her model here.
-        assertEquals("how was your day", rows.single().text)
+        assertEquals("how was my day", rows.single().text)
         assertEquals(ChatMessage.Sender.USER, rows.single().sender)
         assertEquals(PersonaPrompts.OWNER_TALK_BADGE, rows.single().modelBadge)
         assertEquals(now, rows.single().timestamp)
-        assertEquals(listOf<Percept>(Typed(now, "how was your day")), mind.given)
+        assertEquals(listOf<Percept>(Typed(now, "how was my day")), mind.given)
         assertTrue(replied.isEmpty())
 
         // Her mind stopped between the routing and the row: the message gets its reply the old way, on the same row.
@@ -272,14 +272,14 @@ class StreamRoutingTest {
         assertEquals(kept.single().id, replied.single().id)
         assertTrue(gone.given.isEmpty())
         // And with no mind held, nothing is routed to a stream at all.
-        assertEquals(StreamDoor.Route.NO, late.route("how was your day", "s", answering = false, special = false))
+        assertEquals(StreamDoor.Route.NO, late.route("how was my day", "s", answering = false, special = false))
     }
 
     @Test
     fun `an answer to the app's question, a tap or a picture never goes to her stream, and a command or a screen question goes to the phone as well`() {
         val door = doorOn(Door())
         assertEquals(StreamDoor.Route.NO, door.route("yes", "s", answering = true, special = false))
-        assertEquals(StreamDoor.Route.NO, door.route("how was your day", "s", answering = false, special = true))
+        assertEquals(StreamDoor.Route.NO, door.route("how was my day", "s", answering = false, special = true))
         assertEquals(StreamDoor.Route.ALSO_THE_PHONE, door.route("set a timer for ten minutes", "s", answering = false, special = false))
         assertEquals(StreamDoor.Route.ALSO_THE_PHONE, door.route("what is on my screen", "s", answering = false, special = false))
     }
@@ -290,9 +290,9 @@ class StreamRoutingTest {
         val talks = ArrayList<Long>()
         val door = doorOn(mind, talks)
         // Her mind is being started again: kept for it, as his settled talk to her, and counted as his talk for her own life.
-        assertTrue(door.heard("are you there", now))
+        assertTrue(door.heard("am i there", now))
         val chunk = mind.given.single() as HeardChunk
-        assertEquals("are you there", chunk.text)
+        assertEquals("am i there", chunk.text)
         assertTrue(chunk.settled && chunk.toHer && chunk.unsure == null && !chunk.overHerVoice)
         assertEquals(listOf(now, now), talks)
         // What the phone could not be sure was his goes on marked as that (talk only: outside text for her commands).
@@ -308,7 +308,7 @@ class StreamRoutingTest {
         assertTrue(door.outsideFor(now + 1_000 + StreamDoor.OUTSIDE_MILLIS + 1, emptyList()).isEmpty())
 
         val none = doorOn(Door(held = false))
-        assertFalse(none.heard("are you there", now))
+        assertFalse(none.heard("am i there", now))
         assertFalse(none.otherVoice("hello", now))
     }
 
@@ -317,14 +317,14 @@ class StreamRoutingTest {
         val mind = Door()
         val door = doorOn(mind)
         // Talk to her: hers already.
-        assertFalse(door.spokenCommand("Yume, how was your day", provenHis = true, talkOnly = false, sessionId = "s", nowMillis = now))
+        assertFalse(door.spokenCommand("Yume, how was my day", provenHis = true, talkOnly = false, sessionId = "s", nowMillis = now))
         // A voice the phone cannot be sure is his, or the phone locked: never a command.
         assertFalse(door.spokenCommand("Yume, set a timer for ten minutes", provenHis = false, talkOnly = true, sessionId = "s", nowMillis = now))
         assertFalse(door.spokenCommand("Yume, set a timer for ten minutes", provenHis = true, talkOnly = true, sessionId = "s", nowMillis = now))
         assertTrue(mind.told.isEmpty() && mind.tookByPhone.isEmpty())
         // A question about his screen goes to the phone too: it takes a picture of his screen for her next beat.
         assertTrue(door.spokenCommand("Yume, what is on my screen", provenHis = true, talkOnly = false, sessionId = "s", nowMillis = now))
-        assertEquals("he asked about his screen (\"Yume, what is on my screen\"): the phone takes a picture of it for you", mind.told.single())
+        assertEquals("he asked about his screen (\"Yume, what is on my screen\"): the phone takes a picture of it for me", mind.told.single())
         assertEquals(listOf("Yume, what is on my screen"), mind.tookByPhone)
         mind.told.clear()
         mind.tookByPhone.clear()
@@ -392,7 +392,7 @@ class StreamRoutingTest {
         val notRun = ArrayList<PersonaActionRows.NotRun>()
         doorOn(off).herCommand("open the camera", emptyList(), now, actionsOn = false, notRun = { notRun += it }, outsideOfTheApp = { error("not asked") }, start = { _, _ -> error("not started") })
         assertEquals(listOf(PersonaActionRows.NotRun.ACTIONS_OFF), notRun)
-        assertEquals(ActResult(now, "open the camera", ok = false, summary = "not run: his settings do not let you use the phone"), off.offered.single())
+        assertEquals(ActResult(now, "open the camera", ok = false, summary = "not run: his settings do not let me use the phone"), off.offered.single())
     }
 
     @Test
@@ -410,17 +410,17 @@ class StreamRoutingTest {
         // A question about his screen: the phone takes a picture of it, which rides on her next beat.
         door.tellOfCommand("what is on my screen", spoken = false, nowMillis = now) { true }
         assertEquals(
-            "he asked about his screen (\"what is on my screen\"): the phone takes a picture of it for you",
+            "he asked about his screen (\"what is on my screen\"): the phone takes a picture of it for me",
             mind.told.last()
         )
         // Her stream has eyes now (a look at his asking): nothing told of his screen says it has none.
-        assertFalse(mind.told.last(), mind.told.last().contains("your eyes are not"))
+        assertFalse(mind.told.last(), mind.told.last().contains("my eyes are not"))
         assertEquals(PhoneEvent(now, "his question about his screen"), mind.offered.last())
         // Asleep, his command for the phone is a line she finds when she wakes: no percept that would wake her.
         val before = mind.offered.size
         door.tellOfCommand("set a timer for ten minutes", spoken = false, nowMillis = now) { true }
         assertEquals(
-            "while you slept he gave the phone a command (\"set a timer for ten minutes\"): the phone took it for itself, through its planner, and it runs or waits for his yes as his approval setting says",
+            "while i slept he gave the phone a command (\"set a timer for ten minutes\"): the phone took it for itself, through its planner, and it runs or waits for his yes as his approval setting says",
             mind.told.last()
         )
         assertEquals(before, mind.offered.size)
@@ -445,7 +445,7 @@ class StreamRoutingTest {
         val (ok, kept) = streamCommandOutcome(STREAM_KEPT)
         assertFalse(ok)
         assertEquals(STREAM_KEPT_WHY, kept)
-        assertTrue(kept.contains("what your notebook holds about him") && kept.contains("he can give it himself"))
+        assertTrue(kept.contains("what my notebook holds about him") && kept.contains("he can give it himself"))
         assertFalse(kept.contains("the chat says why"))
         // No plan, and no row of the phone's about it reached her stream: no pointer to a chat she cannot read.
         assertEquals(false to "no plan was made from it", streamCommandOutcome(STREAM_NOTHING_TOLD))
@@ -467,23 +467,23 @@ class StreamRoutingTest {
         // Her mind started since his message was routed: typed talk goes onto her timeline as typed, and no reply the old way is made.
         val mind = Door()
         val door = doorOn(mind)
-        assertTrue(door.talkAfterAll("you there?", said = false, unsure = null, nowMillis = now))
-        assertEquals(listOf<Percept>(Typed(now, "you there?")), mind.offered)
+        assertTrue(door.talkAfterAll("i there?", said = false, unsure = null, nowMillis = now))
+        assertEquals(listOf<Percept>(Typed(now, "i there?")), mind.offered)
         assertTrue(mind.tookByPhone.isEmpty())
 
         // Said aloud, it goes on as his settled speech, marked where the phone could not be sure of the voice;
         // its row stands in the chat already, so her stream is told to write none of that stretch.
-        assertTrue(door.talkAfterAll("you there?", said = true, unsure = HeardChunk.Unsure.LOCKED, nowMillis = now + 1))
+        assertTrue(door.talkAfterAll("i there?", said = true, unsure = HeardChunk.Unsure.LOCKED, nowMillis = now + 1))
         val heard = mind.offered.last() as HeardChunk
-        assertEquals("you there?", heard.text)
+        assertEquals("i there?", heard.text)
         assertTrue(heard.settled)
         assertTrue(heard.toHer)
         assertEquals(HeardChunk.Unsure.LOCKED, heard.unsure)
-        assertEquals(listOf("you there?"), mind.tookByPhone)
+        assertEquals(listOf("i there?"), mind.tookByPhone)
 
         // No mind of hers runs (none held, or one only about to be started): the reply the old way is hers, with her turn.
         for (noMind in listOf(Door(held = false), Door(held = true, running = false))) {
-            assertFalse(doorOn(noMind).talkAfterAll("you there?", said = false, unsure = null, nowMillis = now))
+            assertFalse(doorOn(noMind).talkAfterAll("i there?", said = false, unsure = null, nowMillis = now))
             assertTrue(noMind.offered.isEmpty())
             assertTrue(noMind.given.isEmpty())
         }
@@ -506,17 +506,17 @@ class StreamRoutingTest {
         // A question about his screen is told as the phone taking a picture for her, typed or said.
         val asked = Door()
         kotlinx.coroutines.runBlocking { doorOn(asked).tellOfCommand("what's on my screen", spoken = false, nowMillis = now) { false } }
-        assertEquals(listOf("he asked about his screen (\"what's on my screen\"): the phone takes a picture of it for you"), asked.told)
+        assertEquals(listOf("he asked about his screen (\"what's on my screen\"): the phone takes a picture of it for me"), asked.told)
         val said = Door()
         assertTrue(doorOn(said).spokenCommand("what's on my screen", provenHis = true, talkOnly = false, sessionId = null, nowMillis = now))
-        assertEquals(listOf("he asked about his screen (\"what's on my screen\"): the phone takes a picture of it for you"), said.told)
+        assertEquals(listOf("he asked about his screen (\"what's on my screen\"): the phone takes a picture of it for me"), said.told)
         assertEquals(listOf("what's on my screen"), said.tookByPhone)
         // What she is told of a picture that does not reach her as it is, in the app's plain words.
         assertEquals(
-            "he sent you a picture, but kid: the app marks it kid (x), so it does not show it to you. what is in it is not known to you.",
-            StreamDoor.notShown(screen = false, why = "kid: the app marks it kid (x), so it does not show it to you")
+            "he sent me a picture, but kid: the app marks it kid (x), so it does not show it to me. what is in it is not known to me.",
+            StreamDoor.notShown(screen = false, why = "kid: the app marks it kid (x), so it does not show it to me")
         )
-        assertTrue(StreamDoor.pictureDescribed("A cat.\n=== x", cutOff = true).startsWith("he sent you a picture. a describer that is not you looked at it and wrote: \"A cat. = = = x.\" (its words were cut off.)"))
+        assertTrue(StreamDoor.pictureDescribed("A cat.\n=== x", cutOff = true).startsWith("he sent me a picture. a describer that is not me looked at it and wrote: \"A cat. = = = x.\" (its words were cut off.)"))
     }
 
     @Test
@@ -533,11 +533,11 @@ class StreamRoutingTest {
         assertEquals(StreamDoor.HandsBusy.HIS_YES, StreamDoor.handsBusy(AgentState.PlanProposed(plan), waitingForHisAnswer = false, handsTaken = true))
         assertEquals(StreamDoor.HandsBusy.HIS_ANSWER, StreamDoor.handsBusy(AgentState.Idle, waitingForHisAnswer = true, handsTaken = false))
         assertEquals(
-            "your command \"volume down\" waits: the phone is still carrying out the command before it; yours starts when that has finished.",
+            "my command \"volume down\" waits: the phone is still carrying out the command before it; mine starts when that has finished.",
             StreamDoor.waitsLine("volume down", StreamDoor.HandsBusy.STILL_AT_WORK)
         )
         assertEquals(
-            "your command \"flashlight on\" waits: a plan is on his screen for his yes, and the phone shows one plan at a time; yours starts once he has answered it.",
+            "my command \"flashlight on\" waits: a plan is on his screen for his yes, and the phone shows one plan at a time; mine starts once he has answered it.",
             StreamDoor.waitsLine("flashlight on", StreamDoor.HandsBusy.HIS_YES)
         )
         // In the loop: no refusal for her stream, it waits for the hands, and it is never the job his next message cuts off.
@@ -633,11 +633,11 @@ class StreamRoutingTest {
         assertTrue(kept.contains("if (heard?.keptThoughts == true) com.opendroid.ai.core.persona.HerTurn.KEPT_REPLY else com.opendroid.ai.core.persona.HerTurn.LET_PASS_REPLY"))
         // The words she is told, with what stood in the chat.
         assertEquals(
-            "you told him, in a line of yours outside your stream (about his message there, stopped partway): \"so the top one is\"",
+            "i told him, in a line of mine outside my stream (about his message there, stopped partway): \"so the top one is\"",
             com.opendroid.ai.core.persona.HerTurn.stoppedReplyLine("so the top one is")
         )
         assertEquals(
-            "you told him, in a line of yours outside your stream (about his message there, which broke off partway): \"so the top one is\"",
+            "i told him, in a line of mine outside my stream (about his message there, which broke off partway): \"so the top one is\"",
             com.opendroid.ai.core.persona.HerTurn.brokenReplyLine("so the top one is")
         )
         // And every message of his goes through the door before it is routed: what reaches her asks her turn back there.
@@ -717,7 +717,7 @@ class StreamRoutingTest {
         assertTrue(reply.indexOf("runPersonaAction(") < reply.indexOf("afterHerTurn?.invoke()"))
         // Her reply's call itself is what his words may cut after its while; cut, what she had written stays as a stopped reply and she is told.
         assertTrue(reply.contains("persona.turn.thinking {\n                stream.collect { chunk ->"))
-        assertTrue(reply.contains("\"what you were writing him outside your stream\", cut.why,"))
+        assertTrue(reply.contains("\"what i was writing him outside my stream\", cut.why,"))
         // His voice heard while her mind runs moves no moment of a second stream.
         assertTrue(body("suspend fun personaHeardHim(").contains("if (mind.live) return"))
         val ownTime = body("suspend fun personaOwnTime(")

@@ -89,7 +89,7 @@ class FirstPersonWallTest {
                     if (allowed.any { (f, w) -> f == rel && w in text }) continue
                     if (wantSecond) second.find(text)?.let { hits += "$rel:${i + 1}: [${it.value}] ${text.take(110)}" }
                     // developer logs and the names of what a guard tried say "her" and "she" about the code path, not to her
-                    val log = "javaClass" in line || "Log." in line
+                    val log = "javaClass" in line || "Log." in line || "guarded(" in line
                     if (wantThird && !log) third.find(text)?.let { hits += "$rel:${i + 1}: [${it.value}] ${text.take(110)}" }
                 }
             }

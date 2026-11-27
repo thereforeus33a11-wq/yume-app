@@ -78,7 +78,7 @@ class HerDayViewModelTest {
         assertTrue(line, line.startsWith("21:40–21:47 reading · ja.wikipedia.org · search 'egg magazine', 'egg (雑誌)' · 1 search, 1 page opened, 4 steps, "))
         assertTrue(line, line.endsWith(" · 4 >> lines not run · 4 calls · she was done"))
         // Her one line to him of the outing, counted; what she thought, noted, felt and wondered, counted.
-        for (count in listOf("4 steps with a thought of hers", "4 feel lines", "4 wonders", "1 line to you")) {
+        for (count in listOf("4 steps with a thought of mine", "4 feel lines", "4 wonders", "1 line to you")) {
             assertTrue("$count in $line", line.contains(count))
         }
         assertFalse(line, line.contains("SENTINEL"))
@@ -104,8 +104,8 @@ class HerDayViewModelTest {
         assertEquals(listOf("Today", "Yesterday", "Mon 16 Nov 2026"), days.map { it.heading })
         assertEquals("21:49–now news · news.yahoo.co.jp · 0 calls · still running", days[0].lines[0])
         assertTrue(days[0].lines[1].startsWith("21:40–21:47 reading"))
-        assertEquals(listOf("19:40 a go: of hers did not start (reading): calls on her own ran low"), days[1].lines)
-        assertEquals(listOf("19:40 a command of hers on the phone: '>> open spotify' · a plan was made · 3 calls"), days[2].lines)
+        assertEquals(listOf("19:40 a go: of mine did not start (reading): calls on her own ran low"), days[1].lines)
+        assertEquals(listOf("19:40 a command of mine on the phone: '>> open spotify' · a plan was made · 3 calls"), days[2].lines)
         log.end(running, HerLog.EndedBy.STOP)
         assertEquals(
             "21:49 news · news.yahoo.co.jp · 0 calls · he pressed stop",

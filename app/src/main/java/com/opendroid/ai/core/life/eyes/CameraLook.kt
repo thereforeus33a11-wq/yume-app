@@ -158,8 +158,8 @@ object CameraLook {
     }
 
     private fun facing(use: FoldState.Pick.Use): String = "the " + use.words + when {
-        use.words == FoldState.OUTER_CAMERA -> ", which faces i while the phone is folded"
-        use.side == FoldState.Side.FRONT -> ", which faces me"
+        use.words == FoldState.OUTER_CAMERA -> ", which faces you while the phone is folded"
+        use.side == FoldState.Side.FRONT -> ", which faces you"
         else -> ""
     }
 

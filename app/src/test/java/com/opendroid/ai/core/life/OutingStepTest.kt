@@ -157,7 +157,7 @@ class OutingStepTest {
 
     @Test
     fun `a talk label in front of a mark does not unmark it`() {
-        assertEquals(Next.Run(Verb.Open(1)), OutingStep.parse("i: do: open 1").next)
+        assertEquals(Next.Run(Verb.Open(1)), OutingStep.parse("you: do: open 1").next)
         assertEquals(listOf(Wonders.Line.Add("egg")), OutingStep.parse("yume: wonder: egg").wonders)
     }
 }

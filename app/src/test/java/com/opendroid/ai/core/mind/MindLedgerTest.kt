@@ -43,9 +43,9 @@ class MindLedgerTest {
         ledger.record(MindLedger.Beat(now - 500, own = true, usd = 1.75))
         val spent = ledger.spentUsd(own = false, now = now)
         assertEquals(0.84, spent, 1e-9)
-        assertEquals("Talk with her in 24 h: about $0.84 of my $3.00 a day.", MindLedger.talkLine(spent, Governor.DEFAULT_TALK_USD))
-        assertEquals("Talk with her in 24 h: about $0.84 of my $5.00 a day.", MindLedger.talkLine(spent, 5.0))
-        assertEquals("Talk with her in 24 h: about $0.00 of my $3.00 a day.", MindLedger.talkLine(MindLedger { now }.spentUsd(own = false, now = now), 3.0))
+        assertEquals("My talk with him in 24 h: about $0.84 of my $3.00 a day.", MindLedger.talkLine(spent, Governor.DEFAULT_TALK_USD))
+        assertEquals("My talk with him in 24 h: about $0.84 of my $5.00 a day.", MindLedger.talkLine(spent, 5.0))
+        assertEquals("My talk with him in 24 h: about $0.00 of my $3.00 a day.", MindLedger.talkLine(MindLedger { now }.spentUsd(own = false, now = now), 3.0))
 
         // It is the number her governor is given, and what is left by its count is the cap less the number shown.
         fun decided(talk: Double, cap: Double) = Governor.decide(
@@ -60,13 +60,13 @@ class MindLedgerTest {
         assertTrue(mind.contains("talkUsd24h = ledger.spentUsd(own = false, now = t),"))
 
         // "Spent" stands in the line exactly where the governor slows her for it, to the cent on either side of the cap.
-        val spentWords = " Spent: she still hears every word, but thinks every 3-4 seconds until the day's spend falls back under it."
+        val spentWords = " Spent: i still hear every word, but think every 3-4 seconds until the day's spend falls back under it."
         for ((talk, cap) in listOf(2.99 to 3.0, 2.999 to 3.0, 3.0 to 3.0, 3.01 to 3.0, 0.84 to 1.0, 1.0 to 1.0, 4.99 to 5.0, 12.5 to 12.0)) {
             val slowed = decided(talk, cap).slowedBecause == Governor.Slowed.BUDGET
             assertEquals("$talk of $cap", slowed, MindLedger.talkLine(talk, cap).endsWith(spentWords))
             assertEquals("$talk of $cap", !slowed, MindLedger.talkLine(talk, cap).endsWith(" a day."))
         }
-        assertEquals("Talk with her in 24 h: about $3.01 of my $3.00 a day.$spentWords", MindLedger.talkLine(3.01, 3.0))
+        assertEquals("My talk with him in 24 h: about $3.01 of my $3.00 a day.$spentWords", MindLedger.talkLine(3.01, 3.0))
         // "every 3-4 seconds": spent, her listening beats come every 3.5 s.
         assertEquals(3_500L, decided(3.01, 3.0).pace.listeningEveryMillis)
         assertEquals(Tempo.FULL_PACE_MILLIS, decided(0.84, 3.0).pace.listeningEveryMillis)

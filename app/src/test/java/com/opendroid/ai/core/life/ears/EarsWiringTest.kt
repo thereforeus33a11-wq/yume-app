@@ -141,7 +141,7 @@ class EarsWiringTest {
             assertEquals(HerLog.Kind.EARS_DAY, entry.kind)
             assertEquals(mapOf(EarsDay.TO_HER to 5, EarsDay.OTHERS_SECONDS to 360), entry.counts)
             val line = herDayLine(entry, TimeZone.getTimeZone("UTC"))
-            assertTrue(line, line.endsWith("her ears · 5 said to her, others 6 min, not kept"))
+            assertTrue(line, line.endsWith("my ears · 5 said to her, others 6 min, not kept"))
         } finally {
             dir.deleteRecursively()
         }

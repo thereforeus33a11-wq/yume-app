@@ -139,10 +139,10 @@ internal object RecordLines {
             Starter.HIM_VOICE -> "he asked by voice" + why?.let { ": $it" }.orEmpty()
             Starter.HIM_SHORTCUT -> "his shortcut" + why?.let { ": $it" }.orEmpty()
             Starter.HIM_SCREEN -> "his tap on the app's own screen"
-            Starter.HER_REPLY -> "your command in a reply" + why?.let { ": $it" }.orEmpty()
-            Starter.HER_OWN_TIME -> "your command in a moment of your own" + why?.let { ": $it" }.orEmpty()
-            Starter.HER_BEAT -> "your command in a beat of your stream" + why?.let { ": $it" }.orEmpty()
-            Starter.HER_OUTING -> "you, on an outing of your own on his screen" + why?.let { ": $it" }.orEmpty()
+            Starter.HER_REPLY -> "my command in a reply" + why?.let { ": $it" }.orEmpty()
+            Starter.HER_OWN_TIME -> "my command in a moment of my own" + why?.let { ": $it" }.orEmpty()
+            Starter.HER_BEAT -> "my command in a beat of my stream" + why?.let { ": $it" }.orEmpty()
+            Starter.HER_OUTING -> "i, on an outing of my own on his screen" + why?.let { ": $it" }.orEmpty()
             Starter.MACRO -> "a saved macro" + why?.let { " ($it)" }.orEmpty()
             Starter.ROUTINE -> "a routine" + why?.let { " ($it)" }.orEmpty()
             Starter.APP -> "the app by itself"
@@ -152,7 +152,7 @@ internal object RecordLines {
 
     private fun howPart(how: LetThrough?): String? = when (how) {
         LetThrough.HIS_SETTING -> "his approval setting let it run"
-        LetThrough.HER_REIN -> "your rein let it run"
+        LetThrough.HER_REIN -> "my rein let it run"
         LetThrough.HIS_YES -> "he said yes"
         LetThrough.HIS_NO -> "he said no"
         LetThrough.HIS_TAP -> "he tapped it himself"

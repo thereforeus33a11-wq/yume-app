@@ -32,7 +32,7 @@ import java.io.IOException
  */
 class PersonaPictureReadingTest {
 
-    private val card = "You are Yume. {{owner}} built you."
+    private val card = "I am Yume. {{owner}} built me."
     private val picture = "aGVyLXBpY3R1cmU="
     private val requests = java.util.concurrent.CopyOnWriteArrayList<LLMRequest>()
 
@@ -116,7 +116,7 @@ class PersonaPictureReadingTest {
 
         val request = requests.single()
         assertEquals(
-            "You are Yume. Sam built you.\n\n" + PersonaPrompts.OWN_PICTURE_HEADING + "\n- " + PersonaPrompts.OWN_PICTURE_LINE,
+            "I am Yume. Sam built me.\n\n" + PersonaPrompts.OWN_PICTURE_HEADING + "\n- " + PersonaPrompts.OWN_PICTURE_LINE,
             request.systemPrompt
         )
         assertEquals(ResponseFormat.TEXT, request.responseFormat)
@@ -136,9 +136,9 @@ class PersonaPictureReadingTest {
         // Not her chat prompt: no notes, nothing about him or the phone, nothing from under her awareness.
         assertFalse(prompt.contains(PersonaPrompts.APP_FACTS_HEADING))
         assertFalse(prompt.contains(PersonaPrompts.UNDER_HEADING))
-        assertFalse(prompt.contains("UNDER YOU"))
+        assertFalse(prompt.contains("UNDER ME"))
         assertFalse(prompt.contains(PersonaPrompts.LIBRARY_HEADING))
-        assertFalse(prompt.contains("YOUR OWN NOTES"))
+        assertFalse(prompt.contains("MY OWN NOTES"))
         assertFalse(prompt.contains(PersonaPrompts.OWNER_PLACEHOLDER))
     }
 

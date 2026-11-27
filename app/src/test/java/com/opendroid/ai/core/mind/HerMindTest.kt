@@ -1273,7 +1273,7 @@ class HerMindTest {
         mind.sink.offer(Typed(rig.now(), "about my sister"))
         advanceTimeBy(10_000)
         val notes = rig.self.kept.flatMap { it.moment.notes }
-        // The line it finished stands; the one it broke off in is no note, and stays a thought of hers as far as it got.
+        // The line it finished stands; the one it broke off in is no note, and stays a thought of mine as far as it got.
         assertEquals(1, notes.size)
         assertTrue(notes.single().text.contains("the sea"))
         assertTrue(rig.self.kept.any { it.moment.thoughts.contains("his sister's name is Ka") })

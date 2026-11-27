@@ -25,11 +25,11 @@ class OwnLedgerBeatsTest {
         assertEquals(10, summary.byPurpose[OwnPurpose.BEAT])
         assertTrue(summary.beatsUsd > 0.0)
         val line = summary.beatsLine(2.0)!!
-        assertTrue(line, line.startsWith("Beats of her own time in 24 h: 10, about $"))
+        assertTrue(line, line.startsWith("Beats of my own time in 24 h: 10, about $"))
         assertTrue(line.contains("of her $2.00 a day."))
         assertFalse(line.contains("Spent"))
         // Spent: she slows and does not stop, and the line says so.
-        assertTrue(summary.beatsLine(summary.beatsUsd / 2)!!.endsWith(" Spent: she thinks about once an hour until the day's spend eases."))
+        assertTrue(summary.beatsLine(summary.beatsUsd / 2)!!.endsWith(" Spent: i think about once an hour until the day's spend eases."))
         // No beats, no line.
         assertNull(OwnLedger.summaryOf(listOf(OwnLedger.Call(now - 1_000L, OwnPurpose.MOMENT)), 150, now).beatsLine(2.0))
     }

@@ -58,7 +58,7 @@ class BrainTrialTest {
     private val custom = PersonaEngineTestSetup.CUSTOM
     private val seeing = VenicePrivateTier.SEEING_BRAIN
     private val encrypted = "e2ee-kimi-k2-6"
-    private val look = "LOOKS: he can ask you to look through the camera."
+    private val look = "LOOKS: he can ask me to look through the camera."
     private var now = 1_800_000_000_000L
 
     private val context = ApplicationProvider.getApplicationContext<Application>()
@@ -105,7 +105,7 @@ class BrainTrialTest {
         database = Room.inMemoryDatabaseBuilder(context, OpenDroidDatabase::class.java).allowMainThreadQueries().build()
         settings = PersonaEngineTestSetup.settings()
         val store = PersonaStore(context)
-        store.saveCard("You are Yume. {{owner}} built you.")
+        store.saveCard("I am Yume. {{owner}} built me.")
         memory = PersonaMemory(
             MemoryRepository(memoryDao = database.memoryDao(), taskHistoryDao = database.taskHistoryDao(), macroDao = database.macroDao())
         )
@@ -134,9 +134,9 @@ class BrainTrialTest {
         runBlocking {
             memory.apply(listOf(Note(Kind.USER, "bees", "he keeps bees on the roof"), Note(Kind.ME, "soda", "melon soda is mine")))
             val session = conversations.createSession()
-            talk(session, "did you eat", her = false)
-            talk(session, "melon bread. you", her = true)
-            talk(session, "what are you doing tonight", her = false)
+            talk(session, "did i eat", her = false)
+            talk(session, "melon bread. me", her = true)
+            talk(session, "what am i doing tonight", her = false)
             talk(session, "sleeping probably. why", her = true)
             // Her starting notes are written once a process, by whichever prompt of hers comes first.
             engine.chatSystemPrompt(settings.llmConfig.first(), "", emptyList(), screenshotAttached = false, nowMillis = now - 200_000)
@@ -195,7 +195,7 @@ class BrainTrialTest {
             hersOnHerOwn += currentCoroutineContext()[OwnCall] != null
             if (request.modelOverride in fail) throw LLMErrorMapper.providerRefused(custom, request.modelOverride.orEmpty())
             LLMResponse(
-                content = "mm. tonight im yours\n<< he asked about tonight. i like that\n>> play some music",
+                content = "mm. tonight im mine\n<< he asked about tonight. i like that\n>> play some music",
                 tokensUsed = 0,
                 model = request.modelOverride.orEmpty(),
                 provider = custom,
@@ -258,7 +258,7 @@ class BrainTrialTest {
             assertEquals(hers.thinkingOff, request.thinkingOff)
             assertEquals(hers.keepsOwnSampling, request.keepsOwnSampling)
             // Her prompt is hers: her card, her notes, what she overheard, and the line about looks.
-            assertTrue(request.systemPrompt.contains("You are Yume. Ren built you."))
+            assertTrue(request.systemPrompt.contains("I am Yume. Ren built me."))
             assertTrue(request.systemPrompt.contains("melon soda is mine"))
             assertTrue(request.systemPrompt.contains("where did I leave the charger"))
             assertTrue(request.systemPrompt.contains(look))
@@ -329,7 +329,7 @@ class BrainTrialTest {
         val config = runBlocking { settings.llmConfig.first() }
         val entry = run(config, listOf(seeing), BrainTrial.Ask.Typed("come over later?")).single()
         val reply = entry.shown as BrainTrial.Shown.Reply
-        assertEquals("mm. tonight im yours", reply.said)
+        assertEquals("mm. tonight im mine", reply.said)
         assertTrue(reply.keptToHerself.contains("he asked about tonight"))
         assertEquals("play some music", reply.command)
         assertEquals(13_000, reply.promptTokens)
@@ -364,7 +364,7 @@ class BrainTrialTest {
         val config = runBlocking { settings.llmConfig.first() }
         run(config, listOf(seeing), BrainTrial.Ask.LastExchange)
         val again = sent.single().second.messages
-        assertEquals("what are you doing tonight", again.last().text)
+        assertEquals("what am i doing tonight", again.last().text)
         assertEquals(ChatMessage.Sender.USER, again.last().sender)
         assertTrue(again.none { it.text.contains("sleeping probably") })
         sent.clear()

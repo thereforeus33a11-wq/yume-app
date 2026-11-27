@@ -11,7 +11,7 @@ import org.junit.Test
 
 /**
  * What she, he and the record are told of her time on his screen: the go: offer in her moment,
- * the line about her last time on it, why a go: of hers did not start, what her reply is told, and
+ * the line about her last time on it, why a go: of mine did not start, what her reply is told, and
  * the question he is asked.
  */
 class PhoneTimeWordsTest {

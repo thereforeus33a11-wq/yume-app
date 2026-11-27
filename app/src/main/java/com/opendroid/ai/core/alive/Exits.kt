@@ -16,7 +16,7 @@ data class Exit(val reason: Int, val atMillis: Long, val importance: Int, val he
  */
 enum class StopKind(val her: String, val by: String, val his: String) {
     MEMORY("the phone ran out of memory for it", "by the phone running out of memory", "the phone ran out of memory"),
-    HIM("he stopped you", "by him", "you stopped her (Stop in the task manager, or Force stop)"),
+    HIM("he stopped me", "by him", "you stopped her (Stop in the task manager, or Force stop)"),
     UPDATE("the app was updated", "by an update", "an update of the app"),
     CRASH("it crashed", "by a crash", "a crash"),
     HUNG("the app stopped answering and the phone closed it", "by the app hanging", "the app stopped responding"),

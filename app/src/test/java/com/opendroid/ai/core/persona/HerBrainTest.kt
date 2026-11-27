@@ -72,7 +72,7 @@ class HerBrainTest {
         assertTrue(HerBrain.whyNotMove(elsewhere)!!.contains("is not pointed at https://api.venice.ai/api/v1"))
         assertEquals(elsewhere, HerBrain.move(elsewhere))
         val noKey = start.copy(apiKeys = emptyMap())
-        assertTrue(HerBrain.whyNotMove(noKey)!!.contains("Enter your Venice key first"))
+        assertTrue(HerBrain.whyNotMove(noKey)!!.contains("Enter my Venice key first"))
         assertEquals(noKey, HerBrain.move(noKey))
     }
 
@@ -118,7 +118,7 @@ class HerBrainTest {
     @Test
     fun `the move needs his Venice key for Venice, not a key typed for another host`() {
         val typedElsewhere = start.copy(apiKeyHosts = mapOf(BuildDefaults.PROVIDER to "openrouter.ai"))
-        assertTrue(HerBrain.whyNotMove(typedElsewhere)!!.contains("Enter your Venice key first"))
+        assertTrue(HerBrain.whyNotMove(typedElsewhere)!!.contains("Enter my Venice key first"))
         assertEquals(start, HerBrain.move(start.copy(apiKeys = emptyMap())).copy(apiKeys = start.apiKeys))
     }
 }

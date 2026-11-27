@@ -66,12 +66,12 @@ object OutingEntries {
         if (run.searchesHeldBack > 0) {
             step(
                 "searches not typed: ${run.searchesHeldBack}", "Search", StepEnd.NOT_RUN,
-                reason = "your words would have carried something about him"
+                reason = "my words would have carried something about him"
             )
         }
         if (run.watchedMillis > 0) step("watched for ${duration(run.watchedMillis)}", "Watch")
         for ((what, n) in run.refused) {
-            step("not tapped: ${count(n, what, what)}", "Look only", StepEnd.NOT_RUN, reason = "you have no account of your own and only look")
+            step("not tapped: ${count(n, what, what)}", "Look only", StepEnd.NOT_RUN, reason = "i have no account of my own and only look")
         }
         step("gave the screen back: ${run.gaveBack}", "Give back", if (run.gaveBack.startsWith("not ")) StepEnd.NOT_RUN else StepEnd.DONE)
         return PhoneLogEntry(

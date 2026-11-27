@@ -37,16 +37,16 @@ class ListeningRoundTest {
     fun `her window is stamped and worded as the plan writes the world`() {
         assertEquals("[00:04.0]", ListeningBeats.stamp(4_000))
         assertEquals("[01:02.5]", ListeningBeats.stamp(62_530))
-        assertEquals("[00:04.0] he, aloud, 2.0 s (his voice, as you hear it)", ListeningBeats.worldLine(4_000, 2.0))
+        assertEquals("[00:04.0] he, aloud, 2.0 s (his voice, as i hear it)", ListeningBeats.worldLine(4_000, 2.0))
         assertTrue(ListeningBeats.silenceLine(60_000).startsWith("[01:00.0] silence, 1.2 s: he has stopped talking."))
         val rules = ListeningBeats.RULES
-        assertTrue(rules.contains("you get the newest stretch of his voice as sound"))
-        assertTrue(rules.contains("heard: <the newest stretch, as you heard it>"))
-        for (part in listOf("hush", "stance: <how you listen> | mm: un / mm / tch / fuun / hee~ / hah? / pfft / heh / haa / a laugh / none", "A beat has room for a line or two, about 30 words, so keep it short.", "ready: none", "cut: now | <words>", "cut: at his breath | <words>", "heard:", "<<", "say: <words>")) {
+        assertTrue(rules.contains("i get the newest stretch of his voice as sound"))
+        assertTrue(rules.contains("heard: <the newest stretch, as i heard it>"))
+        for (part in listOf("hush", "stance: <how i listen> | mm: un / mm / tch / fuun / hee~ / hah? / pfft / heh / haa / a laugh / none", "A beat has room for a line or two, about 30 words, so keep it short.", "ready: none", "cut: now | <words>", "cut: at his breath | <words>", "heard:", "<<", "say: <words>")) {
             assertTrue(part, rules.contains(part))
         }
         assertTrue("she is told it is a test of his recording", rules.contains("He recorded himself talking and chose the recording for this test"))
-        assertTrue(rules.contains("Nothing you write in this test is said aloud, and none of it is kept"))
+        assertTrue(rules.contains("Nothing i write in this test is said aloud, and none of it is kept"))
         val her = ListeningBeats.herMessages("her card and her notes", listOf(ChatMessage("1", "earlier", ChatMessage.Sender.USER)))
         assertEquals("system", her[0]["role"])
         assertTrue((her[0]["content"] as String).startsWith("her card and her notes\n\n=== LISTENING"))
@@ -64,17 +64,17 @@ class ListeningRoundTest {
         }
         // A stretch whose sound has gone says what her stream says of it.
         assertEquals(com.opendroid.ai.core.mind.BeatPrompt.SOUND_GONE, ListeningBeats.SOUND_GONE)
-        assertTrue(ListeningBeats.TRANSCRIPT_RULES.contains("you get the newest of his words as the phone wrote them down"))
+        assertTrue(ListeningBeats.TRANSCRIPT_RULES.contains("i get the newest of his words as the phone wrote them down"))
     }
 
     @Test
     fun `she is told what became of her ready and cut lines`() {
         assertEquals(emptyList<String>(), ListeningBeats.toldLines(null, talkGoesOn = true))
         assertEquals(emptyList<String>(), ListeningBeats.toldLines(BeatLines.read("hush"), talkGoesOn = true))
-        assertEquals(listOf("your ready line was not said: he kept talking"), ListeningBeats.toldLines(BeatLines.read("ready: no way"), talkGoesOn = true))
+        assertEquals(listOf("my ready line was not said: he kept talking"), ListeningBeats.toldLines(BeatLines.read("ready: no way"), talkGoesOn = true))
         assertEquals(emptyList<String>(), ListeningBeats.toldLines(BeatLines.read("ready: none"), talkGoesOn = true))
-        assertEquals(listOf("your ready line was not said: nothing is spoken in this test"), ListeningBeats.toldLines(BeatLines.read("ready: no way"), talkGoesOn = false))
-        assertEquals(listOf("your cut-in was not said: a recording plays on and cannot be talked over"), ListeningBeats.toldLines(BeatLines.read("cut: now | stop"), talkGoesOn = true))
+        assertEquals(listOf("my ready line was not said: nothing is spoken in this test"), ListeningBeats.toldLines(BeatLines.read("ready: no way"), talkGoesOn = false))
+        assertEquals(listOf("my cut-in was not said: a recording plays on and cannot be talked over"), ListeningBeats.toldLines(BeatLines.read("cut: now | stop"), talkGoesOn = true))
     }
 
     @Test
@@ -109,7 +109,7 @@ class ListeningRoundTest {
     fun `a brain that cannot hear is told it gets a transcript, and gets his words instead of sound`() = runBlocking {
         val rules = ListeningBeats.TRANSCRIPT_RULES
         assertTrue(rules.contains("It is a transcript, not his voice, and it can be wrong"))
-        assertTrue(rules.contains("heard: <the newest of his words, as you took them>"))
+        assertTrue(rules.contains("heard: <the newest of his words, as i took them>"))
         assertFalse(rules.contains("as sound"))
         for (part in listOf("hush", "ready: none", "cut: at his breath | <words>", "<<", "say: <words>")) assertTrue(part, rules.contains(part))
         val her = ListeningBeats.herMessages("HER", emptyList(), byTranscript = true)
@@ -168,7 +168,7 @@ class ListeningRoundTest {
         assertEquals("hush\nheard: one", third.messages[2].asJsonObject.get("content").asString)
         assertEquals("assistant", third.messages[2].asJsonObject.get("role").asString)
         val newest = third.messages.last().asJsonObject.getAsJsonArray("content")
-        assertEquals("your ready line was not said: he kept talking\n[00:04.0] he, aloud, 2.0 s (his voice, as you hear it)", newest[0].asJsonObject.get("text").asString)
+        assertEquals("my ready line was not said: he kept talking\n[00:04.0] he, aloud, 2.0 s (his voice, as i hear it)", newest[0].asJsonObject.get("text").asString)
         val wav = Base64.getDecoder().decode(newest[1].asJsonObject.getAsJsonObject("input_audio").get("data").asString)
         assertEquals("2 s of 16 kHz 16-bit sound and its header", 44 + 2 * 2 * rate, wav.size)
         assertEquals("wav", newest[1].asJsonObject.getAsJsonObject("input_audio").get("format").asString)
@@ -179,7 +179,7 @@ class ListeningRoundTest {
         }
         val closing = wire.asks.last().messages.last().asJsonObject.get("content").asString
         assertTrue(closing, closing.endsWith("[00:06.0] silence, 1.2 s: he has stopped talking. The floor is open."))
-        assertTrue(closing.contains("your cut-in was not said"))
+        assertTrue(closing.contains("my cut-in was not said"))
         assertTrue(wire.asks.all { it.json.get("max_tokens").asInt == ListeningBeats.MAX_TOKENS })
         assertTrue(wire.asks.all { it.json.get("prompt_cache_key").asString == "listen-r1-xiaomi-mimo-v2-6-flash" })
         assertTrue(wire.asks.all { it.json.get("reasoning_effort").asString == "none" })
@@ -213,7 +213,7 @@ class ListeningRoundTest {
         assertEquals(listOf(2_000L, 4_000L, 8_000L, 10_000L), listening.map { it.talkToMillis })
         assertEquals(listOf(0L, 1_000L, 0L, 1_000L), listening.map { it.lagMillis })
         val carried = wire.asks[2].messages.last().asJsonObject.getAsJsonArray("content")[0].asJsonObject.get("text").asString
-        assertEquals("[00:04.0] he, aloud, 4.0 s (his voice, as you hear it)", carried)
+        assertEquals("[00:04.0] he, aloud, 4.0 s (his voice, as i hear it)", carried)
         // Never two at once: each starts after the last one ended.
         wire.asks.zipWithNext { a, b -> assertTrue(b.startMillis >= a.startMillis + 3_000) }
         val summary = ListeningSummary.of(outcome, null)

@@ -63,7 +63,7 @@ internal fun ChatMessage.forPlanner(config: LLMConfig): ChatMessage =
  */
 internal const val STOCK_SCREENSHOT_WITHHELD_LINE =
     "A screenshot was taken for the user's last message, but private mode keeps it on the phone: " +
-        "you cannot see the screen in this reply. Say so instead of guessing what is on it. " +
+        "i cannot see the screen in this reply. Say so instead of guessing what is on it. " +
         "If the user wants the screen read, they can say \"read my screen\"."
 
 /**

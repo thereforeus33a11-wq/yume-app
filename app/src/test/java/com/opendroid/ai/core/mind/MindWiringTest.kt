@@ -246,7 +246,7 @@ class MindWiringTest {
                     timeline = LiveTimeline { utc },
                     hisSpeechNow = hisSpeechNow,
                     self = self,
-                    // As her phone's body reads it: her ears say whether he is heard over her voice.
+                    // As her phone's body reads it: her ears say whether he is heard over my voice.
                     body = MindBody { facts.copy(hearsOverHerVoice = ears.mode.value?.hearsOverHerVoice) },
                     ledger = MindLedger(now),
                     settings = { MindSettings() },
@@ -389,7 +389,7 @@ class MindWiringTest {
     }
 
     @Test
-    fun `on earbuds she trails off when he talks over her, knows the last word he heard, and his row says it was over her voice`() = runTest {
+    fun `on earbuds she trails off when he talks over her, knows the last word he heard, and his row says it was over my voice`() = runTest {
         ChatInFront.shown(true)
         val body = Body(this, config = hearingConfig)
         // Her voice in his ears: her ears say so before her mind's first look at her body.
@@ -435,11 +435,11 @@ class MindWiringTest {
         val herLine = body.self.herLines.single()
         assertEquals(heard, herLine.text)
         assertTrue(herLine.trailedOff)
-        // His rows come from her heard: lines (her brain hears here), and the one over her voice says so.
+        // His rows come from her heard: lines (her brain hears here), and the one over my voice says so.
         assertTrue(body.self.hisRows.isNotEmpty())
         assertTrue(body.self.hisRows.all { !it.fromTranscript })
         assertTrue(body.self.hisRows.any { it.overHerVoice })
-        // Her "you, now" says he is heard over her voice: earbuds.
+        // Her "you, now" says he is heard over my voice: earbuds.
         assertTrue(body.link.requests.first().systemPrompt.contains("he is heard over my voice (earbuds)"))
         body.wiring.stop()
     }

@@ -305,7 +305,7 @@ class PersonaViewModelTest {
         fun talk(at: Long = now) = shown(at).single { it.startsWith("Talk with her") }
 
         // Nothing spent yet: the line stands all the same, so that he sees his cap.
-        assertEquals("Talk with her in 24 h: about $0.00 of your $3.00 a day.", talk())
+        assertEquals("My talk with him in 24 h: about $0.00 of my $3.00 a day.", talk())
 
         runBlocking {
             repeat(10) { ledger.recordWithCache(com.opendroid.ai.core.life.OwnPurpose.BEAT, "xiaomi-mimo-v2-6-flash", 20_000, 40, 19_000, ok = true) }
@@ -317,10 +317,10 @@ class PersonaViewModelTest {
         mindLedger.record(com.opendroid.ai.core.mind.MindLedger.Beat(now - minute, own = true, usd = 1.9))
         val lines = shown()
         // Her own time is counted off the same ledger: its one beat of her own time, not the calls of her own ledger.
-        val own = lines.indexOfFirst { it == "Beats of her own time in 24 h: 1, about $1.90 of her $2.00 a day." }
+        val own = lines.indexOfFirst { it == "Beats of my own time in 24 h: 1, about $1.90 of my $2.00 a day." }
         assertTrue(lines.toString(), own >= 0)
         // Right after the line of her own time, in its shape.
-        assertEquals("Talk with her in 24 h: about $0.84 of your $3.00 a day.", lines[own + 1])
+        assertEquals("My talk with him in 24 h: about $0.84 of my $3.00 a day.", lines[own + 1])
         // The number shown is the number enforced: the sum her governor is given, against the cap it is given.
         val spent = mindLedger.spentUsd(own = false, now = now)
         val settings = com.opendroid.ai.core.mind.MindSettings.of(lifeConfig, ownTimeOn = true, ownLife = true).governor
@@ -338,17 +338,17 @@ class PersonaViewModelTest {
 
         // His own cap, as he set it under "Talk with her, most a day".
         lifeConfig = lifeConfig.copy(mindTalkUsdPerDay = 1.0)
-        assertEquals("Talk with her in 24 h: about $0.84 of your $1.00 a day.", talk())
+        assertEquals("My talk with him in 24 h: about $0.84 of my $1.00 a day.", talk())
         // Once it is spent the line says so, exactly when her governor slows her for it.
         mindLedger.record(com.opendroid.ai.core.mind.MindLedger.Beat(now, own = false, usd = 0.2))
         assertEquals(
-            "Talk with her in 24 h: about $1.04 of your $1.00 a day. Spent: she still hears every word, but thinks every 3-4 seconds " +
+            "My talk with him in 24 h: about $1.04 of my $1.00 a day. Spent: i still hear every word, but think every 3-4 seconds " +
                 "until the day's spend falls back under it.",
             talk()
         )
         assertEquals(com.opendroid.ai.core.mind.Governor.Slowed.BUDGET, decided().slowedBecause)
         // A day on, that talk has left the sum.
-        assertEquals("Talk with her in 24 h: about $0.00 of your $1.00 a day.", talk(at = now + 25 * hour))
+        assertEquals("My talk with him in 24 h: about $0.00 of my $1.00 a day.", talk(at = now + 25 * hour))
         // Dollars and nothing else are read for it, and it stands also where the count of her calls cannot be read.
         File(directory, "own_ledger.json").writeText("not a ledger")
         val unreadable = runBlocking {
@@ -362,7 +362,7 @@ class PersonaViewModelTest {
             )
         }
         assertEquals("Calls on her own: the count cannot be read, so no outing starts.", unreadable[0])
-        assertTrue(unreadable[1], unreadable[1].startsWith("Talk with her in 24 h: about $1.04 of your $1.00 a day."))
+        assertTrue(unreadable[1], unreadable[1].startsWith("My talk with him in 24 h: about $1.04 of my $1.00 a day."))
     }
 
     @Test
@@ -372,7 +372,7 @@ class PersonaViewModelTest {
         var liveSlowed: Boolean? = null
         val status = com.opendroid.ai.core.life.OwnLifeStatus({ lifeConfig }, ledger, herLog, herNow, wonders, mindLedger = mindLedger, ownSlowed = { liveSlowed })
         fun shown(at: Long = now) = runBlocking { ownLifeStatusLines(status.read(at), ownTimeOn = true, nowMillis = at) }
-        fun ownLine(at: Long = now) = shown(at).singleOrNull { it.startsWith("Beats of her own time") }
+        fun ownLine(at: Long = now) = shown(at).singleOrNull { it.startsWith("Beats of my own time") }
         val settings = { com.opendroid.ai.core.mind.MindSettings.of(lifeConfig, ownTimeOn = true, ownLife = true).governor }
         fun decided(wasSlowed: Boolean = false) = com.opendroid.ai.core.mind.Governor.decide(
             com.opendroid.ai.core.mind.Governor.Input(
@@ -398,19 +398,19 @@ class PersonaViewModelTest {
         // The line shows the sum her governor is given, from the same call, against the cap it is given.
         val enforced = mindLedger.spentUsd(own = true, now = now)
         assertEquals(3 * beat, enforced, 1e-12)
-        assertEquals("Beats of her own time in 24 h: 3, about $" + dollars(enforced) + " of her $2.00 a day.", ownLine())
+        assertEquals("Beats of my own time in 24 h: 3, about $" + dollars(enforced) + " of my $2.00 a day.", ownLine())
         assertEquals(com.opendroid.ai.core.mind.MindLedger.ownLine(3, enforced, settings().ownUsdPerDay, slowed = false), ownLine())
         assertEquals(settings().ownUsdPerDay - enforced, decided().ownUsdLeft, 1e-12)
         // ...and not the 10 calls her own ledger counts at its own prices.
-        assertTrue(ownLedgerSays, ownLine()!!.startsWith("Beats of her own time in 24 h: 3,"))
+        assertTrue(ownLedgerSays, ownLine()!!.startsWith("Beats of my own time in 24 h: 3,"))
 
         // His own cap, as he set it: shown as the governor holds it, and spent exactly when it slows her.
         lifeConfig = lifeConfig.copy(mindOwnUsdPerDay = 0.5)
         mindLedger.record(com.opendroid.ai.core.mind.MindLedger.Beat(now, own = true, usd = 0.5))
         assertTrue(decided().ownSlowed)
         assertEquals(
-            "Beats of her own time in 24 h: 4, about $" + dollars(mindLedger.spentUsd(own = true, now = now)) + " of her $0.50 a day. " +
-                "Spent: she thinks about once an hour until the day's spend eases.",
+            "Beats of my own time in 24 h: 4, about $" + dollars(mindLedger.spentUsd(own = true, now = now)) + " of my $0.50 a day. " +
+                "Spent: i think about once an hour until the day's spend eases.",
             ownLine()
         )
         // While her mind runs the card says what its governor decided: slowed, it stays so until the spend eases under nine tenths.
@@ -418,7 +418,7 @@ class PersonaViewModelTest {
         assertFalse(decided().ownSlowed)
         assertTrue(decided(wasSlowed = true).ownSlowed)
         liveSlowed = true
-        assertTrue(ownLine()!!.endsWith(" Spent: she thinks about once an hour until the day's spend eases."))
+        assertTrue(ownLine()!!.endsWith(" Spent: i think about once an hour until the day's spend eases."))
         liveSlowed = false
         assertFalse(ownLine()!!.contains("Spent"))
         // Two days on, none of it is in the sum, and the line goes.

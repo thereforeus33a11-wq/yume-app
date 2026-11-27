@@ -170,7 +170,7 @@ class BeatPromptTest {
         assertFalse(kept, kept.contains("doing:"))
         assertFalse(kept.contains(SelfModel.DOING_KEPT_OUT))
         assertFalse(BeatPrompt.rules(hearsSound = true, ownLife = false, actions = true).contains("doing:"))
-        // What she writes under it anyway is still parsed and kept as a thought of hers.
+        // What she writes under it anyway is still parsed and kept as a thought of mine.
         assertTrue(BeatParse.DRIVES.contains("doing:"))
         // doing: is the one of her beat's drives with something behind it, so the one laid out; the others, which do
         // nothing more yet, are kept as thoughts and not offered (BeatPromptTest: no mark with nothing behind it).
