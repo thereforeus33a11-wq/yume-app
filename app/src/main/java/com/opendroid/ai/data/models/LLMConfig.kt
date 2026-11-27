@@ -206,9 +206,12 @@ data class LLMConfig(
      * Her own time: the app wakes her at the time she named, with nobody having written,
      * and what she does with the moment is hers. Each moment is one model call. The name
      * of the field is the one it was saved under when it switched her unprompted lines,
-     * so that a saved setting keeps its meaning.
+     * so that a saved setting keeps its meaning. On by default since 1.0.19, at his word
+     * (her own life and her hands on his phone run inside it). A saved setting never wrote
+     * the old default down, so an update reads it as on; a switch he turns off from here is
+     * written down as off and stays off.
      */
-    val personaCheckInsEnabled: Boolean = false,
+    val personaCheckInsEnabled: Boolean = true,
     /** The least time between two moments of her own, in minutes. A shorter wish of hers is raised to it. */
     val personaOwnTimeMinGapMinutes: Int = OwnTimeBounds.DEFAULT_MIN_GAP_MINUTES,
     /** The most moments of her own in any 24 hours. 0 switches her own time off. */

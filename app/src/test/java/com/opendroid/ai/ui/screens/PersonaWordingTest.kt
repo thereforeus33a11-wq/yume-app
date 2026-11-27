@@ -426,9 +426,9 @@ class PersonaWordingTest {
         assertTrue(ownTimeBoundsLine(0).contains("she has no time of her own at all, whatever the switch says: her stream does not beat while you are near or away, and the app does not wake her the old way either."))
         assertFalse(com.opendroid.ai.core.persona.PersonaOwnTime.isOn(LLMConfig(personaCheckInsEnabled = true, personaOwnTimeMaxPerDay = 0)))
         assertTrue(java.io.File(main, "core/mind/HerMind.kt").readText().contains("if (!current.ownTimeOn && next.state != Tempo.State.WITH_HIM) return null"))
-        // This build starts with her own time on; the default a saved setting falls back to is unchanged.
+        // 1.0.19: her own time is on from the start and is the default a saved setting falls back to.
         assertTrue(com.opendroid.ai.data.models.BuildDefaults.fresh().personaCheckInsEnabled)
-        assertFalse(LLMConfig().personaCheckInsEnabled)
+        assertTrue(LLMConfig().personaCheckInsEnabled)
     }
 
     @Test

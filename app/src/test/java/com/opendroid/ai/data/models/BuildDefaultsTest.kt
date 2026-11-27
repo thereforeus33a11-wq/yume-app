@@ -39,10 +39,10 @@ class BuildDefaultsTest {
         assertEquals(BuildDefaults.MODEL, fresh.selectedModelFor(custom))
         assertTrue(com.opendroid.ai.core.llm.providers.VeniceE2ee.isE2eeModel(BuildDefaults.MODEL))
         assertEquals(120, fresh.resolvedCloudTimeoutSeconds())
-        // Her own time is on from the start in this build. The default a saved setting falls
-        // back to is still off, so a setting saved before keeps what it meant.
+        // Her own time is on from the start in this build, and (1.0.19) it is also the default a
+        // saved setting falls back to: a setting that never wrote the old default reads as on.
         assertTrue(fresh.personaCheckInsEnabled)
-        assertFalse(LLMConfig().personaCheckInsEnabled)
+        assertTrue(LLMConfig().personaCheckInsEnabled)
         // No key is assumed, and no model of its own for her replies.
         assertTrue(fresh.apiKeys.isEmpty())
         assertEquals("", fresh.personaChatModel)
