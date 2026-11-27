@@ -2605,11 +2605,24 @@ class HerMind(
         counts.linesToChat.incrementAndGet()
         val scope = scope ?: return
         val his = rowsBefore(written.atMillis)
-        scope.launch {
+        // 1.0.23: lines that follow one another come as a person types them: each after the time it takes her to put it in, by
+        // her state ([Bias.typingMillis]: quicker keyed up, slower tired). A first line is not held, and the lines keep their order.
+        val inner = com.opendroid.ai.core.life.inner.InnerLife.current
+        val burst = lastChatLineAt != 0L && written.atMillis - lastChatLineAt in 0..BURST_WINDOW_MILLIS
+        lastChatLineAt = written.atMillis
+        val pause = if (burst && inner != null) com.opendroid.ai.core.life.inner.Bias.typingMillis(text.length, inner.biasMind()) / 2 else 0L
+        val before = chatChain
+        chatChain = scope.launch {
+            before?.join()
+            if (pause > 0) kotlinx.coroutines.delay(pause)
             if (his.isNotEmpty()) guarded("write his rows") { self.hisRows(his) }
             guarded("write her line") { self.herLine(HerLine(written.atMillis, text, aloud = false)) }
         }
     }
+
+    /** The chat line before, so that a burst of lines is written in order, and when the last one was written. */
+    private var chatChain: kotlinx.coroutines.Job? = null
+    private var lastChatLineAt = 0L
 
     /**
      * He spoke to her or typed to her just now: a line of hers is an answer, not her speaking up
@@ -2678,6 +2691,9 @@ class HerMind(
 
     companion object {
         private const val TAG = "HerMind"
+
+        /** Lines of hers to the chat this close together are one burst: each comes after its typing time ([com.opendroid.ai.core.life.inner.Bias.typingMillis]). */
+        const val BURST_WINDOW_MILLIS = 30_000L
 
         /** A beat that waited this long for her turn is told that it waited, and for what. */
         const val TOLD_WAIT_MILLIS = 1_500L

@@ -2445,7 +2445,7 @@ class AgentLoop @Inject constructor(
                 val chatRequest = LLMRequest(
                     systemPrompt = systemPrompt,
                     messages = com.opendroid.ai.core.persona.PersonaPictureRules.withOwnPicture(lastMsgs, ownPicture) + seenTurnMessages(seen, chatConfig),
-                    temperature = if (personaOn) com.opendroid.ai.core.persona.PersonaEngine.CHAT_TEMPERATURE else 0.5f,
+                    temperature = if (personaOn) com.opendroid.ai.core.persona.PersonaEngine.herTemperature() else 0.5f,
                     maxTokens = if (personaOn) com.opendroid.ai.core.persona.PersonaEngine.CHAT_MAX_TOKENS else 500,
                     responseFormat = ResponseFormat.TEXT,
                     outcome = replyOutcome,

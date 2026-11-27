@@ -137,7 +137,7 @@ class VeniceMindLink @Inject constructor(
         fun requestFor(request: BeatPrompt.Request, config: LLMConfig): LLMRequest = LLMRequest(
             systemPrompt = request.systemPrompt,
             messages = request.messages,
-            temperature = PersonaEngine.CHAT_TEMPERATURE,
+            temperature = PersonaEngine.herTemperature(),
             maxTokens = request.maxTokens,
             responseFormat = ResponseFormat.TEXT,
             retryPolicy = RetryPolicy.NONE,

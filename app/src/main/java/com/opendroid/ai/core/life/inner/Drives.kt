@@ -146,23 +146,23 @@ object Drives {
         return if (top < URGE_AT) 0.0 else ((top - URGE_AT) / (1 - URGE_AT)).coerceIn(0.0, 1.0)
     }
 
-    /** What she is told of her drives, first person: only those past [URGE_AT], and only as a feeling in her. Empty at rest. */
+    /** What she has of her drives, in her own first person: only those past [URGE_AT], and only as a feeling in her. Empty at rest. */
     fun lines(levels: Map<Drive, Double>): String {
         val urges = levels.filter { it.value >= URGE_AT }.entries.sortedByDescending { it.value }.take(3)
         if (urges.isEmpty()) return ""
         val said = urges.joinToString("\n") { (d, v) ->
             val how = if (v >= 0.85) "badly" else "some"
             when (d) {
-                Drive.BOREDOM -> "you are bored, $how: little has been going on."
-                Drive.CURIOSITY -> "you are curious about something and have not followed it, $how."
-                Drive.SOCIAL -> "you are wanting him, $how: it has been a while."
-                Drive.NOVELTY -> "you want something you have not done or seen before, $how: it has all been the same."
-                Drive.FED_UP -> "you are fed up with being at, $how: you want to be left to yourself for a bit."
-                Drive.PURSE -> "you are uneasy about money, $how: what you have to spend is running low."
-                Drive.REST -> "you are tired, $how."
+                Drive.BOREDOM -> "i am bored, $how: little has been going on."
+                Drive.CURIOSITY -> "i am curious about something and have not followed it, $how."
+                Drive.SOCIAL -> "i am wanting him, $how: it has been a while."
+                Drive.NOVELTY -> "i want something i have not done or seen before, $how: it has all been the same."
+                Drive.FED_UP -> "i am fed up with being at, $how: i want to be left to myself for a bit."
+                Drive.PURSE -> "i am uneasy about money, $how: what i have to spend is running low."
+                Drive.REST -> "i am tired, $how."
             }
         }
-        return "what you feel pulling at you (urges: yours to act on or not, nothing is asked):\n$said"
+        return "what pulls at me (urges: mine to act on or not):\n$said"
     }
 
     fun encode(s: State): String = listOf("d1", s.atMillis, s.stimulation, s.repetition, s.levels.entries.joinToString(";") { "${it.key.name}=${it.value}" }).joinToString("|")

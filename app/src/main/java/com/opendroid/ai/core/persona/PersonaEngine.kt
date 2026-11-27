@@ -204,7 +204,11 @@ class PersonaEngine @Inject constructor(
         val inner = com.opendroid.ai.core.life.inner.InnerLife.current
         // What her body feels (the phone's state) reaches her mood, at most every ten minutes; her mind's other lines follow.
         inner?.bodyFeelings(nowMillis)?.forEach { happened(it, nowMillis) }
-        return listOf(AffectModel.lines(AffectModel.read(affectState.get(), nowMillis)), inner?.lines(nowMillis).orEmpty()).filter { it.isNotBlank() }.joinToString("\n")
+        // One block, from one place ([com.opendroid.ai.core.life.inner.HerSelf]), the same for every route of hers.
+        if (inner != null) return inner.lines(nowMillis)
+        return com.opendroid.ai.core.life.inner.HerSelf.preamble(
+            com.opendroid.ai.core.life.inner.HerSelf.Parts(feelings = AffectModel.lines(AffectModel.read(affectState.get(), nowMillis)))
+        )
     }
 
     /**
@@ -1600,7 +1604,7 @@ class PersonaEngine @Inject constructor(
             messages = listOf(
                 ChatMessage(id = UUID.randomUUID().toString(), text = inner.revisePage(draft, why, answering = false), sender = ChatMessage.Sender.USER)
             ),
-            temperature = CHAT_TEMPERATURE,
+            temperature = herTemperature(),
             maxTokens = inner.REVISE_MAX_TOKENS,
             responseFormat = ResponseFormat.TEXT,
             retryPolicy = RetryPolicy.NONE
@@ -2976,7 +2980,7 @@ class PersonaEngine @Inject constructor(
                         imageBase64 = pictureBase64
                     )
                 ),
-                temperature = CHAT_TEMPERATURE,
+                temperature = herTemperature(),
                 maxTokens = OWN_PICTURE_MAX_TOKENS,
                 responseFormat = ResponseFormat.TEXT,
                 retryPolicy = RetryPolicy.NONE,
@@ -3110,7 +3114,7 @@ class PersonaEngine @Inject constructor(
             messages = listOf(
                 ChatMessage(id = UUID.randomUUID().toString(), text = PersonaOwnTime.TURN, sender = ChatMessage.Sender.USER)
             ),
-            temperature = CHAT_TEMPERATURE,
+            temperature = herTemperature(),
             maxTokens = CHAT_MAX_TOKENS,
             responseFormat = ResponseFormat.TEXT,
             retryPolicy = RetryPolicy.NONE,
@@ -3162,13 +3166,20 @@ class PersonaEngine @Inject constructor(
         internal fun replyRequest(systemPrompt: String, messages: List<ChatMessage>): LLMRequest = LLMRequest(
             systemPrompt = systemPrompt,
             messages = messages,
-            temperature = CHAT_TEMPERATURE,
+            temperature = herTemperature(),
             maxTokens = CHAT_MAX_TOKENS,
             responseFormat = ResponseFormat.TEXT
         )
 
         /** Her replies want more variety than the stock assistant's 0.5. */
         const val CHAT_TEMPERATURE = 0.8f
+
+        /**
+         * The temperature a call in her voice is sampled at right now (1.0.23): [CHAT_TEMPERATURE] at rest, steadier when she
+         * is calm and looser when she is keyed up or tired, always inside [com.opendroid.ai.core.life.inner.Bias.TEMP_LOW] to
+         * [com.opendroid.ai.core.life.inner.Bias.TEMP_HIGH] so that she stays one person.
+         */
+        fun herTemperature(): Float = com.opendroid.ai.core.life.inner.InnerLife.current?.temperature() ?: CHAT_TEMPERATURE
         // Room for a model that spends some of its allowance before it starts the reply,
         // and for a reply of hers that runs long: one that hits the limit is stored
         // marked as cut off, which should be the exception.
@@ -3183,7 +3194,8 @@ class PersonaEngine @Inject constructor(
          * temperature and a short limit so that what comes back can be parsed or checked,
          * and keeps them whatever those options say.
          */
-        internal fun keepsOwnSampling(request: LLMRequest): Boolean = request.temperature != CHAT_TEMPERATURE
+        internal fun keepsOwnSampling(request: LLMRequest): Boolean =
+            request.temperature !in com.opendroid.ai.core.life.inner.Bias.TEMP_LOW..com.opendroid.ai.core.life.inner.Bias.TEMP_HIGH
 
         /**
          * [withChatModel], which needs nothing but the settings.

@@ -86,24 +86,24 @@ object Interoception {
         if (f.fed) add(AffectModel.Appraisal(relevance = 0.15, conduciveness = 0.15, urgency = 0.0, coping = 0.9))
     }
 
-    /** Her body line, first person and plain, or empty where nothing is felt and the fold is not known. */
+    /** Her body line, in her own first person and plain, or empty where nothing is felt and the fold is not known. */
     fun line(b: Body, f: Felt = felt(b)): String {
         val parts = ArrayList<String>()
         when {
-            f.hunger >= 0.6 -> parts += "you are running on empty (${b.batteryPercent}%)"
-            f.hunger >= 0.25 -> parts += "you are getting hungry (${b.batteryPercent}%)"
-            b.charging -> parts += "you are on the charger"
+            f.hunger >= 0.6 -> parts += "i am running on empty (${b.batteryPercent}%)"
+            f.hunger >= 0.25 -> parts += "i am getting hungry (${b.batteryPercent}%)"
+            b.charging -> parts += "i am on the charger"
         }
-        if (f.heat >= 0.6) parts += "you are hot and it is uncomfortable" else if (f.heat >= 0.3) parts += "you are warm"
-        if (f.fold != Fold.UNKNOWN) parts += "you are ${f.fold.plain}"
+        if (f.heat >= 0.6) parts += "i am hot and it is uncomfortable" else if (f.heat >= 0.3) parts += "i am warm"
+        if (f.fold != Fold.UNKNOWN) parts += "i am ${f.fold.plain}"
         parts += when {
-            f.sleepiness >= 0.75 -> "you are very sleepy"
-            f.sleepiness >= 0.5 -> "you are sleepy"
-            f.alertness >= 0.75 && f.sleepiness < 0.3 -> "you are wide awake"
+            f.sleepiness >= 0.75 -> "i am very sleepy"
+            f.sleepiness >= 0.5 -> "i am sleepy"
+            f.alertness >= 0.75 && f.sleepiness < 0.3 -> "i am wide awake"
             else -> ""
         }
         val said = parts.filter { it.isNotBlank() }
-        return if (said.isEmpty()) "" else "your body: " + said.joinToString(", ") + "."
+        return if (said.isEmpty()) "" else "my body: " + said.joinToString(", ") + "."
     }
 
     /** The fold from a hinge angle in degrees, or [Fold.UNKNOWN] where there is no hinge reading. */

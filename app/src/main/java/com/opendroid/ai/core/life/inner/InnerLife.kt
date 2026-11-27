@@ -180,7 +180,14 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
     fun money(fraction: Double?) = synchronized(lock) { purse = fraction }
 
     /** [a] as she, with her disposition, takes it. */
-    fun shape(a: AffectModel.Appraisal): AffectModel.Appraisal = synchronized(lock) { ensure(); Traits.appraised(traits.big5, a) }
+    fun shape(a: AffectModel.Appraisal): AffectModel.Appraisal = synchronized(lock) {
+        ensure()
+        val mine = Traits.appraised(traits.big5, a)
+        val m = biasMindLocked(clock())
+        // How she feels colours how it looks (affect as information), and a loss weighs more than a gain (loss aversion).
+        val c = Bias.infused(mine.conduciveness, m.valence)
+        mine.copy(conduciveness = (if (c < 0) c * Bias.lossWeight(m) / Bias.TYPICAL_LOSS_WEIGHT else c).coerceIn(-1.0, 1.0))
+    }
 
     // ── Drives ─────────────────────────────────────────────────────────────────────────
 
@@ -379,10 +386,23 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
         val know = Episodes.recall(facts, cue, now, mood, 2)
         episodes = Episodes.rehearse(episodes, mem.map { it.episode.id }.toSet(), now, mood)
         facts = Episodes.rehearse(facts, know.map { it.episode.id }.toSet(), now, mood)
-        return mem.map { "you remember: ${it.text}" } + know.map { "you know: ${it.text}" }
+        return mem.map { "i remember: ${it.text}" } + know.map { "i know: ${it.text}" }
     }
 
-    /** Her mind's lines for her prompt: what she feels in her body and drives, what she noticed, what comes to mind, how she is talking. */
+    /** What her state is, as the leans work it out ([Bias]): the same numbers her prompt, her outings and her inner speech are given. */
+    private fun biasMindLocked(now: Long, levels: Map<Drives.Drive, Double> = levelsLocked(now)): Bias.Mind {
+        val r = affect()
+        return Bias.Mind(
+            valence = r?.valence ?: 0.0, arousal = r?.arousal ?: 0.3,
+            fatigue = levels[Drives.Drive.REST] ?: 0.0, boredom = levels[Drives.Drive.BOREDOM] ?: 0.0,
+            fedUp = levels[Drives.Drive.FED_UP] ?: 0.0, social = levels[Drives.Drive.SOCIAL] ?: 0.0,
+            curiosity = levels[Drives.Drive.CURIOSITY] ?: 0.0, closeness = closeness(), big5 = traits.big5
+        )
+    }
+
+    fun biasMind(now: Long = clock()): Bias.Mind = synchronized(lock) { ensure(); biasMindLocked(now) }
+
+    /** Her prompt's one block of who she is right now ([HerSelf]): what she feels, what she notices and remembers, how she talks and how she leans toward answering him. */
     fun lines(now: Long = clock(), cueWords: Set<String> = emptySet()): String = synchronized(lock) {
         ensure()
         val b = bodyAt(now)
@@ -390,17 +410,36 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
         val r = affect()
         val reg = Idiolect.register(r?.arousal ?: 0.3, r?.valence ?: 0.0, levels[Drives.Drive.REST] ?: 0.0, closeness(), traits.big5.o)
         val cues = cueWords.ifEmpty { if (now - cue.first < CUE_HOLD_MILLIS) cue.second else emptySet() }
-        val parts = listOf(
-            Interoception.line(b),
-            Drives.lines(levels),
-            if (noticed.isNotEmpty() && now - noticedAt < NOTICED_HOLD_MILLIS) "you noticed, just now, in the sound around you: $noticed. (Yours to do something about or not.)" else "",
-            Traits.lines(traits),
-            recalledLocked(now, cues).joinToString("\n"),
-            Idiolect.lines(reg, phrases)
-        ).filter { it.isNotBlank() }
+        val parts = HerSelf.Parts(
+            feelings = r?.let { AffectModel.lines(it) }.orEmpty(),
+            body = Interoception.line(b),
+            drives = Drives.lines(levels),
+            noticed = if (noticed.isNotEmpty() && now - noticedAt < NOTICED_HOLD_MILLIS) "i noticed, just now, in the sound around me: $noticed." else "",
+            interests = Traits.lines(traits),
+            remembered = recalledLocked(now, cues).joinToString("\n"),
+            talking = Idiolect.lines(reg, phrases),
+            leans = Bias.leans(biasMindLocked(now, levels))
+        )
         touched(now)
-        parts.joinToString("\n")
+        HerSelf.preamble(parts)
     }
+
+    /** How much she is into what [text] is about, 0..1, from what she has come back to and liked ([Traits.interests]). */
+    fun interestIn(text: String): Double = synchronized(lock) {
+        ensure()
+        val words = Regex("[\\p{L}]{4,}").findAll(text.lowercase()).map { it.value }.toSet()
+        val top = words.maxOfOrNull { traits.interests[it] ?: 0.0 } ?: 0.0
+        (top / (top + 2.0)).coerceIn(0.0, 1.0)
+    }
+
+    /** Whether she puts down what she is doing, after [steps] of it and [minutes] minutes, about [what], with [progress] to show for it ([Bias.walksAway]). */
+    fun losesInterest(steps: Int, minutes: Double, what: String, progress: Double, now: Long = clock()): Boolean {
+        val interest = interestIn(what)
+        return synchronized(lock) { ensure(); Bias.walksAway(biasMindLocked(now), steps, minutes, interest, progress) }
+    }
+
+    /** The temperature her voice is sampled at now: steady when calm, looser keyed up or tired, always inside her band ([Bias.temperature]). */
+    fun temperature(now: Long = clock()): Float = synchronized(lock) { ensure(); Bias.temperature(biasMindLocked(now)) }
 
     /** The cue words of the last thing he said, while it is fresh. */
     fun cueWords(now: Long = clock()): Set<String> = synchronized(lock) { if (now - cue.first < CUE_HOLD_MILLIS) cue.second else emptySet() }
@@ -419,6 +458,7 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
             socialNeed = levels[Drives.Drive.SOCIAL] ?: 0.0, fedUp = levels[Drives.Drive.FED_UP] ?: 0.0
         )
         var v = InnerSpeech.decide(InnerSpeech.Draft(text, answering, recentSent, minutesSinceSpoke), state)
+        v = InnerSpeech.leaned(v, biasMindLocked(now, levels))
         if (v.act == InnerSpeech.Act.SEND && Idiolect.writingLike(text) >= WRITING_REVISE_AT) v = v.copy(act = InnerSpeech.Act.REVISE, why = "it reads like writing, not like you talking")
         telemetry.log("inner_speech", mapOf("act" to v.act.ordinal, "impulsivity" to v.impulsivity, "mood" to v.appraisal.mood, "redundancy" to v.appraisal.redundancy))
         v

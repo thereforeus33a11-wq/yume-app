@@ -267,6 +267,12 @@ class PhoneOuting(
                     endedBy = HerLog.EndedBy.TIME
                     break
                 }
+                // 1.0.23: she puts the phone down when it stops holding her: bored, fed up or spent, with nothing she is into
+                // here and nothing to show for it, and out of patience for the minutes it has taken. Her state decides, not dice.
+                if (com.opendroid.ai.core.life.inner.InnerLife.current?.losesInterest(steps, activeMillis.toDouble() / MINUTE, words, minOf(1.0, goal.gains / 3.0)) == true) {
+                    endedBy = HerLog.EndedBy.DONE
+                    break
+                }
                 val screen = here.screen ?: here.look()
                 if (screen != null) {
                     // Out of the app without a touch of his: a link of hers to another app, or his doing.

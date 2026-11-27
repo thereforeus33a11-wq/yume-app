@@ -94,18 +94,18 @@ object Idiolect {
 
     // ── What she is told ────────────────────────────────────────────────────────────
 
-    /** Her voice as it is right now, first person, as a leaning she can ignore. Empty when nothing stands out. */
+    /** Her voice as it is right now, in her own first person. Empty when nothing stands out. */
     fun lines(r: Register, phrases: Map<String, Phrase>): String {
         val parts = ArrayList<String>()
-        if (r.length < 0.3) parts += "you are keeping it short right now"
-        else if (r.length > 0.7) parts += "you have room to go on a bit"
-        if (r.formality < 0.25) parts += "you are loose with him: no polish" else if (r.formality > 0.65) parts += "you are a little careful with how you put things"
-        if (r.pace > 0.7) parts += "your words come quick"
-        if (r.codeSwitch > 0.6) parts += "your other language slips in more than usual" else if (r.codeSwitch < 0.3) parts += "you are mostly in plain English"
-        pets(phrases).take(3).takeIf { it.isNotEmpty() }?.let { parts += "your own ways of putting it lately: " + it.joinToString(", ") { p -> "\"${p.text}\"" } }
-        worn(phrases).takeIf { it.isNotEmpty() }?.let { parts += "you have said " + it.joinToString(", ") { p -> "\"${p.text}\"" } + " a lot lately: let it rest a bit" }
+        if (r.length < 0.3) parts += "i am keeping it short right now"
+        else if (r.length > 0.7) parts += "i have room to go on a bit"
+        if (r.formality < 0.25) parts += "i am loose with him: no polish" else if (r.formality > 0.65) parts += "i am a little careful with how i put things"
+        if (r.pace > 0.7) parts += "my words come quick"
+        if (r.codeSwitch > 0.6) parts += "my other language slips in more than usual" else if (r.codeSwitch < 0.3) parts += "i am mostly in plain english"
+        pets(phrases).take(3).takeIf { it.isNotEmpty() }?.let { parts += "my own ways of putting it lately: " + it.joinToString(", ") { p -> "\"${p.text}\"" } }
+        worn(phrases).takeIf { it.isNotEmpty() }?.let { parts += "i have said " + it.joinToString(", ") { p -> "\"${p.text}\"" } + " a lot lately and i am wearing it out" }
         if (parts.isEmpty()) return ""
-        return "how you are talking right now (yours, not rules): " + parts.joinToString("; ") + "."
+        return "how i am talking right now: " + parts.joinToString("; ") + "."
     }
 
     fun encode(phrases: Map<String, Phrase>): String = phrases.values.joinToString("\n") {

@@ -54,8 +54,8 @@ class PhoneGoal(words: String, private val kind: OutingKind.Kind) {
     /** What she is told when a scroll is not carried out. */
     fun told(): String {
         refusals++
-        return "you have scrolled $aimless times in a row and nothing came of it, so this scroll was not made: another one is not a plan. " +
-            "decide what you came for, then do something toward it: open one of the items, search for it, go to a tab, go back, or be done."
+        return "you have scrolled $aimless times in a row and nothing has caught you, so that scroll did not happen: your thumb will not go again. " +
+            "what do you want from here? open one of the items, search for it, go to a tab, go back, or be done."
     }
 
     /** Takes in what [did] came to, with [screen] as it is now. */

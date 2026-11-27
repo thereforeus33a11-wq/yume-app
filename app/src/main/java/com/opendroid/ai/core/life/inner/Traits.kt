@@ -105,7 +105,7 @@ object Traits {
 
     fun lines(s: State): String {
         val i = into(s)
-        return if (i.isEmpty()) "" else "lately you have been into: ${i.joinToString(", ")}."
+        return if (i.isEmpty()) "" else "lately i have been into: ${i.joinToString(", ")}."
     }
 
     fun encode(s: State): String = listOf(

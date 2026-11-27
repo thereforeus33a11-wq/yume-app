@@ -1,0 +1,46 @@
+package com.opendroid.ai.core.life.inner
+
+/**
+ * The one place where who she is right now becomes the start of her prompt (1.0.23). Her feelings, her body, her drives,
+ * what she noticed, what she is into, what comes to mind, how she is talking and how she leans toward answering him are
+ * put into one block, in her own first person and under one heading, and every route of hers (the chat, a moment of her
+ * own, her stream, an outing on the phone) is given that same block by the same call ([com.opendroid.ai.core.persona.PersonaEngine.chatSystemPrompt]).
+ * Before this each of those lines came from its own place with its own heading and its own "you", and some routes had some
+ * of them and not others.
+ *
+ * It is addressed to nobody: it is what she would say to herself. It holds no rule, no wording of what she should say and
+ * no request. Where nothing stands out it is empty, and the prompt has no block.
+ */
+object HerSelf {
+
+    const val HEADING = "=== HOW I AM RIGHT NOW (mine: it shows, i do not announce it) ==="
+
+    /** What each part of her says now, each already in her first person and empty where nothing stands out. */
+    data class Parts(
+        val feelings: String = "",
+        val body: String = "",
+        val drives: String = "",
+        val noticed: String = "",
+        val interests: String = "",
+        val remembered: String = "",
+        val talking: String = "",
+        val leans: List<Bias.Lean> = emptyList()
+    )
+
+    /** How she leans toward answering him, as she would say it to herself. */
+    fun lean(l: Bias.Lean): String = when (l) {
+        Bias.Lean.LEAVE_ON_READ -> "i do not feel like answering him just now."
+        Bias.Lean.PIECES -> "what i have to say comes in pieces, one after another."
+        Bias.Lean.MORE_AFTER -> "i have more to say, and it would come as another message."
+        Bias.Lean.TRAIL_OFF -> "i am not finishing my thoughts: they trail off."
+        Bias.Lean.DIGS_IN -> "he is pushing, and i am digging in."
+    }
+
+    /** The block, or empty when every part is. Always the same order. */
+    fun preamble(p: Parts): String {
+        val lines = listOf(p.feelings, p.body, p.drives, p.noticed, p.interests, p.remembered, p.talking, p.leans.joinToString(" ") { lean(it) })
+            .map { it.trim() }.filter { it.isNotEmpty() }
+        if (lines.isEmpty()) return ""
+        return HEADING + "\n" + lines.joinToString("\n")
+    }
+}

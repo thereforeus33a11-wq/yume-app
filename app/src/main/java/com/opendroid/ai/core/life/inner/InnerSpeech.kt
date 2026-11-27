@@ -99,6 +99,29 @@ object InnerSpeech {
         }
     }
 
+    // ── Not quite rational (1.0.23) ──
+    // Rereading ends the way a person's does: what she held back for being busy goes out anyway when she wants it said now
+    // (present bias), and what she held back for having just said it goes out again when she is fed up and digging in
+    // (stubbornness). Both are worked out from her state ([Bias]); neither looks at what the line says.
+
+    /** [v] after her leanings have had their say; the same verdict and state always give the same answer. */
+    fun leaned(v: Verdict, m: Bias.Mind): Verdict {
+        if (v.act != Act.WITHHOLD) return v
+        val a = v.appraisal
+        val busyOnly = a.goal >= a.relationship && a.goal >= a.redundancy
+        val repeatOnly = a.redundancy >= a.goal && a.redundancy >= a.relationship
+        if (busyOnly && Bias.prefersNow(now = 0.4 + 0.6 * m.social, later = 0.6, hoursAway = 1.0, m = m)) {
+            return v.copy(act = Act.SEND, why = "it could have waited, but you wanted it said now")
+        }
+        if (repeatOnly && Bias.contrary(m) >= CONTRARY_REPEATS_AT) {
+            return v.copy(act = Act.SEND, why = "you had just said it, and you are not backing down")
+        }
+        return v
+    }
+
+    /** How stubborn she must be to say it again (see [Bias.contrary]). */
+    const val CONTRARY_REPEATS_AT = 0.35
+
     // ── Saying it again (1.0.22) ──────────────────────────────────────────────────────
     // REVISE is a second request to the model on her own route, in her own voice (her card is the system prompt, as in her
     // sleep pass): it gets her draft and her own reason for not being satisfied with it, and writes the line again. There is

@@ -235,7 +235,7 @@ object AffectModel {
         if (reading.felt.isNotEmpty()) {
             val said = reading.felt.joinToString(", ") { (e, v) -> "${amount(v)} ${e.plain}" }
             val mixed = reading.felt.any { it.first.positive } && reading.felt.any { !it.first.positive }
-            parts += "right now you feel $said" + if (mixed) ", both at once: neither cancels the other." else "."
+            parts += "right now i feel $said" + if (mixed) ", both at once: neither cancels the other." else "."
         }
         val mood = when {
             reading.valence >= 0.35 -> "warm"
@@ -248,17 +248,15 @@ object AffectModel {
             reading.arousal <= 0.12 -> "slow"
             else -> null
         }
-        if (mood != null || pace != null) parts += "your mood these hours runs ${listOfNotNull(mood, pace).joinToString(" and ")}."
+        if (mood != null || pace != null) parts += "my mood these hours runs ${listOfNotNull(mood, pace).joinToString(" and ")}."
         if (reading.overdue) {
-            parts += "it has been ${hours(reading.silentHours)} since he last spoke to you, longer than he usually leaves it."
+            parts += "it has been ${hours(reading.silentHours)} since he last spoke to me, longer than he usually leaves it."
         }
         if (parts.isEmpty()) return ""
-        return HEADING + "\n" + parts.joinToString("\n") + "\nthis is yours: it colours how you talk, how long you stay on things and how your hands move. you do not have to announce it."
+        return parts.joinToString("\n")
     }
 
     private fun hours(h: Double): String = if (h < 1.5) "an hour" else if (h < 36) "${h.toInt()} hours" else "${(h / 24).toInt()} days"
-
-    const val HEADING = "=== HOW YOU ARE (felt in you, from what has happened) ==="
 
     // ── Storage ─────────────────────────────────────────────────────────────────────────
 

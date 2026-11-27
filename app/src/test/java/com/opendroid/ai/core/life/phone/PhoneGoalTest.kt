@@ -28,7 +28,7 @@ class PhoneGoalTest {
         assertFalse(g.blocks(PhoneVerb.Open(n = 1)))
         assertFalse(g.blocks(PhoneVerb.Back()))
         assertFalse(g.blocks(PhoneVerb.Search("ramen")))
-        assertTrue(g.told().contains("is not a plan"))
+        assertTrue(g.told().contains("your thumb will not go again"))
         assertEquals(1, g.refusals)
     }
 
