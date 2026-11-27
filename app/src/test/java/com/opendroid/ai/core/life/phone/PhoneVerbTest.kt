@@ -60,8 +60,8 @@ class PhoneVerbTest {
         for (written in listOf("like", "like it", "follow her", "subscribe", "comment omg so cute", "reply lol", "repost", "dm her", "share", "save")) {
             assertEquals(written, PhoneVerb.Open(words = written), PhoneVerb.parse(written))
         }
-        assertEquals(PhoneVerb.Refused(LookOnly.Act.BUY), PhoneVerb.parse("buy it"))
-        assertEquals(PhoneVerb.Refused(LookOnly.Act.GIFT), PhoneVerb.parse("gift"))
+        assertEquals(PhoneVerb.Open(words = "buy it"), PhoneVerb.parse("buy it"))
+        assertEquals(PhoneVerb.Open(words = "gift"), PhoneVerb.parse("gift"))
         assertEquals(PhoneVerb.Type("hello"), PhoneVerb.parse("type hello"))
         for (nothing in listOf("", "dance", "scroll sideways", "open", "tab", "search", "watch forever", "back to tiktok")) {
             assertNull(nothing, PhoneVerb.parse(nothing))

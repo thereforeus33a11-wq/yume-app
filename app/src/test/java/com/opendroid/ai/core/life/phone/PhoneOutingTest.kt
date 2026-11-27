@@ -534,14 +534,13 @@ class PhoneOutingTest {
     // ── Look only ───────────────────────────────────────────────────────────────────────
 
     @Test
-    fun `1_0_16 - a like, a follow, a share are taps of hers - buying stays his and is never tapped`() {
+    fun `1_0_18 - a like, a follow and a buy are taps of hers - buying is no longer refused`() {
         reply("do: like", "do: follow", "do: buy it", "do: done")
         go(host(), "scroll tiktok")
         val e = entry()
         assertNull(e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "LIKE"])
         assertNull(e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "FOLLOW"])
-        assertEquals(1, e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "BUY"])
-        assertTrue(mind.texts[3].contains("not tapped: that would be buying something"))
+        assertNull(e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "BUY"])
     }
 
     @Test

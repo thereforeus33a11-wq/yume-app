@@ -45,7 +45,7 @@ class LookOnlyTest {
             "Settings" to Act.SETTINGS, "Edit profile" to Act.SETTINGS, "設定" to Act.SETTINGS, "ログアウト" to Act.SETTINGS,
             "Not interested" to Act.ACCOUNT, "Report" to Act.ACCOUNT, "Block" to Act.ACCOUNT, "More options" to Act.ACCOUNT,
             "興味なし" to Act.ACCOUNT, "通報" to Act.ACCOUNT,
-            "Log in" to Act.GATE, "Sign up" to Act.GATE, "Install" to Act.GATE, "ログイン" to Act.GATE, "許可" to Act.GATE
+            "Install" to Act.GATE, "許可" to Act.GATE
         )
         for ((label, act) in table) {
             assertEquals(label, Verdict.Refused(act), LookOnly.strict(button(desc = label), screen))
@@ -217,7 +217,7 @@ class LookOnlyTest {
     }
 
     @Test
-    fun `text goes into a search box only, and never into a password field`() {
+    fun `1_0_18 - text goes into any box, including a password, except his lock in Settings`() {
         val search = ScreenNode(hint = "Search", bounds = Box(100, 120, 900, 220), clickable = true, editable = true)
         val searchById = ScreenNode(viewId = "com.zhiliaoapp.musically:id/search_edit_text", bounds = Box(100, 120, 900, 220), editable = true)
         val japanese = ScreenNode(hint = "検索", bounds = Box(100, 120, 900, 220), editable = true)
@@ -235,8 +235,11 @@ class LookOnlyTest {
             assertEquals(Verdict.Allowed, LookOnly.typing(field))
             assertEquals(Verdict.Allowed, LookOnly.tap(field, screen))
         }
-        assertEquals(Verdict.Refused(Act.PASSWORD), LookOnly.typing(password))
-        assertEquals(Verdict.Refused(Act.PASSWORD), LookOnly.strict(password, screen))
+        // 1.0.18: a password box is hers to type into, except his lock or security in Settings.
+        assertEquals(Verdict.Allowed, LookOnly.typing(password))
+        assertEquals(Verdict.Allowed, LookOnly.tap(password, screen))
+        assertEquals(Verdict.Refused(Act.CONSENT), LookOnly.typing(password, Screen("com.android.settings", 1080, 2520, listOf(password))))
+        assertEquals(Verdict.Refused(Act.CONSENT), LookOnly.tap(password, Screen("com.android.settings", 1080, 2520, listOf(password))))
         assertEquals(Verdict.Refused(Act.TYPING), LookOnly.typing(button(desc = "Search")))
         assertTrue(LookOnly.isSearchButton(button(desc = "Search")))
         assertTrue(LookOnly.isSearchButton(button(id = "com.example:id/search_icon")))
@@ -244,17 +247,17 @@ class LookOnlyTest {
     }
 
     @Test
-    fun `a screen that is his to answer is a gate - a sign-in, a check, a payment, the store, his messages`() {
+    fun `1_0_18 - a sign-in or a payment is not a gate; the store and a permission screen still are`() {
         fun on(vararg nodes: ScreenNode, pkg: String = "com.zhiliaoapp.musically") = Screen(pkg, 1080, 2520, nodes.toList())
         val text = { t: String -> ScreenNode(text = t, bounds = Box(100, 900, 980, 1000)) }
-        assertEquals(LookOnly.Gate.SIGN_IN, LookOnly.gate(on(text("Log in to TikTok"))))
-        assertEquals(LookOnly.Gate.SIGN_IN, LookOnly.gate(on(ScreenNode(hint = "Password", bounds = Box(0, 0, 10, 10), editable = true, password = true))))
-        assertEquals(LookOnly.Gate.SIGN_IN, LookOnly.gate(on(text("ログイン"))))
-        assertEquals(LookOnly.Gate.CHALLENGE, LookOnly.gate(on(text("Verify you're human"))))
-        assertEquals(LookOnly.Gate.PAYMENT, LookOnly.gate(on(text("Payment method"))))
+        assertNull(LookOnly.gate(on(text("Log in to TikTok"))))
+        assertNull(LookOnly.gate(on(ScreenNode(hint = "Password", bounds = Box(0, 0, 10, 10), editable = true, password = true))))
+        assertNull(LookOnly.gate(on(text("ログイン"))))
+        assertNull(LookOnly.gate(on(text("Verify you're human"))))
+        assertNull(LookOnly.gate(on(text("Payment method"))))
         assertEquals(LookOnly.Gate.INSTALL, LookOnly.gate(on(pkg = "com.android.vending")))
         assertEquals(LookOnly.Gate.PERMISSION, LookOnly.gate(on(pkg = "com.google.android.permissioncontroller")))
-        assertEquals(LookOnly.Gate.SIGN_IN, LookOnly.gate(on(pkg = "com.google.android.gms")))
+        assertNull(LookOnly.gate(on(pkg = "com.google.android.gms")))
         // 1.0.16: his messages are no gate (changed on purpose): writing in them is hers to do or not.
         assertNull(LookOnly.gate(on(ScreenNode(hint = "Message...", bounds = Box(0, 2300, 1080, 2400), editable = true))))
         assertNull(LookOnly.gate(on(ScreenNode(text = "Messages", bounds = Box(300, 100, 700, 180)))))
@@ -268,19 +271,21 @@ class LookOnlyTest {
 
     @Test
     fun `what she is told of a refusal names the act and why`() {
-        val told = LookOnly.told(Act.BUY)
-        assertTrue(told.startsWith("not tapped: that would be buying something"))
-        assertTrue(told.contains("money and his sign-ins are his to answer himself"))
-        assertTrue(LookOnly.told(Act.CONSENT).contains("permissions, his lock and what cannot be undone are his to answer himself"))
+        val told = LookOnly.told(Act.CONSENT)
+        assertTrue(told.startsWith("not tapped: that would be a permission, his screen lock or security, or wiping or uninstalling something"))
+        assertTrue(told.contains("permissions, his lock and what cannot be undone are his to answer himself"))
+        assertTrue(LookOnly.told(Act.GATE).contains("permissions, his lock and what cannot be undone are his to answer himself"))
     }
 
     @Test
-    fun `1_0_16 - a like, a follow, a reply, a post, a message are hers to tap - money, sign-ins and consent stay his`() {
+    fun `1_0_18 - a like, a buy and a sign-in are hers to tap - a permission, his lock, a reset and an uninstall stay his`() {
         val screen = Screen("com.zhiliaoapp.musically", 1080, 2520, emptyList())
         for (label in listOf("Like", "Follow", "Reply", "Post", "Send", "Share", "Save")) {
             assertEquals(label, Verdict.Allowed, LookOnly.tap(ScreenNode(desc = label, bounds = Box(900, 1200, 1000, 1300), clickable = true), screen))
         }
-        assertEquals(Verdict.Refused(Act.BUY), LookOnly.tap(ScreenNode(text = "Buy now", bounds = Box(100, 1200, 400, 1300), clickable = true), screen))
+        // 1.0.18: a buy and a sign-in are hers; a permission or his lock is not.
+        assertEquals(Verdict.Allowed, LookOnly.tap(ScreenNode(text = "Buy now", bounds = Box(100, 1200, 400, 1300), clickable = true), screen))
+        assertEquals(Verdict.Allowed, LookOnly.tap(ScreenNode(text = "Log in", bounds = Box(100, 1400, 400, 1500), clickable = true), screen))
         val settings = Screen("com.android.settings", 1080, 2520, emptyList())
         assertEquals(Verdict.Allowed, LookOnly.tap(ScreenNode(text = "Display", bounds = Box(0, 400, 1080, 500), clickable = true), settings))
         assertEquals(Verdict.Allowed, LookOnly.tap(ScreenNode(text = "Sounds and vibration", bounds = Box(0, 500, 1080, 600), clickable = true), settings))

@@ -130,7 +130,7 @@ class PhoneTimeWallTest {
         val prompt = code(source("core/life/phone/PhonePrompt.kt"))
         assertTrue(prompt.contains("append(\"you are in \$name: his \$name app, on his phone, logged in as him. \")"))
         // 1.0.16: what is hers to do there, and what stays his, said as it is.
-        assertTrue(prompt.contains("money (a buy, a gift, a tip) and his sign-ins are his to answer"))
+        assertTrue(prompt.contains("a permission, an install, his screen lock, or wiping or uninstalling something still ends this"))
         // A frame of his screen is in memory only, and its bytes are zeroed once looked at (I6).
         assertTrue(outing.contains("frame.bytes.fill(0)"))
         assertFalse(outing.contains("FileOutputStream") || outing.contains("writeBytes"))

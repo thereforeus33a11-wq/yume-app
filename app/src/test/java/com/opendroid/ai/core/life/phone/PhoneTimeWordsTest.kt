@@ -32,7 +32,7 @@ class PhoneTimeWordsTest {
         // 1.0.16 (changed on purpose): any app of his, and what she does there is done as him; his finger ends nothing.
         assertTrue(line.contains("or any other app on his phone, by its name: you find it on his home screen or in his app drawer"))
         assertTrue(line.contains("(open, scroll, read, watch, search, like, follow, reply, post, message, a setting) is done as him"))
-        assertTrue(line.contains("money and his sign-ins are his to answer"))
+        assertTrue(line.contains("including a buy, a gift and a sign-in"))
         assertTrue(line.contains("his finger on the screen does not end it"))
         assertTrue(line.contains("it ends when his screen goes off, a call comes, or you end it (go: stop), and the app puts his screen back as it was"))
         // 1.0.15: no minutes left are counted out to her.
