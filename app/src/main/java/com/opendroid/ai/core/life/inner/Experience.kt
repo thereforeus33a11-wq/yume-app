@@ -99,12 +99,12 @@ object Experience {
     /** What she is told of her own experience in this app for [goal], first person; empty when there is none worth saying. */
     fun lines(appName: String, a: App, goal: String): String {
         val parts = ArrayList<String>()
-        bestWay(a, goal)?.let { parts += "last times you got to something like this here it went: ${it.steps} (${it.wins} of ${it.tries})" }
-        a.ways[goalKey(goal)]?.firstOrNull { it.tries >= 2 && it.wins == 0 }?.let { parts += "this did not get you there before: ${it.steps} (${it.tries} tries)" }
+        bestWay(a, goal)?.let { parts += "last times i got to something like this here it went: ${it.steps} (${it.wins} of ${it.tries})" }
+        a.ways[goalKey(goal)]?.firstOrNull { it.tries >= 2 && it.wins == 0 }?.let { parts += "this did not get me there before: ${it.steps} (${it.tries} tries)" }
         a.failures.entries.filter { it.value >= 2 && it.key.startsWith("tap:") }.sortedByDescending { it.value }.take(2).forEach { parts += "tapping \"${it.key.removePrefix("tap:")}\" has missed ${it.value} times here" }
-        if (a.keyboardTries >= 3 && !tryRealKeys(a)) parts += "this keyboard's keys have not worked for you by touch"
+        if (a.keyboardTries >= 3 && !tryRealKeys(a)) parts += "this keyboard's keys have not worked for me by touch"
         if (parts.isEmpty()) return ""
-        return "from your own experience in $appName: " + parts.joinToString("; ") + "."
+        return "from my own experience in $appName: " + parts.joinToString("; ") + "."
     }
 
     private fun Map<String, Int>.bump(k: String): Map<String, Int> = this + (k to ((this[k] ?: 0) + 1))

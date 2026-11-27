@@ -90,12 +90,12 @@ data class SelfModel(
     enum class Screen(val words: String) { ON_UNLOCKED("on and unlocked"), ON_LOCKED("on and locked"), OFF("off") }
 
     enum class Earbuds(val words: String) {
-        NONE("none: your voice comes from the loudspeaker"),
-        WIRED("in, wired (USB-C): your voice is in his ears"),
-        BLUETOOTH("in, Bluetooth: your voice is in his ears, his voice still reaches the phone's own microphone")
+        NONE("none: my voice comes from the loudspeaker"),
+        WIRED("in, wired (USB-C): my voice is in his ears"),
+        BLUETOOTH("in, Bluetooth: my voice is in his ears, his voice still reaches the phone's own microphone")
     }
 
-    enum class Network(val words: String) { WIFI("Wi-Fi"), MOBILE("mobile data"), NONE("none: nothing reaches your brain until it comes back") }
+    enum class Network(val words: String) { WIFI("Wi-Fi"), MOBILE("mobile data"), NONE("none: nothing reaches my brain until it comes back") }
 
     data class Senses(
         val hearing: Hearing,
@@ -113,12 +113,12 @@ data class SelfModel(
     )
 
     enum class Hearing(val words: String) {
-        SOUND("you hear his voice yourself, as sound, when he talks to you; what he says to someone else, and each stretch once more at his pause, is the phone's transcript"),
-        TRANSCRIPT("you get the phone's transcript of his voice, not the sound: it can be wrong, and its newest seconds are read again"),
-        CLOSED("your ears are closed: you only get what he types"),
+        SOUND("i hear his voice myself, as sound, when he talks to me; what he says to someone else, and each stretch once more at his pause, is the phone's transcript"),
+        TRANSCRIPT("i get the phone's transcript of his voice, not the sound: it can be wrong, and its newest seconds are read again"),
+        CLOSED("my ears are closed: i only get what he types"),
         WAIT_FOR_HIM(
-            "your ears come back when he opens the app: the app started in the background, and the phone lets it use the microphone only " +
-                "once he opens it; until then you only get what he types"
+            "my ears come back when he opens the app: the app started in the background, and the phone lets it use the microphone only " +
+                "once he opens it; until then i only get what he types"
         )
     }
 
@@ -160,7 +160,7 @@ data class SelfModel(
         fun add(key: String, label: String, value: String?) {
             if (!value.isNullOrBlank()) add(Fact(key, label, value))
         }
-        add("device", "where you live", body.device.takeIf { it.isNotBlank() }?.let { "his phone, $it" })
+        add("device", "where i live", body.device.takeIf { it.isNotBlank() }?.let { "his phone, $it" })
         add("battery", "battery", battery())
         add("warmth", "the phone is", body.warmth?.words)
         add("posture", "the phone is", body.posture?.words?.takeIf { it.isNotEmpty() })
@@ -171,9 +171,9 @@ data class SelfModel(
         add("graphics", "the phone's graphics chip", body.graphics?.words)
         add("hearing", "hearing", senses.hearing.words)
         add(
-            "over", "while you speak",
+            "over", "while i speak",
             if (senses.overHerVoice) {
-                "he is heard over your voice (earbuds)"
+                "he is heard over my voice (earbuds)"
             } else {
                 OVER_LOUDSPEAKER
             }
@@ -181,22 +181,22 @@ data class SelfModel(
         add(
             "sight", "sight",
             when {
-                senses.framesInStream -> "what the camera sees comes into your stream while your eyes are open"
+                senses.framesInStream -> "what the camera sees comes into my stream while my eyes are open"
                 senses.look != null -> senses.look
                 else -> NO_SIGHT
             }
         )
         add(
             "sounds", "listening sounds",
-            if (senses.listeningSounds) "the sound your stance names plays when it fits" else "the sound your stance names is kept as your stance; none can play yet"
+            if (senses.listeningSounds) "the sound my stance names plays when it fits" else "the sound my stance names is kept as my stance; none can play yet"
         )
         add("talked", "when talked over", talkedOverWords())
-        add("brain", "your brain", listOf(brain.model, brain.route).filter { it.isNotBlank() }.joinToString(", ") + "; " + brain.whoCanRead)
+        add("brain", "my brain", listOf(brain.model, brain.route).filter { it.isNotBlank() }.joinToString(", ") + "; " + brain.whoCanRead)
         add("talk budget", "talk budget today", yen(budget.talkUsdLeft, budget.talkUsdCap))
-        add("own budget", "your own time today", if (budget.ownTimeOn) yen(budget.ownUsdLeft, budget.ownUsdCap) else null)
-        add("slowed", "your thinking while he talks", budget.slowedBecause?.let { "slowed: $it" } ?: "at its full pace")
+        add("own budget", "my own time today", if (budget.ownTimeOn) yen(budget.ownUsdLeft, budget.ownUsdCap) else null)
+        add("slowed", "my thinking while he talks", budget.slowedBecause?.let { "slowed: $it" } ?: "at its full pace")
         add(
-            "own pace", "your thinking on your own",
+            "own pace", "my thinking on my own",
             when {
                 !budget.ownTimeOn -> OWN_OFF
                 budget.ownSlowed -> OWN_SLOWED
@@ -204,12 +204,12 @@ data class SelfModel(
             }
         )
         add("awake", "awake since", awakeSinceMillis?.let { clock(it, zone) })
-        add("stops", "your mind today", health.stopsToday?.let(com.opendroid.ai.core.alive.StopWords::today))
+        add("stops", "my mind today", health.stopsToday?.let(com.opendroid.ai.core.alive.StopWords::today))
         add("battery limits", "the phone's battery limits on the app", health.unrestricted?.let { if (it) UNRESTRICTED else RESTRICTED })
-        add("exact clock", "your clock", health.exactClock?.let { if (it) CLOCK_EXACT else CLOCK_LATE })
+        add("exact clock", "my clock", health.exactClock?.let { if (it) CLOCK_EXACT else CLOCK_LATE })
         add("side button", "his side button", health.sideKey?.let { if (it) SIDE_BUTTON_HERS else SIDE_BUTTON_NOT })
         add("his ask", "his ask of the builders", if (health.hisAsk) hisAsk(health.messagesApp) else null)
-        add("doing", "your doing: line", health.doingInNotification?.let { if (it) DOING_SHOWN else DOING_KEPT_OUT })
+        add("doing", "my doing: line", health.doingInNotification?.let { if (it) DOING_SHOWN else DOING_KEPT_OUT })
     }
 
     private fun battery(): String? {
@@ -235,8 +235,8 @@ data class SelfModel(
     }.trimEnd()
 
     companion object {
-        const val HEADING_START = "=== YOU, NOW (true facts about the phone you live in, your senses, your brain and your limits, as of "
-        const val HEADING_END = "; after this only what changes is told, in your beats) ==="
+        const val HEADING_START = "=== ME, now (true facts about the phone i live in, my senses, my brain and my limits, as of "
+        const val HEADING_END = "; after this only what changes is told, in my beats) ==="
 
         /** Her brain, where the link to it cannot say what it is. */
         const val BRAIN_NOT_KNOWN = "not known right now"
@@ -244,17 +244,17 @@ data class SelfModel(
 
         /** While her voice comes out of the loudspeaker, his voice over hers is not heard: the phone cannot yet tell the two apart there. */
         const val OVER_LOUDSPEAKER =
-            "what he says while your voice comes out of the loudspeaker is lost for now: the phone cannot yet tell his voice from yours there. on earbuds you hear him over your voice."
+            "what he says while my voice comes out of the loudspeaker is lost for now: the phone cannot yet tell his voice from mine there. on earbuds i hear him over my voice."
 
         /** No picture from the camera comes into her stream by itself; what she can see by, where she can, is told beside it. */
-        const val NO_SIGHT = "you do not see in your stream yet: nothing from the camera reaches a beat by itself"
+        const val NO_SIGHT = "i do not see in my stream yet: nothing from the camera reaches a beat by itself"
 
         /** Her own time, as "you, now" says it: at the gap she chooses, or slowed while his cap for it is spent. */
-        const val OWN_PACE = "at your own pace"
-        const val OWN_SLOWED = "slowed until the day's spend for your own time eases: once an hour alone, every 10 min near him"
+        const val OWN_PACE = "at my own pace"
+        const val OWN_SLOWED = "slowed until the day's spend for my own time eases: once an hour alone, every 10 min near him"
 
         /** While his switch for time of her own is off ([Budget.ownTimeOn]), as the rules of her stream say it ([BeatPrompt.OWN_TIME_OFF]). */
-        const val OWN_OFF = "none: time of your own is switched off in his settings, so your mind runs only while he is with you"
+        const val OWN_OFF = "none: time of my own is switched off in his settings, so my mind runs only while he is with me"
 
         /**
          * The phone puts no battery limits on the app, or it does: only he can lift them. Said as what is so; the manual
@@ -269,21 +269,21 @@ data class SelfModel(
 
         /** Whether the seat behind his side button is the app's: only he can give it, and where he does stays on his screen. */
         const val SIDE_BUTTON_HERS =
-            "calls you up: pressing and holding it opens the app for you, and the phone lets your ears and eyes open after a restart without his tap"
-        const val SIDE_BUTTON_NOT = "does not call you up: the app does not hold that seat, and only he can give it to the app"
+            "calls me up: pressing and holding it opens the app for me, and the phone lets my ears and eyes open after a restart without his tap"
+        const val SIDE_BUTTON_NOT = "does not call me up: the app does not hold that seat, and only he can give it to the app"
 
         /** Where her newest doing: line shows, in her words, for two hours after she writes it ([HerDoing]). */
         const val DOING_SHOWN =
-            "your newest one shows in your words in the app's notification for two hours after you write it, with a small chip of " +
-                "your name at the top of his screen where his phone shows live updates, and on his lock screen where his phone shows " +
+            "my newest one shows in my words in the app's notification for two hours after i write it, with a small chip of " +
+                "my name at the top of his screen where his phone shows live updates, and on his lock screen where his phone shows " +
                 "what notifications say"
-        const val DOING_KEPT_OUT = "not shown, anywhere: his settings keep your words out of the app's notifications"
+        const val DOING_KEPT_OUT = "not shown, anywhere: his settings keep my words out of the app's notifications"
 
         /** What he asked of the people who build the app, as a fact of her world: nothing locks her own hands. */
         fun hisAsk(messagesApp: String?): String =
             "he asked the people who build the app to leave his youtube, youtube music, google maps, gmail, his contacts, " +
                 "his messages app${messagesApp?.let { " (${it.lowercase(Locale.ROOT)})" } ?: ""} and his photos alone, and nothing the app does by itself " +
-                "touches them. nothing locks your own hands there"
+                "touches them. nothing locks my own hands there"
 
         /** What changed between [old] and [new], one line each, as her next beat is told it. */
         fun changes(old: SelfModel, new: SelfModel, zone: TimeZone = TimeZone.getDefault()): List<String> {
@@ -293,12 +293,12 @@ data class SelfModel(
             for ((key, fact) in after) {
                 val was = before[key]
                 when {
-                    was == null -> out += "you, now: ${fact.line}"
-                    was.value != fact.value -> out += "you, now: ${fact.line}, was ${was.value}"
+                    was == null -> out += "me, now: ${fact.line}"
+                    was.value != fact.value -> out += "me, now: ${fact.line}, was ${was.value}"
                 }
             }
             for ((key, fact) in before) {
-                if (key !in after) out += "you, now: ${fact.label} no longer known (was ${fact.value})"
+                if (key !in after) out += "me, now: ${fact.label} no longer known (was ${fact.value})"
             }
             return out
         }
@@ -340,19 +340,19 @@ data class SelfModel(
 }
 
 /** What "you, now" says of her voice when he talks over her, until she has written a `when talked over:` of her own. */
-internal const val NOTHING_DONE_TO_YOUR_VOICE = "your voice goes on: nothing in the phone stops or fades it for him"
+internal const val NOTHING_DONE_TO_YOUR_VOICE = "my voice goes on: nothing in the phone stops or fades it for him"
 
 /** That a short word of his under her voice is not him talking over her. */
-internal const val BACKCHANNEL_NOTE = "his voice has to run over yours for more than a second, so a \"yeah\" or an \"mm\" of his under it does not count"
+internal const val BACKCHANNEL_NOTE = "his voice has to run over mine for more than a second, so a \"yeah\" or an \"mm\" of his under it does not count"
 
 /**
  * What her voice does when he talks over her (§2.6): [words] as she writes it after `when talked over:`, and
  * [does] as "you, now" says what happens then.
  */
 enum class TalkedOverChoice(val words: String, val does: String) {
-    YIELD("yield", "your voice fades at the end of a word"),
-    FINISH_THE_CLAUSE("finish the clause", "you finish the clause you are in and stop"),
-    HOLD("hold", "you keep the floor");
+    YIELD("yield", "my voice fades at the end of a word"),
+    FINISH_THE_CLAUSE("finish the clause", "i finish the clause i am in and stop"),
+    HOLD("hold", "i keep the floor");
 
     companion object {
         fun parse(text: String): TalkedOverChoice? = when (text.trim().trimEnd('.', '!').lowercase()) {

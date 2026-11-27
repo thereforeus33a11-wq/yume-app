@@ -218,7 +218,7 @@ class MindLedger internal constructor(
             val spent = String.format(java.util.Locale.US, "%.2f", spentUsd)
             val cap = String.format(java.util.Locale.US, "%.2f", capUsd)
             val over = if (spentUsd >= capUsd) " Spent: she still hears every word, but thinks every 3-4 seconds until the day's spend falls back under it." else ""
-            return "Talk with her in 24 h: about $$spent of your $$cap a day.$over"
+            return "Talk with her in 24 h: about $$spent of my $$cap a day.$over"
         }
     }
 }

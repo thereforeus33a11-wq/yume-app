@@ -96,9 +96,9 @@ object HerSettings {
 
     /** What she is told after: what it is now, or what it takes. */
     fun told(item: Item, before: LLMConfig, after: LLMConfig?): String =
-        if (after == null) "your setting ${item.name} did not change: it takes ${item.takes}. it is ${item.shown(before)}."
-        else if (item.shown(before) == item.shown(after)) "your setting ${item.name} was already ${item.shown(after)}."
-        else "you changed your setting ${item.name} from ${item.shown(before)} to ${item.shown(after)}. it holds from now, until you or he change it."
+        if (after == null) "my setting ${item.name} did not change: it takes ${item.takes}. it is ${item.shown(before)}."
+        else if (item.shown(before) == item.shown(after)) "my setting ${item.name} was already ${item.shown(after)}."
+        else "i changed my setting ${item.name} from ${item.shown(before)} to ${item.shown(after)}. it holds from now, until i or he change it."
 
     /** Her settings as they stand, for the line that offers `go: set`. */
     fun now(config: LLMConfig): String = ITEMS.joinToString("; ") { "${it.name} ${it.shown(config)} (${it.takes})" }

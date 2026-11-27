@@ -144,10 +144,10 @@ object PersonaNotes {
     private const val STATUS_WORDS = """(?:open|stalled|closed)"""
 
     /** What a page puts behind a starting note that still has the words her files gave it ([Origins]). */
-    const val FROM_FILES = "from your files"
+    const val FROM_FILES = "from my files"
 
     /** What a page puts behind a note of hers that waited in her archive and came back because its subject did ([Back]). */
-    const val FROM_ARCHIVE = "from your archive"
+    const val FROM_ARCHIVE = "from my archive"
 
     // Her marks, in the words a page shows them.
     private val HOW_WORDS = How.entries.joinToString("|", "(?:", ")") { it.label }
@@ -742,13 +742,13 @@ object PersonaNotes {
     /** The headings of her chat prompt, in the order they are shown. */
     private enum class Section(val heading: String) {
         FIX("What he corrected or called fake (the detail as it is now, or the line and what was off: examples, not a ban list):"),
-        REL("Where you two stand:"),
-        ME("Who you are now (your own call, newer than your files; you change it when you change):"),
-        USER("What you know about him:"),
-        SEEN("Things you saw (seen, not told):"),
+        REL("Where we two stand:"),
+        ME("Who i am now (my own call, newer than my files; i change it when i change):"),
+        USER("What i know about him:"),
+        SEEN("Things i saw (seen, not told):"),
         THREAD("Still going on:"),
-        CLOSED("Over, and you remember how it went:"),
-        OPINION("What you think now:")
+        CLOSED("Over, and i remember how it went:"),
+        OPINION("What i think now:")
     }
 
     /** The sections whose notes a page shows with their age. */
@@ -994,11 +994,11 @@ object PersonaNotes {
     /** The one line that says some of her notes are not on the page, or null when all of them are. */
     private fun notShownLine(selection: Selection): String? {
         val count = selection.notShown
-        val notes = if (count == 1) "1 more note of yours is" else "$count more notes of yours are"
+        val notes = if (count == 1) "1 more note of mine is" else "$count more notes of mine are"
         return when {
             count <= 0 -> null
             // Picked by age alone: what is missing is older than what is there.
-            !selection.recalls -> if (count == 1) "(1 older note of yours is not shown here)" else "($count older notes of yours are not shown here)"
+            !selection.recalls -> if (count == 1) "(1 older note of mine is not shown here)" else "($count older notes of mine are not shown here)"
             selection.outOfRoom ->
                 "($notes not on this page: it has no room for all of them. A note that fits what is being said " +
                     "is put on it first. The others take turns on it, except threads that are over.)"
@@ -1056,7 +1056,7 @@ object PersonaNotes {
     data class Back(val note: Note, val writtenAtMillis: Long)
 
     /** The heading over the notes back from her archive on a page. */
-    const val BACK_HEADING = "Back from your archive (kept there since your notebook was full; what is being said touches it):"
+    const val BACK_HEADING = "Back from my archive (kept there since my notebook was full; what is being said touches it):"
 
     /** A note back from her archive as a page shows it: its text, how old it is and where it was. */
     private fun backText(back: Back, times: Times?): String {
@@ -1207,7 +1207,7 @@ object PersonaNotes {
     }
 
     /** Over the notes of hers a beat of her stream brings up ([beatLines]). */
-    const val BEAT_HEADING = "notes of yours that fit what is being said (yours, newer than any page of your files; a note line under its key replaces one):"
+    const val BEAT_HEADING = "notes of mine that fit what is being said (mine, newer than any page of my files; a note line under its key replaces one):"
 
     /**
      * Which of [notes], the live ones, fit [cues] and are not among [exclude] (what is in

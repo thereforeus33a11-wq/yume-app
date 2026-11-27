@@ -257,8 +257,8 @@ class EngineMindSelf @Inject constructor(
         private const val HANDS_CHECK_MILLIS = 30_000L
 
         /** 1.0.19: the one plain fact, told once, when her hands on his screen are connected and his apps are offered. */
-        const val HANDS_NEWS = "his phone: your hands on his screen are connected: his apps are offered to you. go: scroll <app>, go: watch <app> and " +
-            "go: look <app> take you into them, and there you scroll, tap, type and go back yourself."
+        const val HANDS_NEWS = "his phone: my hands on his screen are connected: his apps are offered to me. go: scroll <app>, go: watch <app> and " +
+            "go: look <app> take me into them, and there i scroll, tap, type and go back myself."
         /**
          * What the chat's card is made from for [failure]: the brain's own error where there is one,
          * else a network failure of her brain, so that no failure of a beat goes unshown.

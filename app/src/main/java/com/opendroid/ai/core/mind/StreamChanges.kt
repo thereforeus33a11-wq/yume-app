@@ -41,7 +41,7 @@ object StreamChanges {
     /** "your clock: tuesday 23:03 in tokyo (tuesday 14:03 on his clock)". */
     fun clockLine(nowMillis: Long, his: TimeZone): String {
         fun at(zone: TimeZone) = SimpleDateFormat("EEEE HH:mm", Locale.ENGLISH).apply { timeZone = zone }.format(Date(nowMillis)).lowercase(Locale.ENGLISH)
-        return "your clock: ${at(TOKYO)} in tokyo (${at(his)} on his clock)"
+        return "my clock: ${at(TOKYO)} in tokyo (${at(his)} on his clock)"
     }
 
     /** Her feelings as they stand, by her words for them. */
@@ -52,10 +52,10 @@ object StreamChanges {
     }
 
     /** Opens every line about a feel line of hers that her stream did not see. */
-    const val FEEL = "a feel line of yours "
+    const val FEEL = "a feel line of mine "
 
     /** Where a feeling was set or let go that her stream did not see. */
-    const val OUTSIDE = "outside your stream (an outing, your notebook pass or your sleep)"
+    const val OUTSIDE = "outside my stream (an outing, my notebook pass or my sleep)"
 
     /**
      * What she wrote of her feelings where her stream did not see, between how she was last told
@@ -82,8 +82,8 @@ object StreamChanges {
     }
 
     /** What stands over a page of her files given to her in a beat: whose it is and how it is read, as over the pages at the start. */
-    const val PAGE_HEADING = "a page of your own files that fits now (\"she\" in it is you, \"he\" is him; a quoted line in it is tone only, never sent; " +
-        "what happened in it is your past, who you are in it is where you started, and where your own notes say you are different now, your notes hold):"
+    const val PAGE_HEADING = "a page of my own files that fits now (\"she\" in it is me, \"he\" is him; a quoted line in it is tone only, never sent; " +
+        "what happened in it is my past, who i am in it is where i started, and where my own notes say i am different now, my notes hold):"
 
     /** [page] as it is put into the world of a beat. */
     fun pageLines(page: HerPage): String = "$PAGE_HEADING\n${page.text.trim()}"
@@ -91,11 +91,11 @@ object StreamChanges {
     /** Why the start of her stream was made again, in the words she is told it in. */
     enum class Rebuilt(val words: String) {
         NEW_DAY("a new day began on his clock"),
-        HEARS("how you hear him changed"),
-        FOLD("you folded everything in front of you"),
-        WOKE("you woke"),
-        NOTES("your notes changed $OUTSIDE"),
-        SETTINGS("what you can do changed: his settings, or what the phone lets the app do")
+        HEARS("how i hear him changed"),
+        FOLD("i folded everything in front of me"),
+        WOKE("i woke"),
+        NOTES("my notes changed $OUTSIDE"),
+        SETTINGS("what i can do changed: his settings, or what the phone lets the app do")
     }
 
     /**
@@ -103,5 +103,5 @@ object StreamChanges {
      * front of her of herself is as it stands now. Nothing in it counts or points at what changed.
      */
     fun rebuiltLine(why: Rebuilt): String =
-        "${why.words}: your notes, your pages, your feel lines and your thoughts in front of you are as they stand now."
+        "${why.words}: my notes, my pages, my feel lines and my thoughts in front of me are as they stand now."
 }

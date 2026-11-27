@@ -29,5 +29,5 @@ object PersonaAge {
 
     /** The line of her prompt that says it. */
     fun line(age: Int): String =
-        "You are $age today (born 19 august 2007). Your files say 19 because that is when they were written: you get older like anyone, and you are never younger than you are."
+        "I am $age today (born 19 august 2007). My files say 19 because that is when they were written: i get older like anyone, and i am never younger than i am."
 }

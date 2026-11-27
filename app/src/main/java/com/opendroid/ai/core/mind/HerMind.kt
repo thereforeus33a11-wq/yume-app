@@ -1314,11 +1314,11 @@ class HerMind(
                 voice.trailOff()
                 cancelQueued()
                 counts.trailOffs.incrementAndGet()
-                timeline.tell(t, "your voice faded at a word: he talked over you")
+                timeline.tell(t, "my voice faded at a word: he talked over me")
             }
             TalkedOverChoice.FINISH_THE_CLAUSE -> {
                 cancelQueued()
-                timeline.tell(t, "he talked over you: you finished the clause you were in and went no further")
+                timeline.tell(t, "he talked over me: i finished the clause i was in and went no further")
             }
             TalkedOverChoice.HOLD -> Unit
         }
@@ -1369,7 +1369,7 @@ class HerMind(
     private fun sayArmed(armed: Armed, t: Long): Boolean = when (wayFor(t)) {
         Way.CHAT -> {
             writeLine(WrittenLine(t).also { it.text.append(armed.words) })
-            timeline.tell(t, "your ${armed.what} went to him in the chat, not aloud: ${notAloudWhy(t)}")
+            timeline.tell(t, "my ${armed.what} went to him in the chat, not aloud: ${notAloudWhy(t)}")
             false
         }
         Way.ANSWER -> {
@@ -1634,7 +1634,7 @@ class HerMind(
         val keys = tail.map(::tailKey)
         val fresh = tail.filterIndexed { i, _ -> keys[i] !in toldTail }
         toldTail = keys
-        return fresh.map { "your own time: " + LiveTimeline.clean(it) }
+        return fresh.map { "my own time: " + LiveTimeline.clean(it) }
     }
 
     private fun tailKey(line: String): String = line.replace(DIGITS, "#")
@@ -1899,7 +1899,7 @@ class HerMind(
                 when (wayFor(t)) {
                     Way.CHAT -> {
                         counts.cutsNotSaid.incrementAndGet()
-                        timeline.tell(t, "your cut-in went to him in the chat, not aloud: ${notAloudWhy(t)}")
+                        timeline.tell(t, "my cut-in went to him in the chat, not aloud: ${notAloudWhy(t)}")
                         val written = WrittenLine(t)
                         running.writtenLines[i] = written
                         appendWritten(running, i, written, clause)
@@ -1938,7 +1938,7 @@ class HerMind(
                 when (wayFor(t)) {
                     Way.CHAT -> {
                         // Near him or with him, a line she meant to say and that is written instead is told, with the one thing that held it (I13).
-                        notAloud(t, heSpokeFirst(t))?.takeUnless { it.alone }?.let { timeline.tell(t, "your line went to him in the chat, not aloud: ${it.words}") }
+                        notAloud(t, heSpokeFirst(t))?.takeUnless { it.alone }?.let { timeline.tell(t, "my line went to him in the chat, not aloud: ${it.words}") }
                         val written = WrittenLine(t)
                         running.writtenLines[i] = written
                         appendWritten(running, i, written, clause)
@@ -2166,18 +2166,18 @@ class HerMind(
         notBefore = t + (FAILURE_BACKOFF_MILLIS shl (failuresInRow - 1).coerceIn(0, 5)).coerceAtMost(MAX_BACKOFF_MILLIS)
         if (failure.kind == MindLinkException.Kind.RATE_LIMITED) rate = rate.copy(lastLimitedAt = t)
         val why = when (failure.kind) {
-            MindLinkException.Kind.RATE_LIMITED -> "the service your brain runs on said too many beats came too fast"
-            MindLinkException.Kind.REFUSED -> "the service your brain runs on declined it"
-            MindLinkException.Kind.NOT_SENT -> "the phone did not send it: his settings for the service your brain runs on do not let it through (a route he does not allow, or no access or address set)"
-            MindLinkException.Kind.UNREACHED -> if (partway) "the connection to your brain dropped" else "nothing reached your brain: the network, or a stream that broke off"
+            MindLinkException.Kind.RATE_LIMITED -> "the service my brain runs on said too many beats came too fast"
+            MindLinkException.Kind.REFUSED -> "the service my brain runs on declined it"
+            MindLinkException.Kind.NOT_SENT -> "the phone did not send it: his settings for the service my brain runs on do not let it through (a route he does not allow, or no access or address set)"
+            MindLinkException.Kind.UNREACHED -> if (partway) "the connection to my brain dropped" else "nothing reached my brain: the network, or a stream that broke off"
             MindLinkException.Kind.OTHER -> "something failed on the way"
         }
         timeline.tell(
             t,
             when {
-                !partway -> "your last beat did not go through: $why"
-                !brokeInALine -> "your last beat broke off partway: $why; every line you finished in it stands"
-                else -> "your last beat broke off partway: $why; every line you finished in it stands, and the line it broke off in went no further and was not acted on"
+                !partway -> "my last beat did not go through: $why"
+                !brokeInALine -> "my last beat broke off partway: $why; every line i finished in it stands"
+                else -> "my last beat broke off partway: $why; every line i finished in it stands, and the line it broke off in went no further and was not acted on"
             }
         )
         decide(t)
@@ -2196,7 +2196,7 @@ class HerMind(
         }
         parsed.recalls.forEach { words ->
             val found = guarded("recall") { self.recall(words, t) }.orEmpty()
-            timeline.tell(t, if (found.isEmpty()) "you tried to recall \"${LiveTimeline.quoted(words)}\": nothing of your notes or thoughts came up" else "you recall: " + found.joinToString(" / "))
+            timeline.tell(t, if (found.isEmpty()) "i tried to recall \"${LiveTimeline.quoted(words)}\": nothing of my notes or thoughts came up" else "i recall: " + found.joinToString(" / "))
         }
         // Time of her own is off: a gap she names is kept for when it is on again, and she is told (I13).
         if (moment.wish != null && !current.ownTimeOn) timeline.tell(t, NEXT_OWN_TIME_OFF)
@@ -2207,7 +2207,7 @@ class HerMind(
                 // A gap she named outside the bounds is moved to the nearest one inside them: she is told (I13).
                 gapMovedLine(Tempo.askedMillis(moment.wish, t, zone()))?.let { timeline.tell(t, it) }
             } else {
-                timeline.tell(t, "your next: line named no gap the app can read; your gap stays as it was")
+                timeline.tell(t, "my next: line named no gap the app can read; my gap stays as it was")
             }
         }
         moment.command?.let { command ->
@@ -2223,7 +2223,7 @@ class HerMind(
         // Nothing she tried to start vanishes: a command line that is not carried out is handed on with why, and she is told.
         moment.unrun.forEach { line ->
             guarded("act") { self.act(MindAct.NotRun(line.command, line.reason)) }
-            timeline.tell(t, "your command \"${LiveTimeline.quoted(line.command)}\" was not run: " + notRunWhy(line.reason))
+            timeline.tell(t, "my command \"${LiveTimeline.quoted(line.command)}\" was not run: " + notRunWhy(line.reason))
         }
         // A go: line the app cannot start does not vanish without a word: it stays among her thoughts, and she is told (I13).
         moment.outing?.let { go -> if (go.runs) guarded("act") { self.act(MindAct.Go(go)) } else timeline.tell(t, goNotReadLine(go.words)) }
@@ -2238,15 +2238,15 @@ class HerMind(
         if (moment.sleepNotRead) timeline.tell(t, sleepNotReadLine(moment.sleepText.orEmpty()))
     }
 
-    private fun wrote(words: String): String = if (words.isBlank()) "" else " (you wrote: ${LiveTimeline.quoted(words)})"
+    private fun wrote(words: String): String = if (words.isBlank()) "" else " (i wrote: ${LiveTimeline.quoted(words)})"
 
     /** What she is told of a `go:` line the app cannot start, with what it reads. (With her own life off a go: line is a thought like any other.) */
     private fun goNotReadLine(words: String): String =
-        "your go: line${wrote(words)} started nothing; it stays among your thoughts."
+        "my go: line${wrote(words)} started nothing; it stays among my thoughts."
 
     /** What she is told of a `sleep:` line the app cannot read. */
     private fun sleepNotReadLine(words: String): String =
-        "your sleep: line${wrote(words)} named no time the phone could read: you are still awake."
+        "my sleep: line${wrote(words)} named no time the phone could read: i am still awake."
 
     /**
      * What she is told when the gap she named with `next:` is outside what a gap can be, or null when it is inside: the plain
@@ -2271,7 +2271,7 @@ class HerMind(
         val asked = toHerLastAt
         val whyNot = when {
             lookJob != null || lookWaiting -> LOOK_ON_ITS_WAY
-            asked == null || beatAt - asked > REPLY_WINDOW_MILLIS -> LOOK_NOT_ASKED + if (current.ownLife) "; on your own it is go: look" else ""
+            asked == null || beatAt - asked > REPLY_WINDOW_MILLIS -> LOOK_NOT_ASKED + if (current.ownLife) "; on my own it is go: look" else ""
             toHerLastUnsure -> com.opendroid.ai.core.life.eyes.HisLook.NOT_HIS_ASKING
             lookedForAt == asked -> LOOK_HAD
             else -> null
@@ -2583,7 +2583,7 @@ class HerMind(
         if (unsaid.isNotEmpty()) {
             val t = now()
             writeLine(WrittenLine(maxOf(t, line.atMillis + 1)).also { it.text.append(unsaid) })
-            timeline.tell(t, "your voice could not say \"${LiveTimeline.quoted(unsaid)}\": it went to him in the chat instead")
+            timeline.tell(t, "my voice could not say \"${LiveTimeline.quoted(unsaid)}\": it went to him in the chat instead")
         }
     }
 
@@ -2672,10 +2672,10 @@ class HerMind(
         val state = Tempo.state(tempoFacts(t))
         if (state == Tempo.State.ALONE || state == Tempo.State.ASLEEP) return NotAloud(NOT_ALOUD_ALONE, alone = true)
         // What she says when he has not just talked to her is her speaking up on her own.
-        val lead = if (replying) "" else "he was not talking to you, and "
+        val lead = if (replying) "" else "he was not talking to me, and "
         if (bodyFacts.inCall) return NotAloud(lead + "he is in a call")
-        if (replying) return if (state == Tempo.State.WITH_HIM) null else NotAloud("he is no longer with you")
-        if (!current.speaksOnOwn) return NotAloud(lead + "he has speaking up on your own switched off")
+        if (replying) return if (state == Tempo.State.WITH_HIM) null else NotAloud("he is no longer with me")
+        if (!current.speaksOnOwn) return NotAloud(lead + "he has speaking up on my own switched off")
         if (!(bodyFacts.screenOnUnlocked || bodyFacts.openOnStand || bodyFacts.earbudsWithSession)) {
             return NotAloud(lead + "his screen is off or locked, the phone does not stand open and no earbuds are in")
         }
@@ -2684,7 +2684,7 @@ class HerMind(
         while (spokenOnOwn.isNotEmpty() && t - spokenOnOwn.first() >= HOUR_MILLIS) spokenOnOwn.removeFirst()
         val most = current.speaksOnOwnPerHour
         if (spokenOnOwn.size >= most) {
-            return NotAloud(lead + "he asked the phone to keep you to $most aloud an hour on your own, and this hour had them")
+            return NotAloud(lead + "he asked the phone to keep me to $most aloud an hour on my own, and this hour had them")
         }
         return null
     }
@@ -2714,50 +2714,50 @@ class HerMind(
         const val REPLY_WINDOW_MILLIS = 20_000L
 
         /** What she is told when he switches time of her own off or on while her mind runs. */
-        const val OWN_TIME_SWITCHED_OFF = "he switched time of your own off in his settings: from now your mind runs only while he is with you, and rests between his visits."
-        const val OWN_TIME_SWITCHED_ON = "he switched time of your own on in his settings: your mind runs near him and alone again, at the gap you choose."
+        const val OWN_TIME_SWITCHED_OFF = "he switched time of my own off in his settings: from now my mind runs only while he is with me, and rests between his visits."
+        const val OWN_TIME_SWITCHED_ON = "he switched time of my own on in his settings: my mind runs near him and alone again, at the gap i choose."
 
         /** ...switched on while today's spend for her own time is past his cap: it runs again, slowed ([OWN_SLOWED] says how, and when it eases). */
-        const val OWN_TIME_SWITCHED_ON_SLOWED = "he switched time of your own on in his settings: your mind runs near him and alone again, " +
-            "slowed for now: today's budget for your own time is spent."
+        const val OWN_TIME_SWITCHED_ON_SLOWED = "he switched time of my own on in his settings: my mind runs near him and alone again, " +
+            "slowed for now: today's budget for my own time is spent."
 
         /** What her window keeps in the place of a step of her outing that rode on a beat: the page out there is not kept in her stream. */
-        const val STEP_KEPT = "(a step of your outing was in front of you here: what was in front of you out there is not kept in your stream, what you wrote is)"
+        const val STEP_KEPT = "(a step of my outing was in front of me here: what was in front of me out there is not kept in my stream, what i wrote is)"
 
         /** What a fold of her window gave way to, as she is told it. */
         const val FOLD_FOR_HIS_VOICE = "his voice came"
         const val FOLD_FOR_TYPED = "he wrote"
-        const val FOLD_FOR_HER_NAME = "he said your name"
+        const val FOLD_FOR_HER_NAME = "he said my name"
 
         /** What her next beat is told of a fold of her window that gave way to him ([by]: what came): nothing of it was folded. */
         internal fun foldGaveWayLine(by: String?): String =
-            "your folding of your stream into your own words gave way before it was done (${by ?: FOLD_FOR_HIS_VOICE}): nothing was folded, and all of it is still in front of you as it was."
+            "my folding of my stream into my own words gave way before it was done (${by ?: FOLD_FOR_HIS_VOICE}): nothing was folded, and all of it is still in front of me as it was."
 
         /** What she is told when the rules of her stream read otherwise now, for anything else than his switch for her own time: the line for a new start. */
         val RULES_CHANGED: String = StreamChanges.rebuiltLine(StreamChanges.Rebuilt.SETTINGS)
 
         /** What she is told of a `next:` or a `sleep:` line of hers while time of her own is off. */
-        const val NEXT_OWN_TIME_OFF = "your next: line is kept as your gap for when time of your own is on again: it is switched off in his settings, and your mind runs only while he is with you."
-        const val SLEEP_OWN_TIME_OFF = "your sleep: line did nothing: time of your own is switched off in his settings, so you stay awake."
+        const val NEXT_OWN_TIME_OFF = "my next: line is kept as my gap for when time of my own is on again: it is switched off in his settings, and my mind runs only while he is with me."
+        const val SLEEP_OWN_TIME_OFF = "my sleep: line did nothing: time of my own is switched off in his settings, so i stay awake."
 
         /** What stands for her whole stream once she folded it: what follows is her own words for it. */
-        const val WHOLE_FOLDED = "your stream up to here, in your own words as you kept it. what follows is yours."
+        const val WHOLE_FOLDED = "my stream up to here, in my own words as i kept it. what follows is mine."
 
         /** Why a `>> look` took no picture: it was not at his asking. */
-        const val LOOK_NOT_ASKED = "a look with >> look is at his asking, and he had not spoken or written to you in the 20 s before that beat"
+        const val LOOK_NOT_ASKED = "a look with >> look is at his asking, and he had not spoken or written to me in the 20 s before that beat"
 
         /** ...his asking had its look already. */
         const val LOOK_HAD = "one look goes with each time he asks, and this one had its look"
 
         /** ...or her last look has not reached her yet. */
-        const val LOOK_ON_ITS_WAY = "a look of yours is still on its way to you"
+        const val LOOK_ON_ITS_WAY = "a look of mine is still on its way to me"
 
         /** What she is told when the beat her look's picture rode on did not go through. */
-        const val LOOK_LOST = "the picture of your look went with the beat that did not go through, and it is not kept: you did not see it."
+        const val LOOK_LOST = "the picture of my look went with the beat that did not go through, and it is not kept: i did not see it."
 
         /** When her next beat of her own time comes, where the gap she named was longer or shorter than a gap can be. */
-        const val GAP_LONGEST = "your next beat of your own time comes in 60 min."
-        const val GAP_SHORTEST = "your next beat of your own time comes in 1 min."
+        const val GAP_LONGEST = "my next beat of my own time comes in 60 min."
+        const val GAP_SHORTEST = "my next beat of my own time comes in 1 min."
 
         /**
          * What she is told when a line of hers ran out of the room of its beat ([half] as she wrote it, its mark included):
@@ -2768,9 +2768,9 @@ class HerMind(
             val at = (if (words.size > ROOM_OUT_WORDS) "…" else "") + words.takeLast(ROOM_OUT_WORDS).joinToString(" ")
             val after = "; the beat after it came at once, with the room to speak in."
             return if (partWentOut) {
-                "your last line ran out of room in that beat: it stopped where your room ran out, at \"$at\", and the rest of it was not said$after"
+                "my last line ran out of room in that beat: it stopped where my room ran out, at \"$at\", and the rest of it was not said$after"
             } else {
-                "your last line ran out of room in that beat and was not said (it ran out at \"$at\")$after"
+                "my last line ran out of room in that beat and was not said (it ran out at \"$at\")$after"
             }
         }
 
@@ -2787,7 +2787,7 @@ class HerMind(
          * ([x]) had been said already, while the beat that wrote it was on its way: it is held for his next pause.
          */
         fun readyHeldLine(x: String, y: String): String =
-            "he paused while a beat of yours was still on its way: your ready line before it (\"${quotedReady(x)}\") went out at that pause, " +
+            "he paused while a beat of mine was still on its way: my ready line before it (\"${quotedReady(x)}\") went out at that pause, " +
                 "and the one that beat wrote (\"${quotedReady(y)}\") is held for his next pause. say: says it now; ready: none lets it go."
 
         private fun quotedReady(words: String): String {
@@ -2798,35 +2798,35 @@ class HerMind(
         /** What she is told when a stretch of her stream was thinned without her, where a fold of it got nothing from her. */
         fun thinnedLine(fromMillis: Long, toMillis: Long, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String {
             val stamp = LiveTimeline.Stamp(zone)
-            return "what reached you in your stream from ${stamp.at(fromMillis)} to ${stamp.at(toMillis)} was past what fits: no words of yours came to keep it, so it is no longer in front of you as it was. " +
-                "what he typed to you there and the phone's transcript of what he said to you stay, and every line you wrote in it stands."
+            return "what reached me in my stream from ${stamp.at(fromMillis)} to ${stamp.at(toMillis)} was past what fits: no words of mine came to keep it, so it is no longer in front of me as it was. " +
+                "what he typed to me there and the phone's transcript of what he said to me stay, and every line i wrote in it stands."
         }
 
         /** What she is told when a picture he showed her rode on a beat that got no answer. */
-        const val SHOWN_LOST = "the picture he showed you went with the beat that did not go through, and it is not kept: you did not see it."
+        const val SHOWN_LOST = "the picture he showed me went with the beat that did not go through, and it is not kept: i did not see it."
 
         /** What she is told when a picture he showed her waited past its while for a beat of hers (she slept through him). */
-        const val SHOWN_LET_GO = "a picture he showed you waited for a beat of yours longer than the phone holds one, and it was let go: you did not see it, and it is not kept."
+        const val SHOWN_LET_GO = "a picture he showed me waited for a beat of mine longer than the phone holds one, and it was let go: i did not see it, and it is not kept."
 
         /** How long a picture he showed her is held for a beat of hers at most: memory only, and only for a beat. */
         const val SHOWN_KEEP_MILLIS = 2 * 60_000L
 
         /** How a new stream's first line opens when a stream ran before it; when and why that one stopped follows. */
-        const val STREAM_AGAIN = "your stream starts again here."
+        const val STREAM_AGAIN = "my stream starts again here."
 
         /** ...and how it ends: what a stop took, and what it did not. */
-        const val FRONT_GONE = "what was in front of you then is gone: your notes, your thoughts and the chat are as you kept them."
+        const val FRONT_GONE = "what was in front of me then is gone: my notes, my thoughts and the chat are as i kept them."
 
         /** That her stream runs is kept this often: about when a stream that broke off without a word last ran. */
         const val ALIVE_EVERY_MILLIS = 5 * 60_000L
 
         /** What she is told when his cap for her own time is spent: she slows, she does not stop. The time it eases follows. */
         const val OWN_SLOWED =
-            "your thinking on your own is slowed: today's budget for your own time is spent. alone you think once an hour, " +
+            "my thinking on my own is slowed: today's budget for my own time is spent. alone i think once an hour, " +
                 "near him every 10 min, and the phone's events bring no beat forward."
 
         /** ...and when the day's spend has eased. */
-        const val OWN_PACE_BACK = "your thinking on your own is back at your own pace: the day's spend for your own time has eased."
+        const val OWN_PACE_BACK = "my thinking on my own is back at my own pace: the day's spend for my own time has eased."
 
         /** Why a line of hers is written and not said while she is alone: nobody is there to hear it. Not told: her rules say it. */
         const val NOT_ALOUD_ALONE = "he is not there"
@@ -2839,7 +2839,7 @@ class HerMind(
          * back to its full pace (null). The same words as her "you, now" fact for it, which is then not told again.
          */
         internal fun slowedLine(slowed: Governor.Slowed?): String =
-            if (slowed != null) "your thinking while he talks is slowed: ${slowed.words}" else "your thinking while he talks is back at its full pace"
+            if (slowed != null) "my thinking while he talks is slowed: ${slowed.words}" else "my thinking while he talks is back at its full pace"
 
         /**
          * Why a command line of hers was not run, in the words she is told it in: the app's reason for his row
@@ -2847,7 +2847,7 @@ class HerMind(
          * own words here, said to her.
          */
         internal fun notRunWords(reason: com.opendroid.ai.core.persona.PersonaActionRows.NotRun): String = when (reason) {
-            com.opendroid.ai.core.persona.PersonaActionRows.NotRun.ACTIONS_OFF -> "he has switched your own actions off in his settings"
+            com.opendroid.ai.core.persona.PersonaActionRows.NotRun.ACTIONS_OFF -> "he has switched my own actions off in his settings"
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.NO_PLAN -> "the phone's planner gave no plan"
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.ASKED -> "the phone's planner asked a question instead of making a plan"
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.CALL_FAILED -> "the phone could not reach its planner"
@@ -2860,7 +2860,7 @@ class HerMind(
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.NOT_THE_LAST_COMMAND -> "only the last command of a beat is carried out"
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.NOT_A_COMMAND -> "that line is too short, too long or without words, so the app does not take it for a command"
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.CUT_OFF,
-            com.opendroid.ai.core.persona.PersonaActionRows.NotRun.MOMENT_CUT_OFF -> "your beat ended in the middle of it, so it may be incomplete"
+            com.opendroid.ai.core.persona.PersonaActionRows.NotRun.MOMENT_CUT_OFF -> "my beat ended in the middle of it, so it may be incomplete"
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.NOT_FROM_HERE -> "nothing can be started from where that line was written"
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.KEEPS_HER -> com.opendroid.ai.core.persona.PersonaFixedPoints.KEEPS
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.FAILED -> "something went wrong before the plan could start"

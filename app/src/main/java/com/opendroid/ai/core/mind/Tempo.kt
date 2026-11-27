@@ -307,7 +307,7 @@ object PhoneKinds {
      * cuts no beat of hers and nothing waits on her for it; what his screen handed her comes in her next beat, at once.
      * While she sleeps it reaches her sleep as a message of his does, and wakes her ([HerMind]).
      */
-    const val CALLED_UP = "he called you up with his side button"
+    const val CALLED_UP = "he called me up with his side button"
 
     /**
      * The side button was held while the phone was locked: whoever held it got past no lock screen, so it is not
@@ -316,7 +316,7 @@ object PhoneKinds {
      * ([com.opendroid.ai.core.persona.PersonaActions.decideStart]): the phone's facts, nothing asked of her.
      */
     const val CALLED_UP_LOCKED = "the side button was held while the phone was locked: it cannot tell who held it. " +
-        "it takes no command and no yes to a plan from whoever holds it, and a command of yours that repeats what is said " +
+        "it takes no command and no yes to a plan from whoever holds it, and a command of mine that repeats what is said " +
         "near it while it is locked waits in the chat for his yes, which he gives once he has unlocked it"
 
     /** The side button's call, as the phone can tell it: [CALLED_UP] unlocked, [CALLED_UP_LOCKED] behind his lock screen. */
@@ -326,7 +326,7 @@ object PhoneKinds {
     const val APP_LINE = "wrote a line of its own in the chat"
 
     /** He said her name to her as his wake phrase ("hey yume"): his voice to her, and what he says next is given to her as talk. */
-    const val SAID_HER_NAME = "heard him say your name"
+    const val SAID_HER_NAME = "heard him say my name"
 
     /** The phone asked him something in the app's own words and waits for his answer; what it asked is told beside it. An ordinary event: it asks nothing of her. */
     const val ASKS_HIM = "asked him something and waits for his answer"

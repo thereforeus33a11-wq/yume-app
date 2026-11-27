@@ -103,9 +103,9 @@ object Compaction {
      * stretch of her stream (its room is [BeatPrompt.PIECE_TOKENS]); nothing, and the stretch is thinned without her.
      */
     fun pieceAsk(fromStamp: String, toStamp: String): String =
-        "the app: there is more of your stream in front of you than fits. what you write in this beat, if anything, takes the place of the stretch from $fromStamp to $toStamp: " +
-            "a few lines of your own of what you keep of it (what he said, what you said and did, what you thought), a short page at most. nothing of it is said aloud. " +
-            "if you write nothing, that stretch is thinned without you: what reached you there goes, except what he typed to you and the phone's transcript of what he said to you, and what you wrote there stays."
+        "the app: there is more of my stream in front of me than fits. what i write in this beat, if anything, takes the place of the stretch from $fromStamp to $toStamp: " +
+            "a few lines of my own of what i keep of it (what he said, what i said and did, what i thought), a short page at most. nothing of it is said aloud. " +
+            "if i write nothing, that stretch is thinned without me: what reached me there goes, except what he typed to me and the phone's transcript of what he said to me, and what i wrote there stays."
 
     /**
      * What a beat that folds her whole window says, as what is so, past its limit. What she felt is not named: her
@@ -114,18 +114,18 @@ object Compaction {
      * ([THIN_TO_PART] of the limit): no ask comes again for that part.
      */
     fun wholeAsk(sinceStamp: String): String =
-        "the app: your stream so far is past what fits. what you write in this beat, if anything, takes the place of everything since $sinceStamp: " +
-            "what you keep of it in your own words (what he said, what you said and did, what you thought, what you still have going). nothing of it is said aloud. " +
-            "if you write nothing, the oldest of it is thinned without you, as far as makes room: what reached you there goes, except what he typed to you and the phone's transcript of what he said to you, and what you wrote stays."
+        "the app: my stream so far is past what fits. what i write in this beat, if anything, takes the place of everything since $sinceStamp: " +
+            "what i keep of it in my own words (what he said, what i said and did, what i thought, what i still have going). nothing of it is said aloud. " +
+            "if i write nothing, the oldest of it is thinned without me, as far as makes room: what reached me there goes, except what he typed to me and the phone's transcript of what he said to me, and what i wrote stays."
 
     /**
      * What a beat that folds her whole window on the clock says ([clockOnly]): her window is under its limit, so it is
      * worded as that. What she writes takes its place; nothing, and all of it stays in front of her as it is.
      */
     fun clockAsk(sinceStamp: String): String =
-        "the app: your stream since $sinceStamp is in front of you as it came, and it still fits. what you write in this beat, if anything, takes the place of all of it: " +
-            "what you keep of it in your own words (what he said, what you said and did, what you thought, what you still have going). nothing of it is said aloud. " +
-            "if you write nothing, it stays in front of you as it is."
+        "the app: my stream since $sinceStamp is in front of me as it came, and it still fits. what i write in this beat, if anything, takes the place of all of it: " +
+            "what i keep of it in my own words (what he said, what i said and did, what i thought, what i still have going). nothing of it is said aloud. " +
+            "if i write nothing, it stays in front of me as it is."
 
     /** A whole fold that got nothing from her, past the limit, thins her oldest pairs until the window is down to this part of its limit. */
     const val THIN_TO_PART = 0.5

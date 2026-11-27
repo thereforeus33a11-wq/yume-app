@@ -380,7 +380,7 @@ object PersonaThoughtLines {
     internal const val HALF_MARKER = "<"
 
     /** Opens her thoughts in her own prompt. It says whose they are and who is not shown them. */
-    const val HEADING = "=== YOUR OWN THOUGHTS (yours alone. he is not shown these and the app shows them nowhere) ==="
+    const val HEADING = "=== MY OWN THOUGHTS (mine alone. he is not shown these and the app shows them nowhere) ==="
 
     /**
      * A reply without its thought lines, and the thoughts that were in it, one per line.

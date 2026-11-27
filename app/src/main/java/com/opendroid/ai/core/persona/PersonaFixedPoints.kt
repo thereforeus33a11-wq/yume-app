@@ -23,8 +23,8 @@ object PersonaFixedPoints {
 
     /** A fixed point a note of hers would change, and what she is told of it. */
     enum class Point(val told: String) {
-        AGE("your age goes by your birthday, and you are an adult: a note does not change that"),
-        RING("your ring is yours: a note does not change that")
+        AGE("my age goes by my birthday, and i am an adult: a note does not change that"),
+        RING("my ring is mine: a note does not change that")
     }
 
     // "i am 16", "im 15", "i'm 17", "16 years old", "16 y/o": an age she says of herself.
@@ -170,7 +170,7 @@ object PersonaFixedPoints {
 
     /** What she is told once of a note line of hers that stays among her thoughts for [point]. */
     fun toldLine(line: String, point: Point): String =
-        "your note line \"${quoted(line)}\" stays among your thoughts, not in your notebook: ${point.told}"
+        "my note line \"${quoted(line)}\" stays among my thoughts, not in my notebook: ${point.told}"
 
     private fun quoted(line: String): String {
         val flat = line.replace(Regex("""\s+"""), " ").trim()
@@ -183,7 +183,7 @@ object PersonaFixedPoints {
 
     /** What she is told of a command of hers that would clear what is kept of her. */
     const val KEEPS =
-        "your notebook keeps everything: a note can be closed or replaced, not the whole notebook at once, and no command clears what this phone keeps of you"
+        "my notebook keeps everything: a note can be closed or replaced, not the whole notebook at once, and no command clears what this phone keeps of me"
 
     private val CLEAR = Regex(
         """(?i)(?<![\p{L}\p{N}])(?:wipe|erase|delete|clear|reset|purge|empty|forget|remove|uninstall|format|factory[\s-]*reset|destroy|nuke)(?:s|d|ed|ing)?(?![\p{L}\p{N}])"""

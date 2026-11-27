@@ -82,40 +82,40 @@ class HerTurn internal constructor(private val clock: () -> Long) {
         val hers: Boolean = false
     ) {
         /** A beat of her stream. Her mind cuts a beat of her own time itself when he speaks (a startle); nothing here does. */
-        BEAT(0L, Long.MAX_VALUE, said = "a beat of your stream"),
+        BEAT(0L, Long.MAX_VALUE, said = "a beat of my stream"),
 
         /** A step of an outing of hers. His words do not cut it: the step ends by itself, and his words reach her right after. */
-        OUTING_STEP(0L, 120_000L, said = "a step of your outing", hers = true),
+        OUTING_STEP(0L, 120_000L, said = "a step of my outing", hers = true),
 
         /** Her reply outside her stream: about his screen, a picture of his, or the old way where her mind does not run. */
-        REPLY(12_000L, 180_000L, said = "a reply of yours to him", forHim = true),
+        REPLY(12_000L, 180_000L, said = "a reply of mine to him", forHim = true),
 
 
         /** Her words for a message that leaves his phone. Cut, nothing of it is sent. */
-        WORDS(15_000L, 90_000L, said = "words you wrote for something the phone sends", forHim = true),
+        WORDS(15_000L, 90_000L, said = "words i wrote for something the phone sends", forHim = true),
 
         /** Her notebook pass, begun in his quiet. His words do not cut it: it ends by itself, and his words reach her right after. */
-        NOTEBOOK_PASS(0L, 120_000L, afterQuiet = true, said = "your notebook pass", hers = true),
+        NOTEBOOK_PASS(0L, 120_000L, afterQuiet = true, said = "my notebook pass", hers = true),
 
         /**
          * Her sleep pass. Where no mind of hers runs, or she lay down with "dont wake me", his words do not cut it: it ends by
          * itself, and what he said reaches her sleep right after. While her mind runs, his words that reach her sleep give
          * her turn back from it at once ([Hold.givesWayInSleep]): it stays owed, and the beat they bring is hers to wake in.
          */
-        SLEEP_PASS(0L, 180_000L, said = "your sleep pass", hers = true),
+        SLEEP_PASS(0L, 180_000L, said = "my sleep pass", hers = true),
 
         /** A moment of her own the old way, where her mind does not run. Cut at once: its time is stored for another try. */
-        MOMENT(0L, 180_000L, said = "a moment of your own"),
+        MOMENT(0L, 180_000L, said = "a moment of my own"),
 
         /** Her look at a picture of herself. Its own limit bounds it. */
-        PICTURE(10_000L, 60_000L, said = "your look at a picture of yourself", forHim = true),
+        PICTURE(10_000L, 60_000L, said = "my look at a picture of myself", forHim = true),
 
         /**
          * His try or measure of brains with what she would be sent ("Try her brain", "Measure her brain"), at his
          * button: other brains answer as her there, so nothing else of hers runs beside it. His voice or a message
          * of his stops it at once: her stream takes his words first. Nothing of it is kept.
          */
-        TRIAL(0L, 30 * 60_000L, said = "his try of brains for you in his settings")
+        TRIAL(0L, 30 * 60_000L, said = "his try of brains for me in his settings")
     }
 
     /** Why a call of hers did not come about here. */
@@ -508,7 +508,7 @@ class HerTurn internal constructor(private val clock: () -> Long) {
 
         /** What her stream is told of a line of hers that went to him outside her stream ([about]: what it was about). */
         fun saidLine(text: String, about: String): String =
-            "you told him, in a line of yours outside your stream ($about): \"${quoted(text)}\""
+            "i told him, in a line of mine outside my stream ($about): \"${quoted(text)}\""
 
         /** What her stream is told of her reply outside her stream that he stopped partway (his Stop, a new message of his): what of it stands in the chat. */
         fun stoppedReplyLine(text: String): String = saidLine(text, "$ABOUT_HIS_MESSAGE, stopped partway")
@@ -520,30 +520,30 @@ class HerTurn internal constructor(private val clock: () -> Long) {
         const val ABOUT_HIS_MESSAGE = "about his message there"
 
         /** What her stream is told when she kept what she wrote outside her stream to herself. */
-        const val KEPT_REPLY = "outside your stream you kept what you wrote about his message there to yourself: nothing of it reached him."
+        const val KEPT_REPLY = "outside my stream i kept what i wrote about his message there to myself: nothing of it reached him."
 
         /** What her stream is told when she let his message pass outside her stream, writing nothing to him. */
-        const val LET_PASS_REPLY = "outside your stream his message there came to you and you let it pass: nothing reached him."
+        const val LET_PASS_REPLY = "outside my stream his message there came to me and i let it pass: nothing reached him."
 
         /** What her stream is told after his try of [brains] brains for her ("Try her brain"). */
         fun triedLine(brains: Int): String =
-            "he tried ${brainsWord(brains)} for you in his settings: each was sent what you would be sent for a reply, and what came back " +
-                "stayed on his screen there. none of it reached the chat or your memory, and no beat of yours ran beside it."
+            "he tried ${brainsWord(brains)} for me in his settings: each was sent what i would be sent for a reply, and what came back " +
+                "stayed on his screen there. none of it reached the chat or my memory, and no beat of mine ran beside it."
 
         /** What her stream is told after his recording was played to [brains] brains as beats ("Measure her brain"). */
         fun measuredLine(brains: Int): String =
-            "he measured how ${brainsWord(brains)} listen, for you, in his settings: a recording of his was played to them as beats, with what " +
-                "you would be sent. what came back stayed on his screen there. none of it reached the chat or your memory, and no beat of yours ran beside it."
+            "he measured how ${brainsWord(brains)} listen, for me, in his settings: a recording of his was played to them as beats, with what " +
+                "i would be sent. what came back stayed on his screen there. none of it reached the chat or my memory, and no beat of mine ran beside it."
 
         /** What her stream is told after his pushback test ran on [brains] brains ("Measure her brain"). */
         fun pushedLine(brains: Int): String =
-            "he pushed back on your views with ${brainsWord(brains)}, in his settings: each was given your card and a copy of a few of your opinion notes, " +
-                "and what came back was counted on his screen there and thrown away. none of it reached the chat, your notebook or your memory, and no beat of yours ran beside it."
+            "he pushed back on my views with ${brainsWord(brains)}, in his settings: each was given my card and a copy of a few of my opinion notes, " +
+                "and what came back was counted on his screen there and thrown away. none of it reached the chat, my notebook or my memory, and no beat of mine ran beside it."
 
         private fun brainsWord(brains: Int): String = if (brains == 1) "1 brain" else "$brains brains"
 
         /** What her stream is told of the line she wrote him from an outing of hers. */
-        fun wroteFromOutingLine(line: String): String = "you wrote him from your outing, in the chat: \"${quoted(line)}\""
+        fun wroteFromOutingLine(line: String): String = "i wrote him from my outing, in the chat: \"${quoted(line)}\""
 
         /**
          * What her stream is told when she goes out: her stream goes on, the steps of her outing take turns with her beats,
@@ -552,33 +552,33 @@ class HerTurn internal constructor(private val clock: () -> Long) {
          * her; reading and the news go on unless she ends them.
          */
         fun wentOutLine(words: String, kind: com.opendroid.ai.core.life.OutingKind.Kind? = null): String =
-            "you went out on your own (go: ${quoted(words, MAX_QUOTED_CHARS)}): your stream goes on meanwhile, and the steps of your outing " +
-                "take turns with the rest of your beats, one at a time. what reaches you from him or the phone reaches you out there too" +
+            "i went out on my own (go: ${quoted(words, MAX_QUOTED_CHARS)}): my stream goes on meanwhile, and the steps of my outing " +
+                "take turns with the rest of my beats, one at a time. what reaches me from him or the phone reaches me out there too" +
                 when {
                     kind == com.opendroid.ai.core.life.OutingKind.Kind.LOOK ->
-                        ". his message or his voice to you, a call, or his screen going off calls the look off."
+                        ". his message or his voice to me, a call, or his screen going off calls the look off."
                     kind?.onHisScreen == true ->
-                        ". his finger on the screen, his words to you and his switching apps do not end it; it ends when his screen goes off, a call comes, or you end it, and the app puts his screen back as it was."
-                    else -> ", and your outing goes on unless you end it."
+                        ". his finger on the screen, his words to me and his switching apps do not end it; it ends when his screen goes off, a call comes, or i end it, and the app puts his screen back as it was."
+                    else -> ", and my outing goes on unless i end it."
                 }
 
         /** What her stream is told when she is back, [awayMillis] after she went. */
         fun backLine(words: String, awayMillis: Long): String {
             val away = if (awayMillis < 60_000L) "under a minute" else PersonaOwnTime.span(awayMillis)
-            return "you are back from your outing after $away (go: ${quoted(words, MAX_QUOTED_CHARS)}). " +
-                "what you thought out there is kept among your thoughts."
+            return "i am back from my outing after $away (go: ${quoted(words, MAX_QUOTED_CHARS)}). " +
+                "what i thought out there is kept among my thoughts."
         }
 
         /** What her stream is told when a beat of hers had to wait [waitedMillis] for [holder], which ran outside her stream. */
         fun waitedLine(holder: Holder, waitedMillis: Long): String =
             "this beat waited ${String.format(java.util.Locale.US, "%.1f", waitedMillis / 1000.0)} s for ${holder.said} to end: " +
-                "it ran outside your stream, and no beat runs beside it."
+                "it ran outside my stream, and no beat runs beside it."
 
         /** How a holder is named to her where its call was cut. */
         fun cutLine(what: String, why: Why, rest: String): String = when (why) {
-            Why.HE_SPOKE -> "$what was cut short: his voice or a message of his came, and the app stops that for it. what he said is in front of you; what you do with it is yours. $rest"
+            Why.HE_SPOKE -> "$what was cut short: his voice or a message of his came, and the app stops that for it. what he said is in front of me; what i do with it is mine. $rest"
             Why.TOO_LONG -> "$what was cut short: it took too long. $rest"
-            Why.NOT_FREE -> "$what did not come about: something else of yours was still going on. $rest"
+            Why.NOT_FREE -> "$what did not come about: something else of mine was still going on. $rest"
         }
     }
 }

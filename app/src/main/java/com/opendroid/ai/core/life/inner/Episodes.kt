@@ -247,9 +247,9 @@ object Episodes {
                 else -> continue
             }
             val text = when (level) {
-                Level.VERBATIM -> e.gist + e.details.joinToString("") { "; ${it.slot}: ${it.value}" + if (it.reconstructed) " (as it usually is, you are not sure)" else "" }
+                Level.VERBATIM -> e.gist + e.details.joinToString("") { "; ${it.slot}: ${it.value}" + if (it.reconstructed) " (as it usually is, i am not sure)" else "" }
                 Level.GIST -> e.gist + if (e.details.any { it.reconstructed }) " (the details have blurred)" else ""
-                Level.FEELING -> "you do not remember what happened, only that it left you ${feelWord(feeling(e, now))}"
+                Level.FEELING -> "i do not remember what happened, only that it left me ${feelWord(feeling(e, now))}"
             }
             out += Recalled(e, level, text, max(g, f))
         }

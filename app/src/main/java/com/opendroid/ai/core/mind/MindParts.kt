@@ -110,7 +110,7 @@ data class Standing(
 /** Why her stream ended, as one of a few fixed reasons in the words she is told it in: never a word of anyone's. */
 enum class StreamEnd(val words: String) {
     /** She went off: he switched her off in his settings, or took her card away. */
-    SWITCHED_OFF("he put you to sleep from his settings"),
+    SWITCHED_OFF("he put me to sleep from his settings"),
 
     /** The app's service was shut down, by the phone or by him. */
     APP_CLOSED("the app was closed"),

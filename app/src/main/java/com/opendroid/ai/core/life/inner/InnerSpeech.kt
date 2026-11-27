@@ -89,13 +89,13 @@ object InnerSpeech {
         val imp = impulsivity(s)
         val misfit = max(max(a.goal, a.relationship), max(a.redundancy, a.mood))
         // Drained control lets it through as it is, whatever it was going to be judged as.
-        if (imp >= BLURT_AT && misfit >= REVISE_AT) return Verdict(Act.BLURT, a, imp, "you did not stop to reread it: you were too wound up or too tired to hold it")
+        if (imp >= BLURT_AT && misfit >= REVISE_AT) return Verdict(Act.BLURT, a, imp, "i did not stop to reread it: i was too wound up or too tired to hold it")
         val effective = misfit * (1 - 0.6 * imp)
         return when {
             effective >= HOLD_AT && (a.relationship >= a.mood || a.goal >= a.mood || a.redundancy >= a.mood) ->
                 Verdict(Act.WITHHOLD, a, imp, whyHold(a))
             effective >= REVISE_AT -> Verdict(Act.REVISE, a, imp, whyRevise(a))
-            else -> Verdict(Act.SEND, a, imp, "it sat right with you")
+            else -> Verdict(Act.SEND, a, imp, "it sat right with me")
         }
     }
 
@@ -111,10 +111,10 @@ object InnerSpeech {
         val busyOnly = a.goal >= a.relationship && a.goal >= a.redundancy
         val repeatOnly = a.redundancy >= a.goal && a.redundancy >= a.relationship
         if (busyOnly && Bias.prefersNow(now = 0.4 + 0.6 * m.social, later = 0.6, hoursAway = 1.0, m = m)) {
-            return v.copy(act = Act.SEND, why = "it could have waited, but you wanted it said now")
+            return v.copy(act = Act.SEND, why = "it could have waited, but i wanted it said now")
         }
         if (repeatOnly && Bias.contrary(m) >= CONTRARY_REPEATS_AT) {
-            return v.copy(act = Act.SEND, why = "you had just said it, and you are not backing down")
+            return v.copy(act = Act.SEND, why = "i had just said it, and i am not backing down")
         }
         return v
     }
@@ -130,14 +130,14 @@ object InnerSpeech {
 
     /** What is added to her card for rereading a draft: that it is hers, not yet sent, and that what comes back is the line alone. */
     const val REVISE_SYSTEM =
-        "this is a line of yours that has not gone out yet. you reread it before it does. say it the way you would say it: " +
-            "the line only, no quotes, no notes, nothing about what you changed."
+        "this is a line of mine that has not gone out yet. i reread it before it does. say it the way i would say it: " +
+            "the line only, no quotes, no notes, nothing about what i changed."
 
     /** The one turn of the request: her draft and what she felt about it ([Verdict.why]). */
     fun revisePage(draft: String, why: String, answering: Boolean): String =
-        "you wrote this " + (if (answering) "in answer to him" else "on your own, to say to him") + ":\n" + draft.trim() +
-            "\n\nyou reread it and felt: " + why + ".\nsay it again the way it should be, in your own voice. " +
-            "if on a second look you would send it as it is, send it as it is."
+        "i wrote this " + (if (answering) "in answer to him" else "on my own, to say to him") + ":\n" + draft.trim() +
+            "\n\nyou reread it and felt: " + why + ".\nsay it again the way it should be, in my own voice. " +
+            "if on a second look i would send it as it is, send it as it is."
 
     const val REVISE_MAX_TOKENS = 600
 
@@ -148,14 +148,14 @@ object InnerSpeech {
     }
 
     private fun whyHold(a: Appraisal): String = when {
-        a.redundancy >= max(a.goal, a.relationship) -> "you had just said nearly this"
-        a.goal >= a.relationship -> "you are in the middle of something and it can wait"
+        a.redundancy >= max(a.goal, a.relationship) -> "i had just said nearly this"
+        a.goal >= a.relationship -> "i am in the middle of something and it can wait"
         else -> "it was not the moment to start it with him"
     }
 
     private fun whyRevise(a: Appraisal): String = when {
-        a.mood >= max(a.goal, max(a.relationship, a.redundancy)) -> "it came out stronger or flatter than you are"
-        a.redundancy >= a.relationship -> "it was close to what you said a moment ago"
+        a.mood >= max(a.goal, max(a.relationship, a.redundancy)) -> "it came out stronger or flatter than i am"
+        a.redundancy >= a.relationship -> "it was close to what i said a moment ago"
         else -> "it did not quite fit where things are"
     }
 }

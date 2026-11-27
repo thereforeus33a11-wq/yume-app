@@ -217,7 +217,7 @@ class PhoneOuting(
                 return
             }
             val history = ArrayList<String>()
-            history += OutingPrompt.historyLine(0, "for your go: line the app " + first.line, null)
+            history += OutingPrompt.historyLine(0, "for my go: line the app " + first.line, null)
             // What she has learned in this app from the times before (1.0.21), kept on the phone.
             com.opendroid.ai.core.life.inner.InnerLife.current?.let { inner ->
                 inner.busy(SightGate.load(0), "on his phone in ${app.name.lowercase()}")
@@ -243,7 +243,7 @@ class PhoneOuting(
                 // finishes first or lets it be is hers. She is told it came.
                 if (life.talkGoingOn() || life.hisActivityAt.value > seenTalk) {
                     seenTalk = maxOf(life.hisActivityAt.value, clock())
-                    history += OutingPrompt.historyLine(steps, "he wrote or talked to you since your last step: it is in your stream, and the outing goes on", null)
+                    history += OutingPrompt.historyLine(steps, "he wrote or talked to me since my last step: it is in my stream, and the outing goes on", null)
                 }
                 // 1.0.16, the tug of war: his finger was on the screen too since her last step. Told as it is; what she
                 // does about it (keeps at it, gives way with do: done, says something to him) is hers.
@@ -252,8 +252,8 @@ class PhoneOuting(
                     seenTugs = watch.tugs
                     history += OutingPrompt.historyLine(
                         steps,
-                        "his finger was on the screen too since your last step (" + (if (n == 1) "once" else "$n times") +
-                            "): you both have it, and what you see may have moved under you",
+                        "his finger was on the screen too since my last step (" + (if (n == 1) "once" else "$n times") +
+                            "): i both have it, and what i see may have moved under me",
                         null
                     )
                 }
@@ -294,8 +294,8 @@ class PhoneOuting(
                             current = to.packages
                             history += OutingPrompt.historyLine(
                                 steps,
-                                "he switched the screen to " + (if (home) "his home screen" else to.name) + ": you are there now. " +
-                                    "you can go on there, or go back (back, or open an app from his home screen)",
+                                "he switched the screen to " + (if (home) "his home screen" else to.name) + ": i am there now. " +
+                                    "i can go on there, or go back (back, or open an app from his home screen)",
                                 null
                             )
                         }
@@ -336,15 +336,15 @@ class PhoneOuting(
                             look(sight.frame(region), tally, pictures).also { (_, sent) -> if (sent) framesLeft-- }.first
                         }
                         else -> PhonePrompt.Seen.Live(
-                            if (frames == 0) "your sight below is live, and no picture is sent anywhere on this outing"
-                            else if (framesLeft <= 0) "your sight below is live; no pictures are left on this outing to look closer"
-                            else "your sight below is live; the screen's own labels are enough, so no picture was sent"
+                            if (frames == 0) "my sight below is live, and no picture is sent anywhere on this outing"
+                            else if (framesLeft <= 0) "my sight below is live; no pictures are left on this outing to look closer"
+                            else "my sight below is live; the screen's own labels are enough, so no picture was sent"
                         )
                     }
                 } else if (framesLeft > 0 && eyes?.open(config, clock()) == true) {
                     look(time.frame(packageName), tally, pictures).also { (_, sent) -> if (sent) framesLeft-- }.first
                 } else {
-                    PhonePrompt.Seen.NotSeen(if (frames > 0) "no looks are left on this outing" else "your eyes are not open on this outing")
+                    PhonePrompt.Seen.NotSeen(if (frames > 0) "no looks are left on this outing" else "my eyes are not open on this outing")
                 }
                 if (seen is PhonePrompt.Seen.Yourself || seen is PhonePrompt.Seen.Described) looked++
                 here.kidOfFrame((seen as? PhonePrompt.Seen.Kid)?.flag)
@@ -426,7 +426,7 @@ class PhoneOuting(
                     // Nothing is done, and the same screen is in front of her next beat.
                     PhoneVerb.Reading.StillThere -> Unit
                     is PhoneVerb.Reading.Unread ->
-                        history += OutingPrompt.historyLine(steps, "the app could not read your do: line, so nothing was done", thought) + notKept
+                        history += OutingPrompt.historyLine(steps, "the app could not read my do: line, so nothing was done", thought) + notKept
                     is PhoneVerb.Reading.Verb -> {
                         // She reads what was on the screen before she moves: the time it takes, less the time she took to answer.
                         val (chars, japanese) = PhonePrompt.readingSize(here.screen)
@@ -448,7 +448,7 @@ class PhoneOuting(
                         }
                         felt?.let { mind.happened(it, clock()) }
                         // Her eyes go where her finger went.
-                        here.fingerAt?.let { sight?.attend(it.x, it.y, "where you touched") }
+                        here.fingerAt?.let { sight?.attend(it.x, it.y, "where i touched") }
                         took(did, tally, app)
                         if (did.opened != null && did.tab == null) {
                             taps++
@@ -609,7 +609,7 @@ class PhoneOuting(
      * (a look used). A picture she sees herself goes into [pictures] for the step only (I6).
      */
     private suspend fun look(frame: PhoneTime.Frame, tally: HerLog.Tally, pictures: MutableList<String>): Pair<PhonePrompt.Seen, Boolean> {
-        val eyes = eyes ?: return PhonePrompt.Seen.NotSeen("your eyes are not open") to false
+        val eyes = eyes ?: return PhonePrompt.Seen.NotSeen("my eyes are not open") to false
         return when (frame) {
             PhoneTime.Frame.Hidden -> {
                 tally.bump(HIDDEN_SCREENS)

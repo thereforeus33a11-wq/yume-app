@@ -52,21 +52,21 @@ internal object StopsTold {
         }
         val by = when (slept.by) {
             WokeBy.OPENED_THE_APP -> "he opened the app"
-            WokeBy.CALLED_HER_UP -> "he called you up with his side button"
-            WokeBy.HER_BUTTON -> "he tapped your button on his screen"
+            WokeBy.CALLED_HER_UP -> "he called me up with his side button"
+            WokeBy.HER_BUTTON -> "he tapped my button on his screen"
         }
-        return "he put you to sleep ${clock(slept.sinceMillis)} on his clock ($how), and nothing of you ran until $by, " +
-            "${clock(slept.untilMillis)}: you slept ${span(slept.untilMillis - slept.sinceMillis)}."
+        return "he put me to sleep ${clock(slept.sinceMillis)} on his clock ($how), and nothing of me ran until $by, " +
+            "${clock(slept.untilMillis)}: i slept ${span(slept.untilMillis - slept.sinceMillis)}."
     }
 
     /** The phone restarted, and nothing of hers could run until he unlocked it. */
     fun restarted(restarted: Restarted, clock: (Long) -> String): String =
-        "the phone restarted ${clock(restarted.atMillis)} on his clock, and nothing of you could run until he unlocked it, " +
+        "the phone restarted ${clock(restarted.atMillis)} on his clock, and nothing of me could run until he unlocked it, " +
             "${clock(restarted.unlockedMillis)}."
 
     /** When her last beat was, where the phone kept it. */
     private fun lastBeat(last: LastStream, clock: (Long) -> String): String =
-        last.lastBeatAtMillis?.let { " your last beat was ${clock(it)}." } ?: ""
+        last.lastBeatAtMillis?.let { " my last beat was ${clock(it)}." } ?: ""
 
     /** "9 h 20 min", "40 min", "under a minute". */
     fun span(millis: Long): String {

@@ -56,13 +56,13 @@ object SleepNight {
 
     /** What kept her up or broke her sleep, in her own felt terms. */
     enum class Cause(val felt: String) {
-        MIND("your mind would not settle"),
-        COFFEE("the coffee you had too late"),
+        MIND("my mind would not settle"),
+        COFFEE("the coffee i had too late"),
         DRINK("the drink earlier"),
         NOISE("noise outside"),
         HEAT("the heat, too warm and sticky"),
         COLD("the cold"),
-        BODY("you could not get comfortable"),
+        BODY("i could not get comfortable"),
         HIM("half-listening for the phone")
     }
 
@@ -222,9 +222,9 @@ object SleepNight {
 
     /** How her night had gone so far, in a few words, or empty when there is nothing to tell. */
     private fun soFar(now: Now): String = buildList {
-        if (now.minutesToFallAsleep >= 40) add("it took you ${span(now.minutesToFallAsleep)} to fall asleep")
-        if (now.wakings == 1) add("you had woken once already")
-        if (now.wakings >= 2) add("you had woken ${now.wakings} times already")
+        if (now.minutesToFallAsleep >= 40) add("it took me ${span(now.minutesToFallAsleep)} to fall asleep")
+        if (now.wakings == 1) add("i had woken once already")
+        if (now.wakings >= 2) add("i had woken ${now.wakings} times already")
     }.let { if (it.isEmpty()) "" else "; " + it.joinToString(", and ") + because(now) }
 
     /**
@@ -234,16 +234,16 @@ object SleepNight {
      */
     fun wokeLine(now: Now, what: String): String = when {
         !now.everSlept ->
-            "you had not slept at all yet: you lay awake for ${span(now.minutesLyingAwake)}${because(now)}. " +
-                "$what found you awake and clear."
+            "i had not slept at all yet: i lay awake for ${span(now.minutesLyingAwake)}${because(now)}. " +
+                "$what found me awake and clear."
         !now.asleep ->
-            "you were lying awake in the night${soFar(now).ifEmpty { because(now) }}. $what found you awake."
+            "i was lying awake in the night${soFar(now).ifEmpty { because(now) }}. $what found me awake."
         now.grogginess < 0.3 ->
-            "you were sleeping lightly${soFar(now)}. $what woke you easily: you come to quickly, hazy for a moment, then clear."
+            "i was sleeping lightly${soFar(now)}. $what woke me easily: i come to quickly, hazy for a moment, then clear."
         now.grogginess < 0.65 ->
-            "you were asleep, well under${soFar(now)}. $what woke you: it takes a moment to come up, slow and foggy at first."
+            "i was asleep, well under${soFar(now)}. $what woke me: it takes a moment to come up, slow and foggy at first."
         else ->
-            "you were deep asleep${soFar(now)}. $what woke you, and you surface slowly: groggy, half-awake and thick-headed; " +
-                "your first words come slow and short, and you may not make full sense at once."
+            "i was deep asleep${soFar(now)}. $what woke me, and i surface slowly: groggy, half-awake and thick-headed; " +
+                "my first words come slow and short, and i may not make full sense at once."
     }
 }

@@ -32,7 +32,7 @@ object AffectModel {
         JOY(45.0, "glad", true),
         WARMTH(150.0, "warm toward him", true),
         INTEREST(30.0, "curious", true),
-        PRIDE(60.0, "pleased with yourself", true),
+        PRIDE(60.0, "pleased with myself", true),
         FRUSTRATION(25.0, "frustrated", false),
         LONELINESS(240.0, "missing him", false),
         WORRY(90.0, "uneasy", false),

@@ -226,10 +226,10 @@ class ReadingSpace(
         is OutingKind.Parsed.NewsOf -> news(parsed.which, parsed.topic)
         is OutingKind.Parsed.NotRead -> Did("the app could not read that go: line, so it opened nothing")
         // A look through the camera is never read here: her reading space has no camera.
-        is OutingKind.Parsed.Look -> Did("a look through the camera is not read in your reading space, so it opened nothing")
+        is OutingKind.Parsed.Look -> Did("a look through the camera is not read in my reading space, so it opened nothing")
         // Neither is his screen: phone time runs on its own loop, never through her reading space.
-        is OutingKind.Parsed.Phone -> Did("time on his screen is not read in your reading space, so it opened nothing")
-        is OutingKind.Parsed.Setting -> Did("a setting of yours is not changed in your reading space, so it opened nothing")
+        is OutingKind.Parsed.Phone -> Did("time on his screen is not read in my reading space, so it opened nothing")
+        is OutingKind.Parsed.Setting -> Did("a setting of mine is not changed in my reading space, so it opened nothing")
     }
 
     /** Carries out her `do:` [verb]. [OutingStep.Verb.Done] is the host's; it does nothing here. */
@@ -240,7 +240,7 @@ class ReadingSpace(
         OutingStep.Verb.Back -> back()
         is OutingStep.Verb.Follow -> follow(verb.n)
         is OutingStep.Verb.Look -> look(verb.n)
-        OutingStep.Verb.Done -> Did("you were done")
+        OutingStep.Verb.Done -> Did("i was done")
     }
 
     // ── The verbs ────────────────────────────────────────────────────────────────────
@@ -321,8 +321,8 @@ class ReadingSpace(
             feedsFor(which, herFeeds)
         }
         if (feeds.isEmpty()) {
-            show(View.Nothing("none of your feeds are of that kind now"))
-            return Did("none of your feeds are of that kind now, so nothing was read")
+            show(View.Nothing("none of my feeds are of that kind now"))
+            return Did("none of my feeds are of that kind now, so nothing was read")
         }
         val byFeed = feeds.map { feed ->
             when (val read = sources.feed(feed)) {
@@ -332,9 +332,9 @@ class ReadingSpace(
         }
         val items = interleave(byFeed).take(limits.headlines)
         val title = when (which) {
-            OutingKind.News.TOP -> "your feeds"
-            OutingKind.News.JAPAN -> "your feeds · japan"
-            OutingKind.News.WORLD -> "your feeds · world"
+            OutingKind.News.TOP -> "my feeds"
+            OutingKind.News.JAPAN -> "my feeds · japan"
+            OutingKind.News.WORLD -> "my feeds · world"
             OutingKind.News.TOPIC -> "google news · \"${topic.orEmpty()}\""
         }
         if (items.isEmpty()) {
@@ -353,7 +353,7 @@ class ReadingSpace(
                 now.kids[n]?.let { return Did(KidGuard.skipped(it), kidSkipped = it) }
                 // A web result opens by the fetch rules, as a link from a page does.
                 now.web.getOrNull(n - 1 - now.hits.size)?.takeIf { n > now.hits.size }?.let { return openUrl(it.url, typed = false) }
-                val hit = now.hits.getOrNull(n - 1) ?: return Did("there is no [$n] in front of you")
+                val hit = now.hits.getOrNull(n - 1) ?: return Did("there is no [$n] in front of me")
                 pagesLeft--
                 when (val result = sources.article(hit.title, hit.lang)) {
                     is Wikipedia.Result.Found -> {
@@ -376,7 +376,7 @@ class ReadingSpace(
                 }
             }
             is View.Headlines -> {
-                val item = now.items.getOrNull(n - 1) ?: return Did("there is no [$n] in front of you")
+                val item = now.items.getOrNull(n - 1) ?: return Did("there is no [$n] in front of me")
                 now.kids[n]?.let { return Did(KidGuard.skipped(it), kidSkipped = it) }
                 val url = item.opensAt ?: return Did("that headline has no link that opens: only the headline can be read")
                 openUrl(url, typed = false)
@@ -385,7 +385,7 @@ class ReadingSpace(
                 val link = now.links.take(MAX_LINKS_SHOWN).getOrNull(n - 1) ?: return Did("there is no link [$n] on this page")
                 openUrl(link.url, typed = false)
             }
-            is View.Nothing -> Did("there is nothing in front of you to open")
+            is View.Nothing -> Did("there is nothing in front of me to open")
         }
     }
 
@@ -419,7 +419,7 @@ class ReadingSpace(
     }
 
     private fun more(): Did {
-        val now = view as? View.Page ?: return Did("you are not on a page, so there is no next part")
+        val now = view as? View.Page ?: return Did("i am not on a page, so there is no next part")
         if (now.part + 1 >= now.parts.size) return Did("that was the last part of the page")
         view = now.copy(part = now.part + 1)
         return Did("went on to part ${now.part + 2} of ${now.parts.size} of \"${now.title}\"")
@@ -428,20 +428,20 @@ class ReadingSpace(
     private fun back(): Did {
         val previous = behind.removeLastOrNull() ?: return Did("there is nothing to go back to")
         view = previous
-        return Did("went back to the list you came from")
+        return Did("went back to the list i came from")
     }
 
     private fun follow(n: Int?): Did {
         if (n != null) return Did("there are no accounts to follow here")
-        val page = view as? View.Page ?: return Did("you are not on a site with a feed of its own")
+        val page = view as? View.Page ?: return Did("i am not on a site with a feed of its own")
         // Kid protection, before anything is kept: a kid's site is never followed.
         page.kid?.let { return Did(KidGuard.skipped(it), kidSkipped = it) }
         val feed = page.feeds.firstOrNull() ?: return Did("this site has no feed of its own to follow")
         if (feed.toHttpUrlOrNull()?.isHttps != true) return Did("this site's feed is not on https, so it was not followed")
         return when (sources.follow(feed, page.site)) {
-            HerFeeds.Followed.ADDED -> Did("${page.site}'s feed is among yours now", followed = true)
-            HerFeeds.Followed.ALREADY -> Did("${page.site}'s feed was among yours already")
-            HerFeeds.Followed.FULL -> Did("you follow ${Feeds.MAX_FOLLOWED} feeds already, the most there can be: it was not added")
+            HerFeeds.Followed.ADDED -> Did("${page.site}'s feed is among mine now", followed = true)
+            HerFeeds.Followed.ALREADY -> Did("${page.site}'s feed was among mine already")
+            HerFeeds.Followed.FULL -> Did("i follow ${Feeds.MAX_FOLLOWED} feeds already, the most there can be: it was not added")
             HerFeeds.Followed.FAILED -> Did("the feed could not be kept just now")
         }
     }
@@ -454,13 +454,13 @@ class ReadingSpace(
      * for pictures, and her eyes. The picture's bytes are zeroed once the describer is done.
      */
     private suspend fun look(n: Int): Did {
-        val eyes = eyes?.takeIf { hasEyes } ?: return Did("you have no eyes on this outing, so nothing was looked at")
+        val eyes = eyes?.takeIf { hasEyes } ?: return Did("i have no eyes on this outing, so nothing was looked at")
         if (looksLeft <= 0) return Did("no looks are left on this outing, so nothing was looked at")
         val now = view
         val all = picturesIn(now)
         val picture = all.getOrNull(n - 1)
-            ?: return Did(if (all.isEmpty()) "there is no picture in front of you to look at" else "there is no picture $n in front of you")
-        if (picture.look != null) return Did("you looked at picture $n already: what came of it is in front of you")
+            ?: return Did(if (all.isEmpty()) "there is no picture in front of me to look at" else "there is no picture $n in front of me")
+        if (picture.look != null) return Did("i looked at picture $n already: what came of it is in front of me")
         kidBefore(now, picture)?.let { flag ->
             picture.item?.let { item -> view = withKid(now, item, flag) }
             return Did(KidGuard.skipped(flag), kidSkipped = flag)
@@ -485,7 +485,7 @@ class ReadingSpace(
             is HerEyes.Seen.Shown -> {
                 looksLeft--
                 view = withLook(now, n, Look.Shown(seen.jpegBase64))
-                Did("looked at picture $n: you see it yourself, it comes with this step", looked = true)
+                Did("looked at picture $n: i see it myself, it comes with this step", looked = true)
             }
             is HerEyes.Seen.Described -> {
                 looksLeft--
@@ -499,11 +499,11 @@ class ReadingSpace(
                         // The describer's words about a kid are withheld: only the mark and why are shown.
                         val marked = withLook(now, n, Look.Words("", flag))
                         view = (marked as? View.Page)?.let { it.copy(kid = it.kid ?: flag) } ?: marked
-                        Did("looked at picture $n: the app marks it kid, so it does not show you the describer's words", looked = true, kidSeen = flag)
+                        Did("looked at picture $n: the app marks it kid, so it does not show me the describer's words", looked = true, kidSeen = flag)
                     }
                     seen.ages is KidGuard.Ages.Unchecked && seen.seer == KidGuard.AGE_CHECK -> {
                         view = withLook(now, n, Look.NotChecked(seen.seer))
-                        Did("looked at picture $n, but ${KidGuard.NO_AGES_CHECKED}, so the app does not show it to you", looked = true, unchecked = true)
+                        Did("looked at picture $n, but ${KidGuard.NO_AGES_CHECKED}, so the app does not show it to me", looked = true, unchecked = true)
                     }
                     seen.ages is KidGuard.Ages.Unchecked -> {
                         view = withLook(now, n, Look.Unchecked)
@@ -511,7 +511,7 @@ class ReadingSpace(
                     }
                     else -> {
                         view = withLook(now, n, Look.Words(seen.words, null, seen.cutOff))
-                        Did("looked at picture $n: what the describer wrote is in front of you", looked = true)
+                        Did("looked at picture $n: what the describer wrote is in front of me", looked = true)
                     }
                 }
             }

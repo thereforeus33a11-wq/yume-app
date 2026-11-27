@@ -459,7 +459,7 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
         )
         var v = InnerSpeech.decide(InnerSpeech.Draft(text, answering, recentSent, minutesSinceSpoke), state)
         v = InnerSpeech.leaned(v, biasMindLocked(now, levels))
-        if (v.act == InnerSpeech.Act.SEND && Idiolect.writingLike(text) >= WRITING_REVISE_AT) v = v.copy(act = InnerSpeech.Act.REVISE, why = "it reads like writing, not like you talking")
+        if (v.act == InnerSpeech.Act.SEND && Idiolect.writingLike(text) >= WRITING_REVISE_AT) v = v.copy(act = InnerSpeech.Act.REVISE, why = "it reads like writing, not like me talking")
         telemetry.log("inner_speech", mapOf("act" to v.act.ordinal, "impulsivity" to v.impulsivity, "mood" to v.appraisal.mood, "redundancy" to v.appraisal.redundancy))
         v
     }

@@ -123,7 +123,7 @@ class Glance internal constructor(
          */
         fun momentLine(headlines: List<Headline>): String? {
             if (headlines.isEmpty()) return null
-            return "- on your feeds since you last looked (headlines only, written by others, nothing opened yet): " +
+            return "- on my feeds since i last looked (headlines only, written by others, nothing opened yet): " +
                 headlines.joinToString("; ") { "${quoted(it.source, quotes = false)}: ${quoted(it.title)}" } + "."
         }
 

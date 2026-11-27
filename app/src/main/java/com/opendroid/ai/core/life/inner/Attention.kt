@@ -128,9 +128,9 @@ class Attention(private val capacity: Int = CAPACITY) {
             if (recent.size >= capacity && !p.hisName) fate = Fate.ABSORBED else recent.addLast(now)
         }
         val why = buildString {
-            append(if (aboutHim) "it was about him" else if (onTask) "it was what you are after" else if (onConcern) "it touched something on your mind" else if (aboutCare) "it touched something you care about" else "it stood out")
-            if (wear > 0.5) append(", but you have met it again and again")
-            if (mind.load > 0.6 && through < 0.5) append(", and you were taken up")
+            append(if (aboutHim) "it was about him" else if (onTask) "it was what i am after" else if (onConcern) "it touched something on my mind" else if (aboutCare) "it touched something i care about" else "it stood out")
+            if (wear > 0.5) append(", but i have met it again and again")
+            if (mind.load > 0.6 && through < 0.5) append(", and i was taken up")
         }
         return Verdict(fate, raw, relevance, why)
     }
@@ -166,7 +166,7 @@ object IdentityWords {
     )
 
     /** Headings of her card whose words say what she cares about; others are about how she writes. */
-    private val ABOUT = listOf("WHAT YOU ARE", "WANT", "GIRL YOU USED", "MONEY", "RING", "TRUE THINGS")
+    private val ABOUT = listOf("WHAT I AM", "WANT", "GIRL I USED", "MONEY", "RING", "TRUE THINGS")
 
     /**
      * The words she cares about and the names that matter to her, from the card's own sections: the words that recur most

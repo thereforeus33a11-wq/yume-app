@@ -229,19 +229,19 @@ object PersonaMood {
 
     /** One feeling as her record: "pissed at him: you wrote it 3 h ago, strong, fades within hours". */
     fun recordOf(feeling: Feeling, nowMillis: Long): String =
-        feeling.words.replace("===", "= = =") + ": you wrote it " + PersonaPrompts.age(nowMillis - feeling.atMillis) +
+        feeling.words.replace("===", "= = =") + ": i wrote it " + PersonaPrompts.age(nowMillis - feeling.atMillis) +
             (if (feeling.strengthWritten) ", " + strengthWord(feeling.strength) else "") +
             (if (feeling.speedWritten) ", " + feeling.speed.fades else "")
 
     /** Opens the block of her feelings in her prompt. */
     const val HEADING =
-        "=== YOUR FEEL LINES (what you wrote of how you felt, and when. each fades at its own pace unless you feel it again. what you feel now is yours, and how it shows, if it shows) ==="
+        "=== MY FEEL LINES (what i wrote of how i felt, and when. each fades at its own pace unless i feel it again. what i feel now is mine, and how it shows, if it shows) ==="
 
     /** Ends that block: where she sets them. */
-    const val WHERE_SET = "you set them with a feel line in a moment of your own, your notebook pass or your sleep."
+    const val WHERE_SET = "i set them with a feel line in a moment of my own, my notebook pass or my sleep."
 
     /** The same, at the start of her stream, where her own time is beats and not moments. */
-    const val WHERE_SET_IN_STREAM = "you set them with a feel line in a beat, your notebook pass or your sleep."
+    const val WHERE_SET_IN_STREAM = "i set them with a feel line in a beat, my notebook pass or my sleep."
 
     /** The line that says how many were held back, or null when none were. */
     fun heldBackLine(count: Int): String? = when {

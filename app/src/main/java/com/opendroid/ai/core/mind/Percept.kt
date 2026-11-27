@@ -96,7 +96,7 @@ enum class VoiceStop(val words: String) {
     WAKE_LISTEN("the phone opened the microphone for what he says after his wake phrase"),
 
     /** Her own `stop`, `yield` or `change:` line: her voice trailed off because she chose so. */
-    HER_OWN("your own stop, yield or change")
+    HER_OWN("my own stop, yield or change")
 }
 
 data class Seen(override val atMillis: Long, val description: String) : Percept()

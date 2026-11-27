@@ -54,21 +54,21 @@ class PhoneGoal(words: String, private val kind: OutingKind.Kind) {
     /** What she is told when a scroll is not carried out. */
     fun told(): String {
         refusals++
-        return "you have scrolled $aimless times in a row and nothing has caught you, so that scroll did not happen: your thumb will not go again. " +
-            "what do you want from here? open one of the items, search for it, go to a tab, go back, or be done."
+        return "i have scrolled $aimless times in a row and nothing has caught me, so that scroll did not happen: my thumb will not go again. " +
+            "what do i want from here? open one of the items, search for it, go to a tab, go back, or be done."
     }
 
     /** Takes in what [did] came to, with [screen] as it is now. */
     fun after(did: PhoneSpace.Did, screen: Screen?) {
         val found = hits(screen)
         val gain = when {
-            did.opened != null && did.moved != false -> "you opened something"
-            did.tab != null && did.moved != false -> "you went to another tab"
-            did.searched != null -> "you searched"
-            did.typed != null -> "you typed something"
-            did.watchedMillis > 0 -> "you stayed on something"
-            did.back && did.moved != false -> "you went back"
-            did.scrolled && found > best -> "words of what you came for are on the screen"
+            did.opened != null && did.moved != false -> "i opened something"
+            did.tab != null && did.moved != false -> "i went to another tab"
+            did.searched != null -> "i searched"
+            did.typed != null -> "i typed something"
+            did.watchedMillis > 0 -> "i stayed on something"
+            did.back && did.moved != false -> "i went back"
+            did.scrolled && found > best -> "words of what i came for are on the screen"
             else -> null
         }
         if (found > best) best = found
@@ -85,11 +85,11 @@ class PhoneGoal(words: String, private val kind: OutingKind.Kind) {
     /** The goal and the progress, for her step: facts only. */
     fun lines(): String = buildString {
         if (aimless >= 2) {
-            append("you have scrolled $aimless times in a row and nothing has come of it")
-            append(if (aimless >= limit) ": another scroll will not be made. " else ": ${limit - aimless} more like that and scrolling is closed to you for now. ")
-            append("what are you after here? ")
+            append("i have scrolled $aimless times in a row and nothing has come of it")
+            append(if (aimless >= limit) ": another scroll will not be made. " else ": ${limit - aimless} more like that and scrolling is closed to me for now. ")
+            append("what am i after here? ")
         }
-        lastGain?.let { append("last thing that got you somewhere: $it. ") }
+        lastGain?.let { append("last thing that got me somewhere: $it. ") }
         if (kind != OutingKind.Kind.WATCH && aimless == 0 && lastGain == null) append("nothing has come of this outing yet. ")
         if (isNotEmpty()) append('\n')
     }
@@ -110,15 +110,15 @@ class PhoneGoal(words: String, private val kind: OutingKind.Kind) {
          * parts of an app are for, and how people get what they came for. App structure only.
          */
         const val HOW_APPS_WORK =
-            "how phones work, as you know them: an app's bottom bar (its tabs) is its rooms: home, search or explore, something new, messages or inbox, you. " +
-                "search is the fastest way to something you know the name of; scrolling a feed is for finding out what is there, and you stop when you have seen enough or found it. " +
-                "a list of items opens into a page for one item: its details, its comments or replies, the profile of whoever made it; back returns you to the list where you were. " +
-                "a profile shows who someone is and what they put up; a messages or inbox tab holds what people sent you, and you read a thread by opening it and reply in its box; " +
-                "a shop has a search, categories, an item page with details and reviews, and a cart; a settings page lists what the app can do, which you read by opening its rows.\n"
+            "how phones work, as i know them: an app's bottom bar (its tabs) is its rooms: home, search or explore, something new, messages or inbox, me. " +
+                "search is the fastest way to something i know the name of; scrolling a feed is for finding out what is there, and i stop when i have seen enough or found it. " +
+                "a list of items opens into a page for one item: its details, its comments or replies, the profile of whoever made it; back returns i to the list where i was. " +
+                "a profile shows who someone is and what they put up; a messages or inbox tab holds what people sent me, and i read a thread by opening it and reply in its box; " +
+                "a shop has a search, categories, an item page with details and reviews, and a cart; a settings page lists what the app can do, which i read by opening its rows.\n"
 
         /** The reasons a person picks up a phone, as one line she can pick from or ignore. */
         const val WHAT_PEOPLE_DO =
             "people pick a phone up to look something up, check what came in, read and answer messages, see what the people they follow are up to, " +
-                "watch something, look around a shop, or find out what an app can do. you came for something: say which, then go and do it.\n"
+                "watch something, look around a shop, or find out what an app can do. i came for something: say which, then go and do it.\n"
     }
 }

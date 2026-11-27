@@ -482,7 +482,7 @@ class OutingHost internal constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            told(nowMillis, "your setting ${item.name} did not change: the app could not write its settings just then.")
+            told(nowMillis, "my setting ${item.name} did not change: the app could not write its settings just then.")
             return Began.NotStarted(HerLog.NotStarted.NOT_READ)
         }
         told(nowMillis, HerSettings.told(item, before, after))
@@ -740,7 +740,7 @@ class OutingHost internal constructor(
             val first = space.begin(outing.parsed)
             took(first)
             log.update(id, tally)
-            history += OutingPrompt.historyLine(0, "for your go: line the app " + firstLook(outing.parsed) + ": " + first.line, null)
+            history += OutingPrompt.historyLine(0, "for my go: line the app " + firstLook(outing.parsed) + ": " + first.line, null)
             var seenTalk = life.hisActivityAt.value
             var tick = clock()
             while (true) {
@@ -843,7 +843,7 @@ class OutingHost internal constructor(
                     // Nothing is done, and the same page is in front of her next beat.
                     is OutingStep.Next.StillThere -> Unit
                     is OutingStep.Next.NotRead ->
-                        history += OutingPrompt.historyLine(steps, "the app could not read your do: line, so nothing was done", thought) + notKept
+                        history += OutingPrompt.historyLine(steps, "the app could not read my do: line, so nothing was done", thought) + notKept
                     is OutingStep.Next.Run -> {
                         val did = space.run(next.verb)
                         took(did)
@@ -1212,11 +1212,11 @@ class OutingHost internal constructor(
     }
 
     private fun firstLook(parsed: OutingKind.Parsed): String = when (parsed) {
-        is OutingKind.Parsed.Read -> if (parsed.url != null) "opened the link you gave" else "looked up your words"
-        is OutingKind.Parsed.NewsOf -> "went to your feeds"
+        is OutingKind.Parsed.Read -> if (parsed.url != null) "opened the link i gave" else "looked up my words"
+        is OutingKind.Parsed.NewsOf -> "went to my feeds"
         is OutingKind.Parsed.Look -> "looked through the camera"
         is OutingKind.Parsed.Phone -> "opened the app on his screen"
-        is OutingKind.Parsed.Setting -> "changed a setting of yours"
+        is OutingKind.Parsed.Setting -> "changed a setting of mine"
         is OutingKind.Parsed.NotRead -> "did nothing"
     }
 

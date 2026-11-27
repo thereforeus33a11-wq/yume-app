@@ -184,7 +184,7 @@ class PhoneSpace(
         if (hands.findsByHand) {
             // 1.0.16: she finds it as a person does: home, its icon, else his app drawer, else the drawer's search.
             launched = true
-            val how = openByHand(body) ?: return Did("you could not bring ${app.name} up: not by its icon on his home screen, not in his apps screen or its search, and not by the phone's own launch", left = true)
+            val how = openByHand(body) ?: return Did("i could not bring ${app.name} up: not by its icon on his home screen, not in his apps screen or its search, and not by the phone's own launch", left = true)
             watch.arrived()
             return Did("opened ${app.name} $how")
         }
@@ -225,7 +225,7 @@ class PhoneSpace(
         is PhoneVerb.Type -> type(verb.words, body)
         is PhoneVerb.Watch -> watching(verb.seconds, body)
         is PhoneVerb.Refused -> Did(LookOnly.told(verb.act), refused = verb.act)
-        PhoneVerb.Done -> Did("you were done")
+        PhoneVerb.Done -> Did("i was done")
     }
 
     /** Her own word for pace is a change of hurry: quick is more, slow is less. */
@@ -269,7 +269,7 @@ class PhoneSpace(
         var screens = 0.0
         for (attempt in 1..SCROLL_TRIES) {
             val plan = motion.scroll(area, verb.down, app.shape, at, verb.bit)
-            if (!perform(plan)) return Did("your scroll was cut off: something else touched the screen", cut = true)
+            if (!perform(plan)) return Did("my scroll was cut off: something else touched the screen", cut = true)
             finger = plan.touches.lastOrNull()?.end
             quirks += plan.quirks
             wait(motion.settle(at))
@@ -277,12 +277,12 @@ class PhoneSpace(
             moved = if (read == null || before == null) null else read.signature != before
             val stroke = plan.strokes.firstOrNull()
             if (stroke != null) {
-                facts = "your thumb swiped ${mm(stroke.actualMm)} mm in ${stroke.millis} ms" +
-                    (if (stroke.reachLimited) " (as far as it reaches from where you hold the phone)" else "")
+                facts = "my thumb swiped ${mm(stroke.actualMm)} mm in ${stroke.millis} ms" +
+                    (if (stroke.reachLimited) " (as far as it reaches from where i hold the phone)" else "")
                 if (moved == true) screens += stroke.actualMm / (area.height / MotorModel.pxPerMm(area))
             }
             if (moved == false && HumanMotion.Quirk.SHORT in plan.quirks && attempt < SCROLL_TRIES) {
-                facts += ", it fell short and the screen did not move, so you did it again, slower"
+                facts += ", it fell short and the screen did not move, so i did it again, slower"
                 at = at.hurried(-0.3)
                 continue
             }
@@ -294,7 +294,7 @@ class PhoneSpace(
             moved == true -> "the screen moved on"
             moved == false && end == true -> "the screen did not change: this list ends here"
             moved == false -> "the screen did not change"
-            else -> "you could not read what came of it"
+            else -> "i could not read what came of it"
         }
         val which = if (verb.down) "down" else "up"
         val how = if (verb.bit) " a bit" else ""
@@ -304,7 +304,7 @@ class PhoneSpace(
 
     private suspend fun open(verb: PhoneVerb.Open, body: MotorModel.Body): Did {
         val now = screen ?: return Did("the screen could not be read, so nothing was tapped")
-        if (opensLeft <= 0) return Did("you opened as much as an outing opens, so nothing was tapped")
+        if (opensLeft <= 0) return Did("i opened as much as an outing opens, so nothing was tapped")
         val shown = items
         var byMemory = false
         val target = when {
@@ -335,16 +335,16 @@ class PhoneSpace(
         val result = when (changed) {
             true -> "the screen changed"
             false -> "nothing on the screen changed"
-            null -> "you could not read what came of it"
+            null -> "i could not read what came of it"
         }
-        val memory = if (byMemory) "; no label said it, you went by where it was last time" else ""
+        val memory = if (byMemory) "; no label said it, i went by where it was last time" else ""
         lastHand = "${tapped.hand}$memory; $result"
         return Did("tapped \"${short(label)}\"; ${tapped.hand}$memory; $result", opened = short(label), moved = changed, misses = tapped.misses, quirks = tapped.quirks)
     }
 
     private suspend fun back(body: MotorModel.Body): Did {
         // A back from the app's first screen would leave it: she is done in it.
-        if (depth <= 0) return Did("you were on ${app.name}'s first screen, so a back left it", left = true)
+        if (depth <= 0) return Did("i was on ${app.name}'s first screen, so a back left it", left = true)
         wait(motion.beat(body))
         val now = clock()
         val before = screen?.signature
@@ -358,7 +358,7 @@ class PhoneSpace(
         val read = look()
         val changed = read?.let { it.signature != before }
         val result = if (changed == false) "; the screen did not change" else ""
-        lastHand = "you went back$result"
+        lastHand = "i went back$result"
         return Did("went back$result", back = true, moved = changed)
     }
 
@@ -445,7 +445,7 @@ class PhoneSpace(
         val now = screen ?: return Did("the screen could not be read, so nothing was typed")
         val boxes = now.nodes.filter { it.editable && !LookOnly.settingsHis(it, now) }
         var field = boxes.firstOrNull { it.bounds == lastField } ?: boxes.singleOrNull() ?: boxes.maxByOrNull { it.bounds.bottom }
-            ?: return Did("${app.name} shows no box to type in here: tap where you want to write first")
+            ?: return Did("${app.name} shows no box to type in here: tap where i want to write first")
         (LookOnly.typing(field) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
         (LookOnly.tap(field, now, app) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
         val tapped = tapOn(field, body, field = true)
@@ -455,7 +455,7 @@ class PhoneSpace(
         wait(motion.settle(body))
         look()
         val typed = keys(field, words, body, search = false)
-        if (!typed.ok) return Did("the box did not take your words")
+        if (!typed.ok) return Did("the box did not take my words")
         wait(motion.settle(body))
         look()
         lastHand = typed.hand
@@ -505,10 +505,10 @@ class PhoneSpace(
         val ok = if (byKeys != null && !search) true else if (search) hands.search(field, written) else hands.type(field, written)
         val fact = when {
             byKeys != null -> byKeys.fact
-            typing == null -> "you typed it"
-            typing.typos == 0 -> "you typed it on the keyboard, ${mm(typing.totalMillis / 1_000.0)} s, every key right"
-            typing.finalText == words -> "you typed it on the keyboard, ${mm(typing.totalMillis / 1_000.0)} s: ${typing.typos} wrong key(s), you noticed and fixed them"
-            else -> "you typed it on the keyboard, ${mm(typing.totalMillis / 1_000.0)} s: ${typing.typos} wrong key(s), and one is still in what it says: \"${short(typing.finalText)}\""
+            typing == null -> "i typed it"
+            typing.typos == 0 -> "i typed it on the keyboard, ${mm(typing.totalMillis / 1_000.0)} s, every key right"
+            typing.finalText == words -> "i typed it on the keyboard, ${mm(typing.totalMillis / 1_000.0)} s: ${typing.typos} wrong key(s), i noticed and fixed them"
+            else -> "i typed it on the keyboard, ${mm(typing.totalMillis / 1_000.0)} s: ${typing.typos} wrong key(s), and one is still in what it says: \"${short(typing.finalText)}\""
         }
         return Typed(ok, fact)
     }
@@ -544,9 +544,9 @@ class PhoneSpace(
         fun marks(t: String) = t.count { !it.isLetter() && it != ' ' }
         if (!matches && marks(want) > 0 && marks(shown) != marks(want)) return null
         val fact = when {
-            typing.typos == 0 -> "you typed it on the real keys, ${mm(typing.totalMillis / 1_000.0)} s, every key right"
-            matches -> "you typed it on the real keys, ${mm(typing.totalMillis / 1_000.0)} s: ${typing.typos} wrong key(s), you noticed and fixed them"
-            else -> "you typed it on the real keys, ${mm(typing.totalMillis / 1_000.0)} s, and the box reads \"${short(shown)}\""
+            typing.typos == 0 -> "i typed it on the real keys, ${mm(typing.totalMillis / 1_000.0)} s, every key right"
+            matches -> "i typed it on the real keys, ${mm(typing.totalMillis / 1_000.0)} s: ${typing.typos} wrong key(s), i noticed and fixed them"
+            else -> "i typed it on the real keys, ${mm(typing.totalMillis / 1_000.0)} s, and the box reads \"${short(shown)}\""
         }
         return ByKeys(shown.ifBlank { want }, fact)
     }
@@ -679,7 +679,7 @@ class PhoneSpace(
         val millis = motion.watch(seconds, body)
         wait(millis)
         look()
-        return Did("you stayed on it for ${(millis + 500) / 1_000} s", watchedMillis = millis)
+        return Did("i stayed on it for ${(millis + 500) / 1_000} s", watchedMillis = millis)
     }
 
     // ── The hands ───────────────────────────────────────────────────────────────────────
@@ -698,7 +698,7 @@ class PhoneSpace(
             is Pressed -> Did("tapped")
             is Refused -> Did(LookOnly.told(act), refused = act)
             is NotPressed -> Did(line)
-            Cut -> Did("your tap was cut off: something else touched the screen", cut = true)
+            Cut -> Did("my tap was cut off: something else touched the screen", cut = true)
         }
     }
 
@@ -721,7 +721,7 @@ class PhoneSpace(
             if (fresh.packageName.isNotBlank() && fresh.packageName !in app.packages) return Tapped.NotPressed("${app.name} was no longer in front, so nothing was tapped")
             val node = fresh.tappable.firstOrNull { it.bounds == target.bounds && same(it, target) }
                 ?: fresh.nodes.firstOrNull { field && it.editable && it.bounds == target.bounds }
-                ?: return Tapped.NotPressed("the screen moved before your tap, so nothing was tapped: look again")
+                ?: return Tapped.NotPressed("the screen moved before my tap, so nothing was tapped: look again")
             val verdict = if (field) LookOnly.typing(node) else LookOnly.tap(node, fresh, app, asTab)
             (verdict as? LookOnly.Verdict.Refused)?.let { return Tapped.Refused(it.act) }
             val keepOff = when (val off = LookOnly.keepOff(node, fresh, app)) {
@@ -734,12 +734,12 @@ class PhoneSpace(
             val touch = pressed.touch
             // The point itself: the smallest control under it must be what she tapped, or nothing.
             if (blocked(touch.start.x.toDouble(), touch.start.y.toDouble(), node, fresh)) {
-                return Tapped.NotPressed("the spot under your finger was another button, so nothing was tapped")
+                return Tapped.NotPressed("the spot under my finger was another button, so nothing was tapped")
             }
             if (!press(touch)) return Tapped.Cut
             finger = touch.end
             if (pressed.aim.inside) {
-                val after = if (misses > 0) ", after $misses miss${if (misses > 1) "es" else ""} (you slowed down)" else ""
+                val after = if (misses > 0) ", after $misses miss${if (misses > 1) "es" else ""} (i slowed down)" else ""
                 return Tapped.Pressed(node, pressed.quirks, handFact(pressed.aim) + after, misses)
             }
             // A real miss: the finger came down on nothing. She sees the screen did not answer, and aims again, slower.
@@ -748,7 +748,7 @@ class PhoneSpace(
             wait(MISS_LOOK_MILLIS)
             at = at.hurried(-0.35)
         }
-        return Tapped.NotPressed("your finger missed it $misses times and you stopped: $lastMiss")
+        return Tapped.NotPressed("my finger missed it $misses times and i stopped: $lastMiss")
     }
 
     /** Whether a touch at [x], [y] must not come down: it would land on a control that is not [node], or inside a control that holds it only where it is [node]'s own. */
@@ -762,9 +762,9 @@ class PhoneSpace(
         val width = mm(aim.widthMm)
         val off = kotlin.math.sqrt(aim.dxMm * aim.dxMm + aim.dyMm * aim.dyMm)
         val moves = if (aim.submovements > 1) ", after ${aim.submovements - 1} adjustment${if (aim.submovements > 2) "s" else ""}" else ""
-        val shift = if (aim.regrip) ", having shifted your hand to reach it" else ""
-        return if (aim.inside) "your finger came down ${mm(off)} mm from the middle of a $width mm wide target, on it$moves$shift"
-        else "your finger came down ${mm(off)} mm from the middle of a $width mm wide target, outside it, on nothing$moves$shift"
+        val shift = if (aim.regrip) ", having shifted my hand to reach it" else ""
+        return if (aim.inside) "my finger came down ${mm(off)} mm from the middle of a $width mm wide target, on it$moves$shift"
+        else "my finger came down ${mm(off)} mm from the middle of a $width mm wide target, outside it, on nothing$moves$shift"
     }
 
     private fun mm(v: Double): String = String.format(java.util.Locale.US, "%.1f", v)

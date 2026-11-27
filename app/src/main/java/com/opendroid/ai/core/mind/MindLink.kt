@@ -190,7 +190,7 @@ class VeniceMindLink @Inject constructor(
         }
 
         /** What her brain is called where his settings name none: the one he set for her, as she is told it. */
-        const val CHOSEN_BY_HIM = "the one he set for you"
+        const val CHOSEN_BY_HIM = "the one he set for me"
 
         fun kindOf(e: LLMException): MindLinkException.Kind = when {
             e.status == 429 || e.error == LLMError.RateLimited -> MindLinkException.Kind.RATE_LIMITED

@@ -13,7 +13,7 @@ package com.opendroid.ai.core.persona
  */
 object PersonaVoice {
 
-    const val HEADING = "=== YOUR VOICE, AGAIN (your own page's words, repeated here because this is the part that slips when a lot is going on) ==="
+    const val HEADING = "=== MY VOICE, AGAIN (my own page's words, repeated here because this is the part that slips when a lot is going on) ==="
 
     /** A section of the card belongs to her voice when its heading holds one of these. */
     private val VOICE_HEADINGS = listOf("GO WRONG", "TYPE", "GRAMMAR", "JAPANESE", "LANGUAGE", "MOUTH", "SAME TWICE", "LAST LOOK", "TEXTURE", "VOICE")

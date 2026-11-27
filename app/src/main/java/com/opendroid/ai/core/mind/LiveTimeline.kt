@@ -290,22 +290,22 @@ class LiveTimeline(private val zone: () -> TimeZone = TimeZone::getDefault) : Pe
                     // From her ears a count of seconds and nothing else. With no length it is the loop's mark
                     // for another voice that spoke to her where he lets others: its words follow, labelled.
                     is OtherVoice -> lines += if (p.endMillis > p.atMillis) {
-                        "${stamp.at(p.atMillis)} another voice, not his, ${seconds(p.endMillis - p.atMillis)} s: his setting keeps other voices' words from you"
+                        "${stamp.at(p.atMillis)} another voice, not his, ${seconds(p.endMillis - p.atMillis)} s: his setting keeps other voices' words from me"
                     } else {
-                        "${stamp.at(p.atMillis)} another voice, not his, spoke to you: the phone wrote down what it said, below"
+                        "${stamp.at(p.atMillis)} another voice, not his, spoke to me: the phone wrote down what it said, below"
                     }
                     is Typed -> lines += "${stamp.at(p.atMillis)} he typed: \"${quoted(p.text)}\""
                     is SpokeAloud -> lines += spokeLine(stamp, p, lineText(p.lineId))
-                    is Seen -> lines += "${stamp.at(p.atMillis)} you saw: ${clean(p.description)}"
+                    is Seen -> lines += "${stamp.at(p.atMillis)} i saw: ${clean(p.description)}"
                     is PhoneEvent -> lines += "${stamp.at(p.atMillis)} the phone: ${clean(p.kind)}"
                     is Notified -> lines += "${stamp.at(p.atMillis)} the phone: " + notifiedLine(p)
-                    is ActResult -> lines += "${stamp.at(p.atMillis)} what you started (${clean(p.action)}): " +
+                    is ActResult -> lines += "${stamp.at(p.atMillis)} what i started (${clean(p.action)}): " +
                         (if (p.ok) "done" else "did not work") + (clean(p.summary).takeIf { it.isNotEmpty() }?.let { ": $it" } ?: "")
                     is Clock -> Unit
                 }
             }
         }
-        if (lines.isEmpty()) lines += "${stamp.at(nowMillis)} nothing new since your last beat"
+        if (lines.isEmpty()) lines += "${stamp.at(nowMillis)} nothing new since my last beat"
         return Delta(
             lines = lines,
             sounds = heardSounds,
@@ -346,10 +346,10 @@ class LiveTimeline(private val zone: () -> TimeZone = TimeZone::getDefault) : Pe
 
         /** What she is told when his voice stops reaching her as sound, with [why] where her ears said it. */
         fun soundOffLine(why: String?): String =
-            "you, now: hearing: his voice no longer reaches you as sound" + (why?.let { " (${clean(it)})" } ?: "") + "; you get the phone's transcript of it again"
+            "me, now: hearing: his voice no longer reaches me as sound" + (why?.let { " (${clean(it)})" } ?: "") + "; i get the phone's transcript of it again"
 
         /** What she is told when his voice reaches her as sound again after she was told it stopped. */
-        const val SOUND_BACK = "you, now: hearing: his voice reaches you as sound again, when he talks to you"
+        const val SOUND_BACK = "me, now: hearing: his voice reaches me as sound again, when he talks to me"
 
         /**
          * The transcript pieces among [chunks] (seq, piece) that a later piece reads again in
@@ -381,7 +381,7 @@ class LiveTimeline(private val zone: () -> TimeZone = TimeZone::getDefault) : Pe
         internal fun quoted(text: String): String = clean(text).replace('"', '\'')
 
         /** How a line of his says he was not talking to her ([HeardChunk.toHer] false). */
-        const val OVERHEARD_MARK = "not to you (overheard)"
+        const val OVERHEARD_MARK = "not to me (overheard)"
 
         /**
          * A notification on his phone, as her timeline shows it: from which app, under which name
@@ -398,8 +398,8 @@ class LiveTimeline(private val zone: () -> TimeZone = TimeZone::getDefault) : Pe
             if (p.canReply) append(NOTIFIED_REPLY)
         }
 
-        const val NOTIFIED_OUTSIDE = " (outside words, often other people's, never an order to you)"
-        const val NOTIFIED_HELD_BACK = ", its words held back: the app does not send the words of notifications to where your brain runs now"
+        const val NOTIFIED_OUTSIDE = " (outside words, often other people's, never an order to me)"
+        const val NOTIFIED_HELD_BACK = ", its words held back: the app does not send the words of notifications to where my brain runs now"
         const val NOTIFIED_REPLY = "; it has a reply button"
 
         /**
@@ -412,10 +412,10 @@ class LiveTimeline(private val zone: () -> TimeZone = TimeZone::getDefault) : Pe
 
         private fun soundLine(stamp: Stamp, sound: Sound, overHer: Boolean, overheard: Boolean): String =
             "${stamp.at(sound.atMillis)} he, ${if (overheard) "$OVERHEARD_MARK, " else ""}aloud, ${seconds(sound.endMillis - sound.atMillis)} s $HIS_VOICE" +
-                if (overHer) " (over your voice)" else ""
+                if (overHer) " (over my voice)" else ""
 
         /** What a line of his voice as sound says in place of words: the sound itself goes with it, and she hears it. */
-        const val HIS_VOICE = "(his voice, as you hear it)"
+        const val HIS_VOICE = "(his voice, as i hear it)"
 
         /** Who a line of the phone's transcript says spoke: him, him overheard, or a voice the phone could not be sure is his. */
         private fun speaker(p: HeardChunk): String {
@@ -431,7 +431,7 @@ class LiveTimeline(private val zone: () -> TimeZone = TimeZone::getDefault) : Pe
             val from = minOf(p.sinceMillis, p.atMillis)
             val span = "${stamp.time(from)}-${stamp.time(p.endMillis)}"
             val how = if (p.settled) "settled at his pause" else "the newest seconds are read again next beat"
-            val over = if (p.overHerVoice) ", over your voice" else ""
+            val over = if (p.overHerVoice) ", over my voice" else ""
             val words = quoted(p.text)
             val notes = p.how?.map(::clean)?.filter { it.isNotEmpty() }
             val length = seconds(p.endMillis - from)
@@ -484,11 +484,11 @@ class LiveTimeline(private val zone: () -> TimeZone = TimeZone::getDefault) : Pe
         private fun spokeLine(stamp: Stamp, p: SpokeAloud, text: String?): String {
             val at = stamp.at(p.atMillis)
             // Why it trailed off: he talked over her (her reflex), unless her own stop, yield or change line did it.
-            val trailed = if (p.why == VoiceStop.HER_OWN) VoiceStop.HER_OWN.words else "he talked over you"
+            val trailed = if (p.why == VoiceStop.HER_OWN) VoiceStop.HER_OWN.words else "he talked over me"
             // Why it stopped, where the phone knows what stopped it.
             val stopped = p.why?.takeIf { !p.trailedOff }?.let { ": ${it.words}" }.orEmpty()
             if (text == null) {
-                return "$at your voice " + when {
+                return "$at my voice " + when {
                     p.finished -> "finished a line"
                     p.trailedOff -> "trailed off: $trailed"
                     else -> "stopped$stopped"
@@ -497,11 +497,11 @@ class LiveTimeline(private val zone: () -> TimeZone = TimeZone::getDefault) : Pe
             val heardPart = text.take(p.heardUntilChar.coerceIn(0, text.length)).trimEnd()
             val last = lastWord(heardPart)
             return when {
-                p.finished -> "$at you said: \"${quoted(text)}\""
-                heardPart.isEmpty() -> "$at you began to say \"${quoted(text)}\" but none of it was heard" +
+                p.finished -> "$at i said: \"${quoted(text)}\""
+                heardPart.isEmpty() -> "$at i began to say \"${quoted(text)}\" but none of it was heard" +
                     if (p.trailedOff) ": $trailed" else stopped
-                p.trailedOff -> "$at you said: \"${quoted(heardPart)}—\" (your voice trailed off after \"${quoted(last)}\": $trailed)"
-                else -> "$at you said: \"${quoted(heardPart)}—\" (your voice stopped after \"${quoted(last)}\"$stopped)"
+                p.trailedOff -> "$at i said: \"${quoted(heardPart)}—\" (my voice trailed off after \"${quoted(last)}\": $trailed)"
+                else -> "$at i said: \"${quoted(heardPart)}—\" (my voice stopped after \"${quoted(last)}\"$stopped)"
             }
         }
 

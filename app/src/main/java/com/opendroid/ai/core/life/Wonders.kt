@@ -238,7 +238,7 @@ class Wonders internal constructor(
          */
         fun momentLine(open: List<Wonder>, nowMillis: Long): String? {
             if (open.isEmpty()) return null
-            return "- things you wondered about, still on your list: " +
+            return "- things i wondered about, still on my list: " +
                 open.joinToString(", ") { "\"${it.text}\" (${PersonaPrompts.age(nowMillis - it.atMillis)})" } + "."
         }
     }

@@ -80,8 +80,8 @@ object Governor {
      * brain says which it is.
      */
     enum class Slowed(val words: String) {
-        LIMITED("the service your brain runs on turned a beat down for coming too fast"),
-        RATE("the service your brain runs on is close to its limit of beats for now"),
+        LIMITED("the service my brain runs on turned a beat down for coming too fast"),
+        RATE("the service my brain runs on is close to its limit of beats for now"),
         BUDGET("today's talk budget is spent"),
         CACHE("right now each beat costs him many times more than usual, so they come less often"),
         MOBILE("on mobile data, beats are every 3 s")

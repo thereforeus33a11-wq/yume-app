@@ -175,20 +175,20 @@ internal class FixedLines(
          * the loudspeaker's echo does to it, as the physical fact it is.
          */
         const val MIC_OPEN_FACTS =
-            "nothing of yours waits for it: your voice goes on as you write it. on the loudspeaker that microphone hears your voice too, " +
-                "so what he says over you is lost to it there; with earbuds in, it hears him over your voice"
+            "nothing of mine waits for it: my voice goes on as i write it. on the loudspeaker that microphone hears my voice too, " +
+                "so what he says over me is lost to it there; with earbuds in, it hears him over my voice"
 
         /** What her stream is told when he said her name and the phone opened its microphone for what he says next. */
         fun nameTold(said: String): String =
-            "he said your name ($said). the phone opened its microphone for what he says next and gives it to you as his voice; $MIC_OPEN_FACTS"
+            "he said my name ($said). the phone opened its microphone for what he says next and gives it to me as his voice; $MIC_OPEN_FACTS"
 
         /** What she is told when a microphone the phone opened for him heard her own voice from the loudspeaker instead. */
         const val OWN_VOICE_HEARD_TOLD =
-            "the phone's microphone, open for what he says next, heard your own voice from the loudspeaker: it took nothing of it as his"
+            "the phone's microphone, open for what he says next, heard my own voice from the loudspeaker: it took nothing of it as his"
 
         /** ...and what she finds when she wakes, if he said it while she slept. */
         fun nameWhileAsleep(said: String): String =
-            "while you slept he said your name ($said). the phone opened its microphone for what he said next and gave it to you as his voice"
+            "while i slept he said my name ($said). the phone opened its microphone for what he said next and gave it to me as his voice"
 
         /** What her stream is told when he said the phone's own wake word, for a command of his. */
         fun phoneWordTold(said: String): String =
@@ -196,7 +196,7 @@ internal class FixedLines(
 
         /** ...and what she finds when she wakes, if he said it while she slept. */
         fun phoneWordWhileAsleep(said: String): String =
-            "while you slept he said the phone's wake word ($said). the phone opened its microphone for what he said next, as a command for itself"
+            "while i slept he said the phone's wake word ($said). the phone opened its microphone for what he said next, as a command for itself"
 
         /**
          * What her stream is told when the phone asks him to approve a plan in the app's own words:
@@ -205,12 +205,12 @@ internal class FixedLines(
          */
         fun approvalAsked(stepCount: String, hers: Boolean, wordsFromOutside: Boolean, onCardOnly: Boolean): String = buildString {
             append("what the phone asked him, in the app's own words: to approve ")
-            append(if (hers) "the plan made from your command" else "a plan")
+            append(if (hers) "the plan made from my command" else "a plan")
             append(" (").append(stepCount).append(") before it runs")
-            if (hers) append(". it shows him your >> line as you wrote it")
-            if (hers && wordsFromOutside) append(", and says its words came from outside the two of you, so it asks him first")
+            if (hers) append(". it shows him my >> line as i wrote it")
+            if (hers && wordsFromOutside) append(", and says its words came from outside the two of us, so it asks him first")
             append(if (onCardOnly) ". only his tap in the chat can approve this one: a saved macro in it sends words, which are listed there" else ". it waits for his yes or no")
-            append(". nothing was said in your voice")
+            append(". nothing was said in my voice")
         }
 
         /** What her stream is told when he said yes aloud to a plan that only a tap may approve. */
@@ -220,7 +220,7 @@ internal class FixedLines(
 
         /** What her stream is told when a yes or a no was heard while her own voice sounded, and was not taken as his. */
         const val NOT_HIS_ANSWER_TOLD =
-            "the phone was listening for his yes or no to a plan while your voice was sounding. " +
+            "the phone was listening for his yes or no to a plan while my voice was sounding. " +
                 "what it heard then was not taken as his answer: the plan still waits for him"
     }
 }
