@@ -508,7 +508,7 @@ class PersonaOwnTimeTest {
     @Test
     fun `she is told both of his numbers, which moment of the day this is, and what the default is`() {
         val block = PersonaOwnTime.momentBlock(facts(number = 3))
-        assertTrue(block.contains("what this time takes, once: each moment is one model call."))
+        assertTrue(block.contains("what this time takes, once: each moment is one request to your brain."))
         assertTrue(block.contains("his settings let you have at most 24 moments in any 24 hours, no two closer than 15 min."))
         assertTrue(block.contains("this is number 3 of 24; 21 are left."))
         // Said once, low in the block, after what the time is for and the marks; and not as what it costs him.
@@ -516,7 +516,7 @@ class PersonaOwnTimeTest {
             for (actions in listOf(true, false)) {
                 val told = PersonaOwnTime.momentBlock(facts(rein = rein, actions = actions))
                 assertFalse("$rein $actions", told.contains("costs him"))
-                assertEquals("$rein $actions", 1, Regex("""one model call""").findAll(told).count())
+                assertEquals("$rein $actions", 1, Regex("""one request to your brain""").findAll(told).count())
                 assertEquals("$rein $actions", 1, Regex("""his settings let you have at most""").findAll(told).count())
                 assertTrue(told.indexOf("what this time takes, once:") > told.indexOf("you can also let the moment pass"))
                 assertTrue(told.indexOf("what this time takes, once:") < told.indexOf("about this moment:"))
@@ -694,9 +694,9 @@ class PersonaOwnTimeTest {
 
     @Test
     fun `she is told that a command which is carried out takes more than the moment's one call`() {
-        val cost = "a command that is carried out takes further model calls on top of the moment's own: one to plan it, " +
+        val cost = "a command that is carried out takes further requests to your brain on top of the moment's own: one to plan it, " +
             "and there can be more while the plan runs. " +
-            "the day's count counts moments, not those calls."
+            "the day's count counts moments, not those requests."
         assertEquals(cost, PersonaOwnTime.COMMAND_COST)
         // Said exactly where a command can be carried out, and nowhere else: once, with the rest of what the time takes.
         for (rein in PersonaRein.entries) {
@@ -720,7 +720,7 @@ class PersonaOwnTimeTest {
         assertFalse(summary.contains("persona.resultLine("))
         // And her prompt for a reply says the same in short.
         val own = PersonaOwnTime.appFacts(true, bounds, Wake.Unset, now, hostCanRead = false).last()
-        assertTrue(own.contains("Each moment is one model call on his key, and a command you start from one costs further calls;"))
+        assertTrue(own.contains("Each moment is one request to your brain on his key, and a command you start from one costs further requests;"))
     }
 
     @Test

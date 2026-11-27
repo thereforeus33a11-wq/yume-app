@@ -342,7 +342,7 @@ object OutingPrompt {
         } else {
             append("he does not see what the describer wrote or what you think of it: the app lists for him only that you looked, ")
             append("through which camera and when.\n")
-            append("the describer is not you: a model given only the picture and one fixed instruction. ")
+            append("the describer is not you: it is given only the picture and one fixed instruction. ")
             append("you do not see the picture, and its words can be wrong.\n")
         }
         if (inStream) {

@@ -170,7 +170,7 @@ class PersonaWordingTest {
         // With her on, an idle phone shows nothing: no state of hers is shown, and idle is no work of the phone's.
         assertEquals("", chatStatusText(AgentState.Idle, runningElsewhere = false, personaActive = true))
         assertEquals("Online & Ready", chatStatusText(AgentState.Idle, runningElsewhere = false, personaActive = false))
-        assertEquals("Say something, or give a command...", chatInputHint(true))
+        assertEquals("Say something...", chatInputHint(true))
         assertEquals("Ask OpenDroid to run an autonomous task...", chatInputHint(false))
     }
 

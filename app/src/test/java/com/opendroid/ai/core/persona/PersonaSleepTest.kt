@@ -495,7 +495,7 @@ class PersonaSleepTest {
         assertTrue(told, told.contains("A message of his reaches you in your sleep, as a buzz reaches someone asleep, and wakes you. A command he gives the phone does not reach your sleep."))
         assertFalse(told, told.contains("dont wake me"))
         assertTrue(told, told.contains("A sleep of 3 h or more has one sleep pass, 20 min after you lie down, at most one in 12 h unless the last one did not come about"))
-        assertTrue(told, told.contains("in one more model call on his key, which is not one of the day's moments. One that did not come about"))
+        assertTrue(told, told.contains("in one more request to your brain on his key, which is not one of the day's moments. One that did not come about"))
         // An owed pass comes in a short sleep too, until it has failed in a few sleeps in a row: she is told so, by the numbers.
         assertTrue(
             told,
@@ -531,7 +531,7 @@ class PersonaSleepTest {
         assertTrue(reply, reply.contains("You wake when sleep lets you go: earlier, later or about when you wrote, and not much past a time on a clock; and a sleep is 30 min at least and 16 h at most. << sleep: alone is your usual, which is 7 h now."))
         assertTrue(reply, reply.contains("While you sleep nothing comes from you: no moment of your own, no line, no notification."))
         assertTrue(reply, reply.endsWith("A message of his reaches you in your sleep, as a buzz reaches someone asleep, and wakes you. A command he gives the phone does not reach your sleep."))
-        for (left in listOf("sleep pass", "A real rest is long", "How you sleep is not set", "cannot read stays a thought", "model call")) {
+        for (left in listOf("sleep pass", "A real rest is long", "How you sleep is not set", "cannot read stays a thought", "model call", "request to your brain")) {
             assertFalse(left, reply.contains(left))
         }
         // The rest is said where she lies down most: in a moment of her own, and in full.

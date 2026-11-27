@@ -832,7 +832,7 @@ internal fun chatStatusText(state: AgentState, runningElsewhere: Boolean, person
 
 /** The hint in the empty input field: hers, the stock one, or none until it is known which. */
 internal fun chatInputHint(personaActive: Boolean?): String = when (personaActive) {
-    true -> "Say something, or give a command..."
+    true -> "Say something..."
     false -> "Ask OpenDroid to run an autonomous task..."
     null -> ""
 }

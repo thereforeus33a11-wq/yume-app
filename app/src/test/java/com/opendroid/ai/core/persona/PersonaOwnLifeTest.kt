@@ -127,7 +127,7 @@ class PersonaOwnLifeTest {
         assertTrue(both.contains("      go: read <what you want to know, or an https link>   the app looks your words up on wikipedia, or opens your link, and you read what you open."))
         assertTrue(both.contains("      go: news [japan | world | <a topic>]                  the latest headlines from your feeds, or a news search for your topic, and you open what grabs you."))
         // What a step takes is said once, in the cost line, not here.
-        assertFalse(both.contains("each step is one model call"))
+        assertFalse(both.contains("each step is one request to your brain"))
         assertTrue(both.contains("it ends when you are done, when its 15 minutes or 12 steps run out, when he presses stop, or when you lie down to sleep."))
         assertFalse(both.contains("venice"))
         // After the command line and the picture line, before next:.
@@ -156,13 +156,13 @@ class PersonaOwnLifeTest {
     @Test
     fun `the cost line counts his calls on her own while her own life is on`() {
         val on = PersonaOwnTime.costLine(facts())
-        assertFalse(on.contains("the day's count counts moments, not those calls."))
+        assertFalse(on.contains("the day's count counts moments, not those requests."))
         assertTrue(on.contains("one to plan it, and there can be more while the plan runs."))
-        assertTrue(on.endsWith("his settings also allow 150 model calls on your own in any 24 hours, of every kind: moments, commands, and each step of an outing. 120 are left. an outing starts only while 20 or more are left."))
+        assertTrue(on.endsWith("his settings also allow 150 requests to your brain on your own in any 24 hours, of every kind: moments, commands, and each step of an outing. 120 are left. an outing starts only while 20 or more are left."))
         val unread = PersonaOwnTime.costLine(facts(life(left = null)))
         assertTrue(unread.endsWith("how many are left cannot be read now, so no outing starts."))
         val off = PersonaOwnTime.costLine(facts(life = null))
-        assertTrue(off.endsWith("the day's count counts moments, not those calls."))
+        assertTrue(off.endsWith("the day's count counts moments, not those requests."))
         assertFalse(off.contains("calls on your own"))
     }
 

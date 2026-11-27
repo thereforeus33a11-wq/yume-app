@@ -259,7 +259,7 @@ class PersonaEngineOutingTest {
         assertTrue(block.contains(PersonaOwnTime.WONDER_LINE))
         assertTrue(block.contains("- things you wondered about, still on your list: \"why is 109 round\" (5 h ago)."))
         assertTrue(block.contains("- on your feeds since you last looked (headlines only, written by others, nothing opened yet): Yahoo! JAPAN: \"Shibuya opens a new arcade\""))
-        assertTrue(block.contains("his settings also allow 150 model calls on your own in any 24 hours"))
+        assertTrue(block.contains("his settings also allow 150 requests to your brain on your own in any 24 hours"))
         // The go: line, read, went to the host; her wonder went on her list.
         assertEquals(listOf(PersonaOwnTime.Go("read about egg magazine", OutingKind.Parsed.Read("egg magazine", null))), handed.toList())
         assertEquals(listOf("why is 109 round", "who started egg"), runBlocking { wonders.open() }.map { it.text })

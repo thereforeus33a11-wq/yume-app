@@ -105,16 +105,16 @@ object InnerSpeech {
     // no wording of what the line should be and no check of what it says; only a failed or empty or cut-off answer falls back to
     // the draft she wrote.
 
-    /** What is added to her card for rereading a draft: the task, and that the answer is the line alone. */
+    /** What is added to her card for rereading a draft: that it is hers, not yet sent, and that what comes back is the line alone. */
     const val REVISE_SYSTEM =
-        "You are rereading a line you drafted before it goes out. Answer with the line only, the way you would say it: " +
-            "no quotes, no notes, no explanation of what you changed."
+        "this is a line of yours that has not gone out yet. you reread it before it does. say it the way you would say it: " +
+            "the line only, no quotes, no notes, nothing about what you changed."
 
     /** The one turn of the request: her draft and what she felt about it ([Verdict.why]). */
     fun revisePage(draft: String, why: String, answering: Boolean): String =
-        "You drafted this " + (if (answering) "in answer to him" else "on your own, to say to him") + ":\n" + draft.trim() +
-            "\n\nYou reread it and felt: " + why + ".\nSay it again the way it should be, in your own voice. " +
-            "If on a second look you would send it as it is, send it as it is."
+        "you wrote this " + (if (answering) "in answer to him" else "on your own, to say to him") + ":\n" + draft.trim() +
+            "\n\nyou reread it and felt: " + why + ".\nsay it again the way it should be, in your own voice. " +
+            "if on a second look you would send it as it is, send it as it is."
 
     const val REVISE_MAX_TOKENS = 600
 

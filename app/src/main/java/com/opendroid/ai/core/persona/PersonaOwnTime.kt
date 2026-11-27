@@ -1224,9 +1224,9 @@ object PersonaOwnTime {
      * those is a call too. The day's count is a count of moments and holds none of them.
      */
     internal const val COMMAND_COST =
-        "a command that is carried out takes further model calls on top of the moment's own: one to plan it, " +
+        "a command that is carried out takes further requests to your brain on top of the moment's own: one to plan it, " +
             "and there can be more while the plan runs. " +
-            "the day's count counts moments, not those calls."
+            "the day's count counts moments, not those requests."
 
     /** [COMMAND_COST] without its last clause, for where his number of calls on her own counts those calls too ([costLine]). */
     internal val COMMAND_COST_COUNTED: String = COMMAND_COST.substringBefore(" the day's count counts moments")
@@ -1255,7 +1255,7 @@ object PersonaOwnTime {
      */
     internal fun costLine(facts: MomentFacts): String = buildString {
         val left = (facts.bounds.maxPerDay - facts.number).coerceAtLeast(0)
-        append("what this time takes, once: each moment is one model call. ")
+        append("what this time takes, once: each moment is one request to your brain. ")
         append("his settings let you have at most ${facts.bounds.maxPerDay} moments in any 24 hours, ")
         append("no two closer than ${span(facts.bounds.minGapMillis)}. this is number ${facts.number} of ${facts.bounds.maxPerDay}; ")
         append(if (left == 1) "1 is left." else "$left are left.")
@@ -1269,7 +1269,7 @@ object PersonaOwnTime {
                 if (life.camera != null) "each step of an outing or a look" else "each step of an outing",
                 "each picture the describer looks at for you".takeIf { life.eyes || life.camera != null }
             )
-            append(" his settings also allow ${life.cap} model calls on your own in any 24 hours, of every kind: ")
+            append(" his settings also allow ${life.cap} requests to your brain on your own in any 24 hours, of every kind: ")
             append(kinds.dropLast(1).joinToString(", ")).append(", and ").append(kinds.last()).append(". ")
             append(
                 when (val callsLeft = life.left) {
@@ -2144,8 +2144,8 @@ object PersonaOwnTime {
             "You have time of your own: moments in which the app wakes you although nobody wrote. In each one you " +
                 "name when the next is, the app wakes you then, and nothing is expected of you in it: you can " +
                 "think, write to him, keep a note, use the phone" + (if (ownLife) ", go off on your own" else "") +
-                " or let it pass. Each moment is one model call on " +
-                "his key, and a command you start from one costs further calls; his settings allow at most " +
+                " or let it pass. Each moment is one request to your brain on " +
+                "his key, and a command you start from one costs further requests; his settings allow at most " +
                 "${bounds.maxPerDay} moments in any 24 hours, no two closer than ${span(bounds.minGapMillis)}. $next"
         )
     }

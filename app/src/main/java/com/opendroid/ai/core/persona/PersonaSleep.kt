@@ -492,7 +492,7 @@ object PersonaSleep {
             "a command he gives the phone does not reach your sleep."
         // Her sleep pass in her stream: no word of a model or a key, and it is no beat of hers.
         val passCall = if (inStream) "once more, in a pass of your brain outside your stream"
-        else "in one more model call on his key, which is not one of the day's moments"
+        else "in one more request to your brain on his key, which is not one of the day's moments"
         // In a reply only what lying down from it does; a moment of hers and her sleep pass have the rest.
         if (brief) return capitalised(listOf(range, nothingFromYou, wakes).joinToString(" "))
         // In her stream what a person would know of it: that she goes over herself in a long sleep, and what ends that, with
