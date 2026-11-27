@@ -478,13 +478,14 @@ class PhoneSpace(
         val typing = if (area != null && kb != null) motion.typing(words, kb, area, body) else null
         val at = clock()
         // On the keyboard's real keys (1.0.21): each press a touch of hers on the key the thumb landed nearest, her typos
-        // and her fixes real; she reads the box back. Only for letters and spaces on a keyboard that was found, and not
-        // where the keys failed her before in this app. Otherwise, or if the keys do not take, the text goes in as before.
+        // and her fixes real; she reads the box back. 1.0.22: capitals go through shift and digits and marks through the
+        // symbols layer, each a press of its own. Only on a keyboard that was found, and not where the keys failed her
+        // before in this app. Otherwise, or if the keys do not take, the text goes in as before (set text).
         val pkg = s?.packageName.orEmpty()
         val inner = com.opendroid.ai.core.life.inner.InnerLife.current
         val experience = inner?.app(pkg) ?: com.opendroid.ai.core.life.inner.Experience.App()
         val realKeys = typing != null && s?.keyboard != null &&
-            words.all { (it.isLetter() && it.code < 128) || it == ' ' } && com.opendroid.ai.core.life.inner.Experience.tryRealKeys(experience)
+            words.all { MotorModel.layerOf(it) != null } && com.opendroid.ai.core.life.inner.Experience.tryRealKeys(experience)
         val byKeys = if (realKeys && typing != null) tapKeys(field, typing, body) else null
         if (realKeys) inner?.learnedApp(pkg) { a -> com.opendroid.ai.core.life.inner.Experience.typedOnKeys(a, byKeys != null) }
         // Her words go in by the accessibility service, not by a touch: only what the app reports is hers.
@@ -515,7 +516,8 @@ class PhoneSpace(
     /**
      * Her typing as real touches on the keyboard ([MotorModel.Typing]): every press is a tap where the thumb landed (the wrong
      * key too, and the backspaces that fix it), timed by the same model. When it is over she reads the box back; what it shows
-     * is what she typed (letter case is the keyboard's own). Returns null when a tap was not taken or the box shows something
+     * is what she typed (letter case is the keyboard's own: a keyboard that capitalises a sentence for her has done so, and a
+     * shift she pressed on top of that is what a person would have done too). Returns null when a tap was not taken or the box shows something
      * else entirely, so the caller puts the text in the other way.
      */
     private class ByKeys(val shown: String, val fact: String)
@@ -538,6 +540,9 @@ class PhoneSpace(
         val matches = shown.trim().equals(want.trim(), ignoreCase = true)
         // Something else entirely (the keys went to another place): not taken. A near miss (its own autocorrect) is hers to leave.
         if (!matches && shown.length < want.length / 2) return null
+        // A digit or a mark she typed through the symbols layer that is not in the box: the layer was not what she thought it was.
+        fun marks(t: String) = t.count { !it.isLetter() && it != ' ' }
+        if (!matches && marks(want) > 0 && marks(shown) != marks(want)) return null
         val fact = when {
             typing.typos == 0 -> "you typed it on the real keys, ${mm(typing.totalMillis / 1_000.0)} s, every key right"
             matches -> "you typed it on the real keys, ${mm(typing.totalMillis / 1_000.0)} s: ${typing.typos} wrong key(s), you noticed and fixed them"

@@ -214,4 +214,54 @@ class MotorModelTest {
         assertTrue(MotorModel.corrections(Body(hurry = 0.0)) > MotorModel.corrections(Body(hurry = 1.0)))
         assertEquals(1, MotorModel.corrections(Body(hurry = 1.0)))
     }
+
+    @Test
+    fun `capitals go through shift and digits and marks through the symbols layer, each a press of its own`() {
+        val area = HumanMotion.Area(1080, 2520, 2.75f)
+        val kb = Box(0, 1500, 1080, 2520)
+        val keys = MotorModel.Keys(kb)
+        val t = MotorModel.typing("Hi 5!", kb, area, Body(), Noise.NONE)
+        assertEquals("Hi 5!", t.finalText)
+        assertEquals(0, t.typos)
+        // shift, h, i, space, ?123, 5, ! : seven presses, every one placed on the keyboard.
+        assertEquals(7, t.events.size)
+        assertTrue(t.events.all { it.x != null && it.y != null })
+        val shiftPress = t.events[0]
+        assertEquals(keys.shift.first, shiftPress.x!!, 1.0)
+        // The text is unchanged by the key that only changes the layer.
+        assertEquals("", shiftPress.text)
+        assertEquals("H", t.events[1].text)
+        val layerPress = t.events[4]
+        assertEquals(keys.layerKey.first, layerPress.x!!, 1.0)
+        assertEquals("Hi ", layerPress.text)
+        // The five is in the digit row of the symbols layer, above the letters.
+        val five = t.events[5]
+        assertEquals("Hi 5", five.text)
+        assertTrue(five.y!! < keys.space.second)
+        assertEquals(keys.place('5')!!.x, five.x!!, 1.0)
+        assertEquals(MotorModel.Layer.SYMBOLS, keys.place('!')!!.layer)
+    }
+
+    @Test
+    fun `every printable key has a layer, and what has none is typed another way`() {
+        for (c in "abcxyzABCXYZ 09,.!?@#\$_&-+()/*\"':;") assertTrue(c.toString(), MotorModel.layerOf(c) != null)
+        assertEquals(null, MotorModel.layerOf('\u00e9'))
+        assertEquals(null, MotorModel.layerOf('~'))
+        val kb = Box(0, 1500, 1080, 2520)
+        val t = MotorModel.typing("a\u00e9", kb, HumanMotion.Area(1080, 2520, 2.75f), Body(), Noise.NONE)
+        assertEquals("a\u00e9", t.finalText)
+        assertEquals(null, t.events.last().x)
+    }
+
+    @Test
+    fun `real typing with digits and capitals still makes and fixes her slips`() {
+        val area = HumanMotion.Area(1080, 2520, 2.75f)
+        val kb = Box(0, 1500, 1080, 2520)
+        var fixed = 0
+        for (seed in 0 until 300) {
+            val t = MotorModel.typing("Meet at 7, ok?", kb, area, Body(fatigue = 0.5, hurry = 0.4), Noise.of(Random(seed.toLong())))
+            if (t.typos > 0 && t.finalText == "Meet at 7, ok?") fixed++
+        }
+        assertTrue("fixed $fixed", fixed > 5)
+    }
 }

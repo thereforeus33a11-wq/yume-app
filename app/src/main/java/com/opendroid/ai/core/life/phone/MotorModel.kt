@@ -402,27 +402,71 @@ object MotorModel {
 
     private val ROWS = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
 
-    /** A real keyboard's key positions in a box [kb]: letters in their three rows, the space bar below, backspace right of the last row. */
+    /** The symbols layer the "?123" key opens, in the usual phone layout: digits, then marks in two rows. */
+    private val SYMBOL_ROWS = listOf("1234567890", "@#\$_&-+()/", "*\"':;!?")
+
+    enum class Layer { LETTERS, SYMBOLS }
+
+    /** Where a character is on the keyboard: on which layer, where, and whether shift is pressed first. */
+    class Place(val layer: Layer, val x: Double, val y: Double, val shift: Boolean)
+
+    /** Which layer a character is on, or null where the keyboard here has no key for it (typed another way). */
+    fun layerOf(c: Char): Layer? = when {
+        c == ' ' || c == ',' || c == '.' || (c in 'a'..'z') || (c in 'A'..'Z') -> Layer.LETTERS
+        SYMBOL_ROWS.any { c in it } -> Layer.SYMBOLS
+        else -> null
+    }
+
+    /**
+     * A real keyboard's key positions in a box [kb]: the letters in their three rows, the space bar, comma and period on the
+     * bottom row, shift at the left of the last row and backspace at its right; the "?123" key at the bottom left opens the
+     * symbols layer (digits in the top row, marks below), where the same place is "ABC" and brings the letters back.
+     * Keyboards differ; a press that does not do what she meant is read back in the box and typed the other way.
+     */
     class Keys(val kb: Box) {
         val keyW = kb.width / 10.0
         val keyH = kb.height / 4.0
         private fun rowY(i: Int) = kb.top + keyH * (i + 0.5)
         val space = Pair(kb.left + kb.width * 0.5, rowY(3))
         val backspace = Pair(kb.left + kb.width * 0.93, rowY(2))
+        val shift = Pair(kb.left + keyW * 0.75, rowY(2))
+        /** "?123" on the letters layer, "ABC" on the symbols layer: the same place. */
+        val layerKey = Pair(kb.left + keyW * 0.75, rowY(3))
+        private val comma = Pair(kb.left + keyW * 1.8, rowY(3))
+        private val period = Pair(kb.left + keyW * 8.3, rowY(3))
         private val letters: Map<Char, Pair<Double, Double>> = buildMap {
             ROWS.forEachIndexed { r, row ->
                 val offset = when (r) { 0 -> 0.5; 1 -> 1.0; else -> 1.5 }
                 row.forEachIndexed { i, c -> put(c, Pair(kb.left + keyW * (i + offset), rowY(r))) }
             }
         }
+        private val symbols: Map<Char, Pair<Double, Double>> = buildMap {
+            SYMBOL_ROWS.forEachIndexed { r, row ->
+                val offset = if (r == 2) 1.5 else 0.5
+                row.forEachIndexed { i, c -> put(c, Pair(kb.left + keyW * (i + offset), rowY(r))) }
+            }
+        }
 
         fun center(c: Char): Pair<Double, Double>? = if (c == ' ') space else letters[c.lowercaseChar()]
 
-        /** The key nearest [x], [y]: a letter, the space bar or backspace. */
-        fun nearest(x: Double, y: Double): Char {
+        /** Where [c] is: its layer, its key, and whether shift comes first; null where this keyboard has no key for it. */
+        fun place(c: Char): Place? {
+            val layer = layerOf(c) ?: return null
+            return when {
+                c == ' ' -> Place(layer, space.first, space.second, false)
+                c == ',' -> Place(layer, comma.first, comma.second, false)
+                c == '.' -> Place(layer, period.first, period.second, false)
+                layer == Layer.LETTERS -> letters[c.lowercaseChar()]?.let { Place(layer, it.first, it.second, c.isUpperCase()) }
+                else -> symbols[c]?.let { Place(layer, it.first, it.second, false) }
+            }
+        }
+
+        /** The key nearest [x], [y] on [layer]: a letter or a mark, the space bar, comma, period or backspace. */
+        fun nearest(x: Double, y: Double, layer: Layer = Layer.LETTERS): Char {
             var best = ' '
             var bestD = Double.MAX_VALUE
-            for ((c, p) in letters + (' ' to space) + ('\b' to backspace)) {
+            val keys = (if (layer == Layer.LETTERS) letters else symbols) + (' ' to space) + (',' to comma) + ('.' to period) + ('\b' to backspace)
+            for ((c, p) in keys) {
                 val d = (p.first - x) * (p.first - x) + (p.second - y) * (p.second - y)
                 if (d < bestD) { bestD = d; best = c }
             }
@@ -454,25 +498,40 @@ object MotorModel {
         var corrections = 0
         var rounds = 0
         var i = 0
-        fun press(wanted: Char): Char {
-            val target = keys.center(wanted)
-            if (target == null) {
-                // A digit or a mark: another layer of the keyboard, one reach, typed as it is.
-                val mt = movementSeconds(3 * keyMm, keyMm, body, KEY_A, KEY_B) + 0.3 * slowness(body)
-                clock += mt
-                events += KeyEvent(buffer.toString() + wanted, (mt * 1_000).roundToLong(), false)
-                return wanted
-            }
+        var layer = Layer.LETTERS
+        fun delayNow(): Long = ((clock - events.sumOf { it.delayMillis } / 1_000.0) * 1_000).roundToLong().coerceAtLeast(1L)
+        // One reach to [target] and where the thumb came down.
+        fun reach(target: Pair<Double, Double>): Pair<Double, Double> {
             val distMm = sqrt((target.first - at.first) * (target.first - at.first) + (target.second - at.second) * (target.second - at.second)) / s
             val mt = movementSeconds(distMm, keyMm, body, KEY_A, KEY_B)
             val sd = endpointSd(peakSpeed(distMm, mt), body)
-            val x = target.first + noise.gauss() * sd * s
-            val y = target.second + (PARALLAX_MM + noise.gauss() * sd) * s
-            val hit = keys.nearest(x, y)
-            lastX = x
-            lastY = y
-            at = keys.center(hit) ?: (x to y)
             clock += mt
+            return (target.first + noise.gauss() * sd * s) to (target.second + (PARALLAX_MM + noise.gauss() * sd) * s)
+        }
+        // A key that changes what the keyboard shows (shift, "?123", "ABC"): a press of its own, big and not mistaken for another.
+        fun pressChange(target: Pair<Double, Double>) {
+            val landed = reach(target)
+            at = target
+            events += KeyEvent(buffer.toString(), delayNow(), false, landed.first, landed.second)
+        }
+        fun press(wanted: Char): Char {
+            val place = keys.place(wanted)
+            if (place == null) {
+                // A key this keyboard here has no place for: one reach, typed as it is.
+                val mt = movementSeconds(3 * keyMm, keyMm, body, KEY_A, KEY_B) + 0.3 * slowness(body)
+                clock += mt
+                return wanted
+            }
+            if (place.layer != layer) {
+                pressChange(keys.layerKey)
+                layer = place.layer
+            }
+            if (place.shift) pressChange(keys.shift)
+            val landed = reach(place.x to place.y)
+            val hit = keys.nearest(landed.first, landed.second, layer)
+            lastX = landed.first
+            lastY = landed.second
+            at = if (hit == '\b') keys.backspace else keys.place(hit)?.let { it.x to it.y } ?: landed
             return hit
         }
         var landX = 0.0
@@ -493,10 +552,11 @@ object MotorModel {
                 if (i > 0 && buffer.length < i) i = buffer.length
                 continue
             }
-            val typed = if (wanted.lowercaseChar() == hit || keys.center(wanted) == null) wanted else hit
-            val wrong = keys.center(wanted) != null && wanted.lowercaseChar() != hit
+            val placed = keys.place(wanted)
+            val typed = if (wanted.lowercaseChar() == hit || placed == null) wanted else if (placed.shift) hit.uppercaseChar() else hit
+            val wrong = placed != null && wanted.lowercaseChar() != hit
             buffer.append(typed)
-            events += KeyEvent(buffer.toString(), (if (events.isEmpty()) clock else (clock - events.sumOf { it.delayMillis } / 1_000.0)).times(1_000).roundToLong().coerceAtLeast(1L), wrong, landX, landY)
+            events += KeyEvent(buffer.toString(), (if (events.isEmpty()) clock else (clock - events.sumOf { it.delayMillis } / 1_000.0)).times(1_000).roundToLong().coerceAtLeast(1L), wrong, landX.takeIf { placed != null }, landY.takeIf { placed != null })
             if (wrong) {
                 typos++
                 if (errorAt < 0) { errorAt = buffer.length - 1; errorSince = clock }
