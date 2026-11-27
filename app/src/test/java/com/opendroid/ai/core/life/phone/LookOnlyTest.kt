@@ -247,7 +247,7 @@ class LookOnlyTest {
     }
 
     @Test
-    fun `1_0_18 - a sign-in or a payment is not a gate; the store and a permission screen still are`() {
+    fun `1_0_18 - a sign-in or a payment is not a gate, and the store and a permission screen still are`() {
         fun on(vararg nodes: ScreenNode, pkg: String = "com.zhiliaoapp.musically") = Screen(pkg, 1080, 2520, nodes.toList())
         val text = { t: String -> ScreenNode(text = t, bounds = Box(100, 900, 980, 1000)) }
         assertNull(LookOnly.gate(on(text("Log in to TikTok"))))
