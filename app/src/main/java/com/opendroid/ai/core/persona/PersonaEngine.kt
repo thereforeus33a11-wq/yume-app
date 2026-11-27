@@ -897,7 +897,13 @@ class PersonaEngine @Inject constructor(
      * herself are taken out. [sleep] is the sleep one of those lines asks for
      * ([PersonaSleep.askedIn]): what was read off the line, never the line itself.
      */
-    class Heard(val text: String, val keptThoughts: Boolean, val sleep: PersonaSleep.Ask? = null)
+    class Heard(
+        val text: String,
+        val keptThoughts: Boolean,
+        val sleep: PersonaSleep.Ask? = null,
+        /** 1.0.19: a `go:` line among her thoughts in a reply, as one in a moment of hers: the loop hands it to her outings. */
+        val go: PersonaOwnTime.Go? = null
+    )
 
     /**
      * Takes the lines she marked as thoughts ([PersonaThoughtLines]) out of [reply] and
@@ -911,7 +917,7 @@ class PersonaEngine @Inject constructor(
         if (split.thoughts.isNotBlank()) keepThought(split.thoughts, System.currentTimeMillis())
         // A << go: stop among them ends the outing she is on, as a << sleep: line puts her to sleep.
         if (PersonaOwnTime.stopsOuting(split.thoughts)) ownLife.stopOuting()
-        return Heard(split.text, split.marked, PersonaSleep.askedIn(split.thoughts))
+        return Heard(split.text, split.marked, PersonaSleep.askedIn(split.thoughts), PersonaOwnTime.goInThoughts(split.thoughts))
     }
 
     private suspend fun withoutThoughts(response: LLMResponse): LLMResponse =

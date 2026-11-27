@@ -2566,6 +2566,18 @@ class AgentLoop @Inject constructor(
             // The lines she marked as kept to herself go to her own store here, before
             // anything else looks at the reply: nothing below ever sees them.
             val heard = if (personaOn) persona.withoutThoughts(wholeReply) else null
+            // 1.0.19: a go: line among her thoughts in a reply starts as one in a moment of hers does: he is with her, so right now.
+            heard?.go?.let { go ->
+                scope.launch {
+                    try {
+                        outings.get().go(go.words, go.parsed, System.currentTimeMillis())
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        android.util.Log.w("AgentLoop", "Her go: from a reply did not start: ${e.javaClass.simpleName}")
+                    }
+                }
+            }
             val replyText = heard?.text ?: wholeReply
             // A last line starting with ">>" is a command of her own, not something she said.
             val ownAction = if (personaOn) {

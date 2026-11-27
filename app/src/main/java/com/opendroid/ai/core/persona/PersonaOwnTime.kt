@@ -776,6 +776,16 @@ object PersonaOwnTime {
     fun stopsOuting(thoughts: String): Boolean =
         thoughts.lines().any { line -> marked(line, OutingKind.MARK)?.let(OutingKind::isStop) == true }
 
+    /**
+     * 1.0.19: the `go:` line among the lines she kept to herself in a reply ([thoughts], without their marker), as one in a
+     * moment of hers: the last that is not `go: stop` and that the app can read. Null where there is none.
+     */
+    fun goInThoughts(thoughts: String): Go? {
+        val words = thoughts.lines().mapNotNull { line -> marked(line, OutingKind.MARK) }
+            .filterNot(OutingKind::isStop).lastOrNull() ?: return null
+        return Go(words, OutingKind.parse(words)).takeIf { it.runs }
+    }
+
     // ── What a moment of hers comes to ───────────────────────────────────────────────
 
     private const val SAY = "say:"
@@ -2002,10 +2012,26 @@ object PersonaOwnTime {
         life.doing?.let { doing ->
             if (life.onHisScreen) {
                 // His screen is his again the moment he is there: it never waits for the talk.
-                add("You were $doing when he wrote. That ends it: the app gives him his screen back as it was.")
+                add("You were $doing when he wrote. It goes on while he writes or talks to you, on his phone with him; << go: stop among your thoughts ends it.")
             } else {
                 add("You were $doing when he wrote. It goes on while he writes or talks to you; << go: stop among your thoughts ends it.")
             }
+        }
+        // 1.0.19: her hands on his phone in a reply too: a << go: line among her thoughts takes her there once the reply is over.
+        if (life.phone != null) {
+            add(
+                "Your hands are on his phone in a reply too: a line you keep to yourself that starts << go: scroll <app>, << go: watch <app> or " +
+                    "<< go: look <app> takes you there as soon as this reply is over, " + phoneLine(life.phone).substringAfter("you go on his phone, ").trim()
+            )
+        } else {
+            life.screenWhy.let { why ->
+                when (why) {
+                    com.opendroid.ai.core.life.OwnLifeLink.ScreenWhy.NO_HANDS -> SCREEN_NEEDS_HIM
+                    com.opendroid.ai.core.life.OwnLifeLink.ScreenWhy.LEND_OFF -> SCREEN_LEND_OFF
+                    com.opendroid.ai.core.life.OwnLifeLink.ScreenWhy.NO_APPS -> SCREEN_NO_APPS
+                    else -> null
+                }
+            }?.let { add(it) }
         }
         // Where her moments are offered a look: so that she knows she has one, and that a reply has none.
         life.camera?.let { camera ->

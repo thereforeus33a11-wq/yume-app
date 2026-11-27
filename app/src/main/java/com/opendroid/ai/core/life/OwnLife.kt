@@ -109,7 +109,11 @@ interface OwnLifeLink {
         /** A look through the camera as her moments are offered it now, or null when they are not. */
         val camera: CameraLook.Offer? = null,
         /** What she is doing now is time on his screen, lent: his talk ends it, it does not wait. */
-        val onHisScreen: Boolean = false
+        val onHisScreen: Boolean = false,
+        /** 1.0.19: his apps as they are offered to her now, for a reply too, or null where they are not. */
+        val phone: com.opendroid.ai.core.life.phone.PhoneTime.Offer? = null,
+        /** 1.0.19: why no app of his is offered, where none is. */
+        val screenWhy: ScreenWhy = ScreenWhy.NONE
     )
 
     companion object {
@@ -271,9 +275,12 @@ class OwnLife internal constructor(
         // A look of hers is called off when he writes: it does not wait for him as an outing does.
         val kind = (herNow.now.value as? HerNow.Now.Doing)?.kind
         val looking = kind == HerLog.Kind.LOOK
+        val replyPhone = com.opendroid.ai.core.life.phone.PhoneTime.offer(config, phoneTime, log.phoneMinutes(nowMillis), nowMillis)
         return OwnLifeLink.ForReply(
             done, herNow.inHerWords().takeUnless { looking }, camera = looks?.offer(config, nowMillis),
-            onHisScreen = kind in HerLog.PHONE_KINDS
+            onHisScreen = kind in HerLog.PHONE_KINDS,
+            phone = replyPhone,
+            screenWhy = screenWhy(config, replyPhone != null)
         )
     }
 
