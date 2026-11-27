@@ -69,7 +69,7 @@ class GlanceTest {
         assertEquals(PersonaActions.Whose.ECHO, whose)
         assertEquals(PersonaActions.Whose.HERS, PersonaActions.whoseWords("open youtube", emptyList(), false, outside))
         assertEquals(
-            "- on your feeds since you last looked (headlines only, written by others, nothing opened yet): Yahoo: \"Shibuya 109 reopens its eighth floor with a gyaru pop-up store\".",
+            "- on my feeds since i last looked (headlines only, written by others, nothing opened yet): Yahoo: \"Shibuya 109 reopens its eighth floor with a gyaru pop-up store\".",
             Glance.momentLine(headlines)
         )
     }

@@ -13,7 +13,7 @@ class EarsRoutingTest {
     private val t0 = 1_000_000L
 
     private fun heard(
-        text: String? = "so what did you read today",
+        text: String? = "so what did i read today",
         voice: Voice = Voice.NOT_ENROLLED,
         at: Long = t0,
         millis: Long = 2_000,
@@ -32,11 +32,11 @@ class EarsRoutingTest {
 
     @Test
     fun `her name makes speech said to her, as a whole word, in English and in kana`() {
-        assertEquals(EarsRouting.Why.NAME, EarsRouting.saidToHer(heard("Yume, what are you doing"), room()))
+        assertEquals(EarsRouting.Why.NAME, EarsRouting.saidToHer(heard("Yume, what am i doing"), room()))
         assertEquals(EarsRouting.Why.NAME, EarsRouting.saidToHer(heard("hey yumi come look at this"), room()))
         assertEquals(EarsRouting.Why.NAME, EarsRouting.saidToHer(heard("ユメちゃん、何してるの"), room()))
         // Not inside another word, and not an ordinary phrase that sounds like it.
-        assertNull(EarsRouting.saidToHer(heard("that was yummy, you may go"), room()))
+        assertNull(EarsRouting.saidToHer(heard("that was yummy, i may go"), room()))
         assertNull(EarsRouting.saidToHer(heard("夢を見た"), room()))
     }
 

@@ -121,7 +121,7 @@ class EarsWiringTest {
         val utc = TimeZone.getTimeZone("UTC")
         val at = java.util.Calendar.getInstance(utc).apply { clear(); set(2026, 10, 19, 16, 20) }.timeInMillis
         val status = HerEars.Status(HerEars.State.OPEN, null, true, at, 14, 9, 360)
-        assertEquals("Ears: open since 16:20; heard you 14 times today (9 to her); others 6 min, not kept.", HerEars.statusLine(status, utc))
+        assertEquals("Ears: open since 16:20; heard me 14 times today (9 to her); others 6 min, not kept.", HerEars.statusLine(status, utc))
         assertEquals("Ears: open since 16:20.", HerEars.statusLine(status.copy(heardHim = 0, toHer = 0, othersSeconds = 0), utc))
         assertNull(HerEars.statusLine(status.copy(switchedOn = false), utc))
     }

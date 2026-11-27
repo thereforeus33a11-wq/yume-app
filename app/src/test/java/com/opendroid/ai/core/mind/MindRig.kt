@@ -208,7 +208,7 @@ internal class RigSelf : MindSelf {
         if (sleepsUntil == null) return null
         sleepsUntil = null
         wokeAt = nowMillis
-        return "you were asleep: you woke to his message."
+        return "i was asleep: i woke to his message."
     }
     var kidInFront = false
     override suspend fun kidInFront(nowMillis: Long) = kidInFront

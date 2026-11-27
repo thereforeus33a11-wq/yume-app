@@ -14,12 +14,12 @@ class HisScreenWatchTest {
     fun `1_0_16 - a glance at his screen now and then, only when it changed, never a password, his gates or her own app`() {
         val watch = HisScreenWatch("com.opendroid.aiagent.yume")
         val t = 1_000_000L
-        val line = watch.glance(screen("com.twitter.android", "For you", "nene: kabukicho at 3am"), "X", t)
+        val line = watch.glance(screen("com.twitter.android", "For me", "nene: kabukicho at 3am"), "X", t)
         assertNotNull(line)
         assertTrue(line!!.startsWith("his screen, while he uses his phone: he is in X."))
         assertTrue(line.contains("nene: kabukicho at 3am"))
         // The same screen, or too soon: nothing.
-        assertNull(watch.glance(screen("com.twitter.android", "For you", "nene: kabukicho at 3am"), "X", t + HisScreenWatch.GAP_MILLIS + 1))
+        assertNull(watch.glance(screen("com.twitter.android", "For me", "nene: kabukicho at 3am"), "X", t + HisScreenWatch.GAP_MILLIS + 1))
         assertNull(watch.glance(screen("com.twitter.android", "Settings", "Display"), "X", t + 10_000))
         // Another app, after its shorter gap.
         assertNotNull(watch.glance(screen("com.google.android.youtube", "Home", "cat video"), "YouTube", t + HisScreenWatch.NEW_APP_GAP_MILLIS + 1))

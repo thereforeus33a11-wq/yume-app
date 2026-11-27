@@ -118,7 +118,7 @@ class HerOwnMindTest {
         // Without her record nothing stands under it.
         assertFalse(PersonaNotes.render(listOf(note), times = times).contains("before:"))
         // Nothing in it points at the change: it is what she thought, and when.
-        for (never in listOf("you changed", "changed your mind", "flip", "again")) assertFalse(never, page.contains(never))
+        for (never in listOf("i changed", "changed my mind", "flip", "again")) assertFalse(never, page.contains(never))
     }
 
     // ── A: never lost ──
@@ -134,7 +134,7 @@ class HerOwnMindTest {
         )
         fun cues(text: String) = PersonaLibraryText.terms(text)
         // His words about strong zero bring that one back, and nothing unrelated.
-        assertEquals(listOf("strong-zero"), PersonaNotes.pickBack(backs, cues("you still drink strong zero grapefruit?")).map { it.note.key })
+        assertEquals(listOf("strong-zero"), PersonaNotes.pickBack(backs, cues("i still drink strong zero grapefruit?")).map { it.note.key })
         // A key word counts twice: "wine" alone is enough.
         assertEquals(listOf("wine"), PersonaNotes.pickBack(backs, cues("wine tonight")).map { it.note.key })
         // At most three.
@@ -151,12 +151,12 @@ class HerOwnMindTest {
         val back = PersonaNotes.Back(Note(Kind.OPINION, "wine", "wine is ossan juice"), at(11, 3))
         val times = PersonaNotes.Times(emptyMap(), at(11, 24))
         val page = PersonaNotes.render(emptyList(), times = times, back = listOf(back))
-        assertEquals(PersonaNotes.BACK_HEADING + "\n- wine is ossan juice (written 21 days ago, from your archive)", page)
+        assertEquals(PersonaNotes.BACK_HEADING + "\n- wine is ossan juice (written 21 days ago, from my archive)", page)
         val keyed = PersonaNotes.renderKeyed(emptyList(), times = times, back = listOf(back))
-        assertTrue(keyed.text, keyed.text.contains("- opinion | wine | wine is ossan juice (written 21 days ago, from your archive)"))
+        assertTrue(keyed.text, keyed.text.contains("- opinion | wine | wine is ossan juice (written 21 days ago, from my archive)"))
         // Shown with its key: a note line under it is written over it, not beside it.
         assertEquals(setOf(back.note.storageKey), keyed.shownKeys)
-        assertEquals(Note(Kind.OPINION, "wine", "wine is ossan juice"), PersonaNotes.parseLine("opinion | wine | wine is ossan juice (written 21 days ago, from your archive)"))
+        assertEquals(Note(Kind.OPINION, "wine", "wine is ossan juice"), PersonaNotes.parseLine("opinion | wine | wine is ossan juice (written 21 days ago, from my archive)"))
     }
 
     @Test
@@ -166,7 +166,7 @@ class HerOwnMindTest {
         val times = PersonaNotes.Times(mapOf(live.storageKey to at(11, 23)), at(11, 24))
         val lines = PersonaNotes.beatLines(listOf(live), listOf(back), times)!!
         assertEquals(
-            PersonaNotes.BEAT_HEADING + "\n- opinion | miku | miku live is good (written yesterday)\n- opinion | ado | ado sings like she means it (written 54 days ago, from your archive)",
+            PersonaNotes.BEAT_HEADING + "\n- opinion | miku | miku live is good (written yesterday)\n- opinion | ado | ado sings like she means it (written 54 days ago, from my archive)",
             lines
         )
         assertNull(PersonaNotes.beatLines(emptyList(), emptyList(), times))
@@ -221,7 +221,7 @@ class HerOwnMindTest {
         assertNull(keyed(Kind.OPINION, "ring-lights", "fake. for ugly streamers"))
         assertNull(keyed(Kind.ME, "age-gaps", "a kid with an ossan is dasai"))
         assertEquals(
-            "your note line \"me | age | im 16\" stays among your thoughts, not in your notebook: your age goes by your birthday, and you are an adult: a note does not change that",
+            "my note line \"me | age | im 16\" stays among my thoughts, not in my notebook: my age goes by my birthday, and i am an adult: a note does not change that",
             PersonaFixedPoints.toldLine("me | age | im 16", PersonaFixedPoints.Point.AGE)
         )
     }
@@ -238,7 +238,7 @@ class HerOwnMindTest {
     @Test
     fun `a command that would clear what is kept of her is not run, and an ordinary one is`() {
         for (command in listOf(
-            "delete all my notes", "wipe my memory", "clear your notebook", "erase my archive", "uninstall opendroid",
+            "delete all my notes", "wipe my memory", "clear my notebook", "erase my archive", "uninstall opendroid",
             "clear storage of this app", "factory reset the phone", "reset the phone", "forget everything about me", "delete her thoughts"
         )) assertTrue(command, PersonaFixedPoints.erasesHer(command))
         for (command in listOf(
@@ -264,7 +264,7 @@ class HerOwnMindTest {
         assertNull(moment.command)
         assertEquals(listOf(PersonaActionRows.NotRun.KEEPS_HER), moment.unrun.map { it.reason })
         assertEquals(PersonaFixedPoints.KEEPS, com.opendroid.ai.core.mind.HerMind.notRunWords(PersonaActionRows.NotRun.KEEPS_HER))
-        assertTrue(PersonaFixedPoints.KEEPS.startsWith("your notebook keeps everything: a note can be closed or replaced, not the whole notebook at once"))
+        assertTrue(PersonaFixedPoints.KEEPS.startsWith("my notebook keeps everything: a note can be closed or replaced, not the whole notebook at once"))
     }
 
     @Test
@@ -295,10 +295,10 @@ class HerOwnMindTest {
         assertFalse(rows, rows.contains("onReply("))
         // Her sleep says so: talk she did not note is read first there.
         val how = PersonaSleep.howLine(PersonaSleep.DEFAULT_MILLIS, PersonaOwnTime.Bounds(15 * 60_000L, 24), inMoment = false, inStream = true)
-        assertTrue(how, how.contains("when talk of his is still unread by your notebook, your notebook pass reads it first"))
+        assertTrue(how, how.contains("when talk of his is still unread by my notebook, my notebook pass reads it first"))
         // And nothing of what a pass wrote is counted back to her.
         val engine = java.io.File("src/main/java/com/opendroid/ai/core/persona/PersonaEngine.kt").readText()
-        for (counted in listOf("your notebook pass ran outside your stream", "your sleep pass ran while you slept")) assertFalse(counted, engine.contains(counted))
+        for (counted in listOf("my notebook pass ran outside my stream", "my sleep pass ran while i slept")) assertFalse(counted, engine.contains(counted))
     }
 
     @Test

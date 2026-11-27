@@ -58,7 +58,7 @@ class HearingRulesTest {
         assertEquals(4, HearingRules.words("ゆめ、何してるの"))
         assertEquals(5, HearingRules.words("Yume, kawaii ne 本当に"))
         assertTrue(HearingRules.words("Yume?") < HearingRules.MIN_WORDS)
-        assertTrue(HearingRules.words("yume, what are you doing") >= HearingRules.MIN_WORDS)
+        assertTrue(HearingRules.words("yume, what am i doing") >= HearingRules.MIN_WORDS)
     }
 
     @Test
@@ -66,7 +66,7 @@ class HearingRulesTest {
         val said = listOf(spell(0, 3_000, text = "I read about egg magazine today, it stopped in 2014."))
         assertTrue(HearingRules.soundsLikeThePhone("I read about egg magazine today", 4_000, said))
         assertTrue(HearingRules.soundsLikeThePhone("it stopped in 2014", 10_000, said))
-        assertFalse(HearingRules.soundsLikeThePhone("why did it stop, do you know", 4_000, said))
+        assertFalse(HearingRules.soundsLikeThePhone("why did it stop, do i know", 4_000, said))
         // Long after the line, the same words are his.
         assertFalse(HearingRules.soundsLikeThePhone("it stopped in 2014", 40_000, said))
         assertFalse(HearingRules.soundsLikeThePhone("anything", 4_000, emptyList()))

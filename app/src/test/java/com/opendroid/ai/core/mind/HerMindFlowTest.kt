@@ -94,7 +94,7 @@ class HerMindFlowTest {
         assertTrue(rig.link.startedAt[resultBeat] - (heFrom + 9_000) <= 1_000)
         // Nothing of hers was held, dropped for having waited, or put off for his pause.
         val told = rig.link.allWorlds()
-        for (gone in listOf("was not said", "waits", "held", "your voice faded at a word: he talked over you")) assertFalse(gone, told.contains(gone))
+        for (gone in listOf("was not said", "waits", "held", "my voice faded at a word: he talked over me")) assertFalse(gone, told.contains(gone))
         assertEquals(0, rig.mind.counts.readySaid.get() + rig.mind.counts.readyNotSaid.get())
         // One beat in flight, always.
         assertEquals(1, rig.link.maxInFlight)

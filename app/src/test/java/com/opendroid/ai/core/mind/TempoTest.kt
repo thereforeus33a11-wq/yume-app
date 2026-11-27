@@ -159,7 +159,7 @@ class TempoTest {
             assertEquals(kind, Why.ALONE, Tempo.next(waiting.copy(eventLastBroughtAt = now - 1_000)).why)
         }
         assertTrue(Tempo.saysHerName("ねえ、ゆめ"))
-        assertFalse(Tempo.saysHerName("you mean it"))
+        assertFalse(Tempo.saysHerName("i mean it"))
         // Her name in his voice, said to her as his wake phrase, reaches her at once, as a message he types does; nothing waits on it.
         val alone = Tempo.Facts(now = now, calledSinceBeat = true, lastBeatStartAt = now - 500)
         assertEquals(Tempo.Next(State.ALONE, now, Why.CALLED), Tempo.next(alone))

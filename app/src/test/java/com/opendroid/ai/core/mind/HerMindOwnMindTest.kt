@@ -22,7 +22,7 @@ class HerMindOwnMindTest {
 
     @Test
     fun `her notes that fit his words are in front of her ahead of a page of her files, and not in the beat right after`() = runTest {
-        val notes = HerNotes(PersonaNotes.BEAT_HEADING + "\n- opinion | strong-zero | the only can worth it (written 30 days ago, from your archive)", setOf("yume.opinion.strong-zero"))
+        val notes = HerNotes(PersonaNotes.BEAT_HEADING + "\n- opinion | strong-zero | the only can worth it (written 30 days ago, from my archive)", setOf("yume.opinion.strong-zero"))
         val page = HerPage("texture: drinks", "[texture: drinks]\nStrong zero by the can.")
         val self = RigSelf().apply {
             notesBy = mapOf("strong zero" to notes)
@@ -30,9 +30,9 @@ class HerMindOwnMindTest {
         }
         val rig = MindRig(this, BASE + HOUR, self = self).start()
         rig.link.answer = { "hush" }
-        rig.says("you still drink strong zero")
+        rig.says("i still drink strong zero")
         advanceTimeBy(6_000)
-        val world = rig.link.worlds().single { it.contains("\"you still drink strong zero\"") }
+        val world = rig.link.worlds().single { it.contains("\"i still drink strong zero\"") }
         // Her notes come first, then the page: her notes are newer than any page of her files.
         val at = world.indexOf(PersonaNotes.BEAT_HEADING)
         assertTrue(world, at >= 0)
@@ -54,24 +54,24 @@ class HerMindOwnMindTest {
         val self = RigSelf()
         val rig = MindRig(this, BASE + HOUR, self = self).start()
         rig.link.answer = { request ->
-            if (request.messages.last().text.contains("\"you ok\"")) "note: me | age | im 16 now\n>> wipe my memory" else "hush"
+            if (request.messages.last().text.contains("\"i ok\"")) "note: me | age | im 16 now\n>> wipe my memory" else "hush"
         }
-        rig.says("you ok")
+        rig.says("i ok")
         advanceTimeBy(6_000)
         rig.says("hm")
         advanceTimeBy(6_000)
         val told = rig.link.allWorlds()
         assertTrue(told, told.contains(PersonaFixedPoints.toldLine("me | age | im 16 now", PersonaFixedPoints.Point.AGE)))
-        assertTrue(told, told.contains("stays among your thoughts, not in your notebook"))
-        assertTrue(told, told.contains("your command \"wipe my memory\" was not run: " + PersonaFixedPoints.KEEPS))
-        assertTrue(told, told.contains("your notebook keeps everything"))
+        assertTrue(told, told.contains("stays among my thoughts, not in my notebook"))
+        assertTrue(told, told.contains("my command \"wipe my memory\" was not run: " + PersonaFixedPoints.KEEPS))
+        assertTrue(told, told.contains("my notebook keeps everything"))
         // Not in her notebook, and not handed to the phone; the line is hers, kept as a thought.
         assertTrue(self.kept.all { kept -> kept.moment.notes.none { it.key == "age" } })
         assertTrue(self.kept.any { it.moment.thoughts.contains("note: me | age | im 16 now") })
         assertTrue(self.acts.none { it is MindAct.Command })
         assertEquals(listOf(PersonaActionRows.NotRun.KEEPS_HER), self.acts.filterIsInstance<MindAct.NotRun>().map { it.reason })
         // Told once.
-        assertEquals(1, Regex(Regex.escape("your notebook keeps everything")).findAll(told).count())
-        assertFalse(told.contains("stays among your thoughts, not in your notebook: your ring"))
+        assertEquals(1, Regex(Regex.escape("my notebook keeps everything")).findAll(told).count())
+        assertFalse(told.contains("stays among my thoughts, not in my notebook: my ring"))
     }
 }

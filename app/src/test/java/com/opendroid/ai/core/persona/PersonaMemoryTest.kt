@@ -171,7 +171,7 @@ class PersonaMemoryTest {
         assertEquals("rig finished, it moves | closed", kept.text)
         assertTrue(kept.isClosedThread)
         // It reaches her prompt under the heading for what is over.
-        assertTrue(PersonaNotes.render(personaMemory.notes()).contains("Over, and you remember how it went:\n- rig finished, it moves | closed"))
+        assertTrue(PersonaNotes.render(personaMemory.notes()).contains("Over, and i remember how it went:\n- rig finished, it moves | closed"))
     }
 
     @Test
@@ -614,7 +614,7 @@ class PersonaMemoryTest {
         assertTrue(personaMemory.leftBehind(0).isEmpty())
         val first = listOf(
             kept("chat-a", "m1", "i keep bees by the way", his = true, at = 1_000, badge = PersonaPrompts.OWNER_TALK_BADGE),
-            kept("chat-a", "m2", "of course you do", his = false, at = 1_010, badge = PersonaPrompts.BADGE)
+            kept("chat-a", "m2", "of course i do", his = false, at = 1_010, badge = PersonaPrompts.BADGE)
         )
         personaMemory.keepLeftBehind(first)
         // A second chat is deleted later; a row handed over twice is kept once.

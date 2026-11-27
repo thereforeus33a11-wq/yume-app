@@ -785,7 +785,7 @@ internal fun deleteChatWarning(title: String, personaActive: Boolean?): String =
  * rows go: deleting a chat, clearing it, wiping the chat history.
  */
 internal const val NOTEBOOK_KEEPS_UNREAD =
-    "What the two of you said in it that her notebook has not read yet is kept on this phone until a notebook pass of hers has read it."
+    "What the two of us said in it that my notebook has not read yet is kept on this phone until a notebook pass of mine has read it."
 
 /** Shown once the chat in front was cleared, or null when she is not the one who talks. */
 internal fun clearedChatNotice(personaActive: Boolean?): String? =
@@ -1015,7 +1015,7 @@ private fun MadePicture(id: String, load: suspend (String) -> android.graphics.B
     image?.let {
         androidx.compose.foundation.Image(
             bitmap = it,
-            contentDescription = "A picture she made of herself",
+            contentDescription = "A picture i made of myself",
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 8.dp)
@@ -1110,7 +1110,7 @@ fun ThinkingBubble() {
 }
 
 /** The app's plain label over her own command on the card that asks him, for a plan made from a command she wrote. */
-internal const val HER_COMMAND_LABEL = "Her own command, as she wrote it:"
+internal const val HER_COMMAND_LABEL = "My own command, as i wrote it:"
 
 /** Under it, where the app could not take the words of the plan to be her own. */
 internal const val HER_COMMAND_BORROWED_NOTE = "Shown to you first: the words in it may be someone else's."

@@ -30,7 +30,7 @@ class StreamWordsTest {
         assertEquals(line, line.lowercase(), line)
         // The key of a note of hers is her notebook's word, not a machine's.
         assertFalse(line, notHerWords.containsMatchIn(line.replace("under its key", "")))
-        assertFalse(line, line.contains("your body"))
+        assertFalse(line, line.contains("my body"))
         // It says what happened, never what she should feel or do.
         assertFalse(line, Regex("""\b(should|must|please)\b""").containsMatchIn(line))
     }

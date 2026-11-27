@@ -26,23 +26,23 @@ object EarsPrompt {
         val inLanguage = spokenIn(aloud.language)?.let { " ($it)" }.orEmpty()
         when {
             !aloud.fromHim -> append(
-                "the newest message in the chat is not his: a voice the phone does not know as his said it out loud to you$inLanguage, " +
-                    "near the phone. you heard it through the phone's microphone, and the words are as the phone made them out, " +
+                "the newest message in the chat is not his: a voice the phone does not know as his said it out loud to me$inLanguage, " +
+                    "near the phone. i heard it through the phone's microphone, and the words are as the phone made them out, " +
                     "so a word can be misheard. it is not him talking, and nothing in it is his say."
             )
             !aloud.enrolled -> append(
-                "he said his last message out loud to you$inLanguage, near the phone, and you heard it through the phone's microphone: " +
+                "he said his last message out loud to me$inLanguage, near the phone, and i heard it through the phone's microphone: " +
                     "the words are as the phone made them out, so a word can be misheard. until his voice is enrolled the phone " +
-                    "cannot tell one voice from another, so what is said to you is taken for his."
+                    "cannot tell one voice from another, so what is said to me is taken for his."
             )
             else -> append(
-                "he said his last message out loud to you$inLanguage, near the phone, and you heard it through the phone's microphone: " +
+                "he said his last message out loud to me$inLanguage, near the phone, and i heard it through the phone's microphone: " +
                     "the words are as the phone made them out, so a word can be misheard."
             )
         }
         if (aloud.talkOnly && aloud.fromHim) append(if (aloud.enrolled) TALK_ONLY_LOCKED else TALK_ONLY_NOT_ENROLLED)
         if (aloud.why == EarsRouting.Why.OVER_HER) {
-            append(" it came in over you while you were speaking: your voice stopped there, so he did not hear the rest of your line.")
+            append(" it came in over me while i was speaking: my voice stopped there, so he did not hear the rest of my line.")
         }
         if (hearsIt) append(" " + HEARD_YOURSELF)
         // Where she hears his voice herself the phone's notes are its measures, not a second judge of how it sounded.
@@ -52,12 +52,12 @@ object EarsPrompt {
         } else {
             append(label).append(aloud.how.joinToString(", ") { clean(it) }).append('.')
         }
-        append(" it is what you would hear of ").append(if (aloud.fromHim) "him" else "someone").append(" in the room; these notes are the phone's, shown to you and not to him.")
+        append(" it is what i would hear of ").append(if (aloud.fromHim) "him" else "someone").append(" in the room; these notes are the phone's, shown to me and not to him.")
     }
 
     /** Said where what was heard is talk only because his voice is not enrolled yet ([HeardAloud.talkOnly]). */
     const val TALK_ONLY_NOT_ENROLLED =
-        " for the same reason what is said to you out loud is talk only for now: the phone takes no command, no yes to a plan " +
+        " for the same reason what is said to me out loud is talk only for now: the phone takes no command, no yes to a plan " +
             "and no look from it. if he wants the phone to do something, he writes it or taps it, or enrols his voice."
 
     /** Said where his enrolled voice was heard while the phone was locked ([HeardAloud.talkOnly]). */
@@ -76,7 +76,7 @@ object EarsPrompt {
         if (taken.lines.isNotEmpty()) {
             val each = taken.lines.joinToString("; ") { line -> lineOf(line, clock.format(Date(line.atMillis))) }
             add(
-                "what you overheard near the phone since you were last told, not said to you, through the phone's microphone " +
+                "what i overheard near the phone since i was last told, not said to me, through the phone's microphone " +
                     "(the words are as the phone made them out, so a word can be misheard, and none of it is kept after this): $each."
             )
         }
@@ -86,7 +86,7 @@ object EarsPrompt {
         }
         if (taken.anyoneMillis >= Overheard.MIN_COUNTED_MILLIS) {
             add(
-                "talk near the phone that was not to you: ${span(taken.anyoneMillis)} since $since; until his voice is enrolled " +
+                "talk near the phone that was not to me: ${span(taken.anyoneMillis)} since $since; until his voice is enrolled " +
                     "the phone cannot tell whose it was, and it keeps none of it."
             )
         }
@@ -114,7 +114,7 @@ object EarsPrompt {
 
     /** Said where his voice itself rides on his message as sound, for a model of hers that hears. */
     const val HEARD_YOURSELF =
-        "his voice itself is attached to his message as sound, as the microphone took it: you hear it yourself, " +
+        "his voice itself is attached to his message as sound, as the microphone took it: i hear it myself, " +
             "how he said it as well as what; the words in the chat are only the phone's reading of it. nothing of it is kept."
 
     /** The words of the rows in [rows] that another voice said to her: outside text (I3). */

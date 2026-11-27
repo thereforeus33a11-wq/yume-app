@@ -34,8 +34,8 @@ class HerMindToldTest {
         val first = rig.link.worlds()[0]
         assertTrue(first, first.contains(HerMind.OWN_SLOWED + " it eases around 03:00 on his clock."))
         // What stands in "you, now" is true of it too, and is not told a second time as a change.
-        assertTrue(rig.link.requests[0].systemPrompt.contains("- your thinking on your own: " + SelfModel.OWN_SLOWED))
-        assertFalse(rig.link.allWorlds().contains("you, now: your thinking on your own"))
+        assertTrue(rig.link.requests[0].systemPrompt.contains("- my thinking on my own: " + SelfModel.OWN_SLOWED))
+        assertFalse(rig.link.allWorlds().contains("me, now: my thinking on my own"))
         // The phone's events bring no beat forward while she is slowed.
         rig.mind.sink.offer(PhoneEvent(rig.now(), PhoneKinds.CHARGER_IN))
         advanceTimeBy(20 * MINUTE)
@@ -44,10 +44,10 @@ class HerMindToldTest {
         advanceTimeBy(40 * MINUTE)
         assertEquals(2, rig.link.requests.size)
         // A message of his reaches her at once all the same.
-        rig.mind.sink.offer(Typed(rig.now(), "you there?"))
+        rig.mind.sink.offer(Typed(rig.now(), "i there?"))
         advanceTimeBy(3_000)
         assertEquals(3, rig.link.requests.size)
-        assertTrue(rig.link.worlds().last().contains("he typed: \"you there?\""))
+        assertTrue(rig.link.worlds().last().contains("he typed: \"i there?\""))
         // Three hours on the day's spend has eased: she is told, and her beats come at her own gap again.
         advanceTimeBy(BASE + 3 * HOUR + 12 * MINUTE - rig.now())
         val after = rig.link.startedAt.filter { it >= BASE + 3 * HOUR }
@@ -62,14 +62,14 @@ class HerMindToldTest {
         val rig = MindRig(this, BASE, body = BodyFacts(), settings = MindSettings(ownTimeOn = false)) { clock ->
             MindLedger(clock).also { it.record(MindLedger.Beat(clock() - 21 * HOUR, own = true, usd = 2.5)) }
         }.start()
-        rig.mind.sink.offer(Typed(rig.now(), "you there?"))
+        rig.mind.sink.offer(Typed(rig.now(), "i there?"))
         advanceTimeBy(3_000)
         assertEquals(1, rig.link.requests.size)
         val prompt = rig.link.requests[0].systemPrompt
-        assertTrue(prompt, prompt.contains("- your thinking on your own: " + SelfModel.OWN_OFF))
-        assertFalse(prompt, prompt.contains("- your thinking on your own: " + SelfModel.OWN_PACE))
+        assertTrue(prompt, prompt.contains("- my thinking on my own: " + SelfModel.OWN_OFF))
+        assertFalse(prompt, prompt.contains("- my thinking on my own: " + SelfModel.OWN_PACE))
         assertFalse(prompt, prompt.contains(SelfModel.OWN_SLOWED))
-        assertFalse(prompt, prompt.contains("- your own time today"))
+        assertFalse(prompt, prompt.contains("- my own time today"))
         rig.mind.sink.offer(Typed(rig.now(), "still?"))
         advanceTimeBy(3_000)
         assertEquals(2, rig.link.requests.size)
@@ -81,11 +81,11 @@ class HerMindToldTest {
         rig.mind.sink.offer(Typed(rig.now(), "ok, go think"))
         advanceTimeBy(3_000)
         assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains(HerMind.OWN_SLOWED))
-        assertTrue(rig.link.requests.last().systemPrompt.contains("- your own time today"))
+        assertTrue(rig.link.requests.last().systemPrompt.contains("- my own time today"))
         // The line for his switch agrees with her slowing: her mind runs alone again, slowed for now, never at a gap she chooses.
         val worlds = rig.link.allWorlds()
         assertTrue(worlds, worlds.contains(HerMind.OWN_TIME_SWITCHED_ON_SLOWED))
-        assertFalse(worlds, worlds.contains("at the gap you choose"))
+        assertFalse(worlds, worlds.contains("at the gap i choose"))
         assertFalse(worlds, worlds.contains(HerMind.OWN_TIME_SWITCHED_ON))
         // How she is slowed, and when it eases, is told once.
         assertEquals(worlds, 1, Regex(Regex.escape(HerMind.OWN_SLOWED)).findAll(worlds).count())
@@ -94,15 +94,15 @@ class HerMindToldTest {
     @Test
     fun `the rules of her stream say what the notification of a line she writes him shows, as his switch is set, and are made again when he changes it`() = runTest {
         val rig = MindRig(this, BASE, settings = MindSettings(notificationShowsWords = true)).start()
-        rig.mind.sink.offer(Typed(rig.now(), "you there?"))
+        rig.mind.sink.offer(Typed(rig.now(), "i there?"))
         advanceTimeBy(3_000)
-        assertTrue(rig.link.requests.last().systemPrompt.contains("he gets a notification with your words in it"))
+        assertTrue(rig.link.requests.last().systemPrompt.contains("he gets a notification with my words in it"))
         rig.mindSettings = MindSettings(notificationShowsWords = false)
         // His settings are read again with her body, every half minute.
         advanceTimeBy(31_000)
         rig.mind.sink.offer(Typed(rig.now(), "still?"))
         advanceTimeBy(3_000)
-        assertTrue(rig.link.requests.last().systemPrompt.contains("he gets a notification that says only that you wrote"))
+        assertTrue(rig.link.requests.last().systemPrompt.contains("he gets a notification that says only that i wrote"))
         assertTrue(rig.link.allWorlds().contains(HerMind.RULES_CHANGED))
     }
 
@@ -114,8 +114,8 @@ class HerMindToldTest {
         }.start()
         advanceTimeBy(16 * MINUTE)
         assertEquals(3, rig.link.requests.size)
-        assertFalse(rig.link.allWorlds().contains("your thinking on your own"))
-        assertTrue(rig.link.requests[0].systemPrompt.contains("- your thinking on your own: " + SelfModel.OWN_PACE))
+        assertFalse(rig.link.allWorlds().contains("my thinking on my own"))
+        assertTrue(rig.link.requests[0].systemPrompt.contains("- my thinking on my own: " + SelfModel.OWN_PACE))
     }
 
     @Test
@@ -123,15 +123,15 @@ class HerMindToldTest {
         // He has speaking up on her own switched off. She is near him (his screen is on) and he has not talked to her.
         val off = MindRig(this, BASE, body = BodyFacts(screenOnUnlocked = true), settings = MindSettings(speaksOnOwn = false)).start()
         var said = 0
-        off.link.answer = { if (said++ == 0) "say: oi. you alive" else "hush" }
+        off.link.answer = { if (said++ == 0) "say: oi. i alive" else "hush" }
         advanceTimeBy(Tempo.NEAR_EVERY_MILLIS + 5_000)
         assertTrue(off.voice.spoken.isEmpty())
-        assertEquals("oi. you alive", off.self.herLines.single().text)
+        assertEquals("oi. i alive", off.self.herLines.single().text)
         assertFalse(off.self.herLines.single().aloud)
         advanceTimeBy(Tempo.NEAR_EVERY_MILLIS)
         assertTrue(
             off.link.allWorlds(),
-            off.link.allWorlds().contains("your line went to him in the chat, not aloud: he was not talking to you, and he has speaking up on your own switched off")
+            off.link.allWorlds().contains("my line went to him in the chat, not aloud: he was not talking to me, and he has speaking up on my own switched off")
         )
         off.mind.stop()
 
@@ -146,7 +146,7 @@ class HerMindToldTest {
         assertTrue(
             capped.link.allWorlds(),
             capped.link.allWorlds().contains(
-                "your line went to him in the chat, not aloud: he was not talking to you, and he asked the phone to keep you to 1 aloud an hour on your own, and this hour had them"
+                "my line went to him in the chat, not aloud: he was not talking to me, and he asked the phone to keep me to 1 aloud an hour on my own, and this hour had them"
             )
         )
         capped.mind.stop()
@@ -157,18 +157,18 @@ class HerMindToldTest {
         quiet.link.answer = { if (hushed++ == 0) "say: psst" else "hush" }
         advanceTimeBy(2 * Tempo.NEAR_EVERY_MILLIS + 5_000)
         assertTrue(quiet.voice.spoken.isEmpty())
-        assertTrue(quiet.link.allWorlds().contains("your line went to him in the chat, not aloud: he was not talking to you, and his quiet hours are on"))
+        assertTrue(quiet.link.allWorlds().contains("my line went to him in the chat, not aloud: he was not talking to me, and his quiet hours are on"))
         quiet.mind.stop()
 
         // An answer to him while he is in a call.
         val call = MindRig(this, BASE - 3 * HOUR, body = BodyFacts(screenOnUnlocked = true, chatInFront = true, inCall = true)).start()
-        call.link.answer = { request -> if (request.messages.last().text.contains("he typed: \"you there\"")) "say: yeah" else "hush" }
-        call.mind.sink.offer(Typed(call.now(), "you there"))
+        call.link.answer = { request -> if (request.messages.last().text.contains("he typed: \"i there\"")) "say: yeah" else "hush" }
+        call.mind.sink.offer(Typed(call.now(), "i there"))
         advanceTimeBy(4_000)
         call.mind.sink.offer(Typed(call.now(), "ok"))
         advanceTimeBy(4_000)
         assertTrue(call.voice.spoken.isEmpty())
-        assertTrue(call.link.allWorlds().contains("your line went to him in the chat, not aloud: he is in a call"))
+        assertTrue(call.link.allWorlds().contains("my line went to him in the chat, not aloud: he is in a call"))
         call.mind.stop()
 
         // Alone, a say: goes to him in the chat as her rules say, and nothing is told of it; said aloud, nothing is told either.
@@ -196,8 +196,8 @@ class HerMindToldTest {
         advanceTimeBy(12_000)
         assertTrue(rig.voice.spoken.isEmpty())
         assertTrue(rig.self.herLines.any { !it.aloud && it.text == "who is that" })
-        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("your line went to him in the chat, not aloud: he was not talking to you, and his quiet hours are on"))
-        assertFalse(rig.link.allWorlds().contains("your ready line went to him in the chat"))
+        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("my line went to him in the chat, not aloud: he was not talking to me, and his quiet hours are on"))
+        assertFalse(rig.link.allWorlds().contains("my ready line went to him in the chat"))
     }
 
     @Test
@@ -218,7 +218,7 @@ class HerMindToldTest {
         advanceTimeBy(5_000)
         assertTrue(
             rig.link.allWorlds(),
-            rig.link.allWorlds().contains("your voice could not say \"the second part breaks, and more follows after it.\": it went to him in the chat instead")
+            rig.link.allWorlds().contains("my voice could not say \"the second part breaks, and more follows after it.\": it went to him in the chat instead")
         )
 
         // A ready line her voice cannot say at all goes the same way.
@@ -231,7 +231,7 @@ class HerMindToldTest {
         assertTrue(ready.voice.spoken.isEmpty())
         assertEquals("sounds good to me", ready.self.herLines.single().text)
         assertFalse(ready.self.herLines.single().aloud)
-        assertTrue(ready.link.allWorlds().contains("your voice could not say \"sounds good to me\": it went to him in the chat instead"))
+        assertTrue(ready.link.allWorlds().contains("my voice could not say \"sounds good to me\": it went to him in the chat instead"))
 
         // A line he talked over is cut by her reflex, not by a failure: what was left of it is not written.
         ready.mind.stop()
@@ -250,7 +250,7 @@ class HerMindToldTest {
         advanceTimeBy(12_000)
         assertEquals(1, over.voice.trailOffs)
         assertTrue(over.self.herLines.none { !it.aloud })
-        assertFalse(over.link.allWorlds().contains("your voice could not say"))
+        assertFalse(over.link.allWorlds().contains("my voice could not say"))
     }
 
     @Test
@@ -270,12 +270,12 @@ class HerMindToldTest {
         assertTrue(
             told,
             told.contains(
-                "your go: line (you wrote: dance on the table) started nothing; it stays among your thoughts."
+                "my go: line (i wrote: dance on the table) started nothing; it stays among my thoughts."
             )
         )
         assertTrue(
             told.contains(
-                "your sleep: line (you wrote: when the cats come home) named no time the phone could read: you are still awake."
+                "my sleep: line (i wrote: when the cats come home) named no time the phone could read: i am still awake."
             )
         )
 
@@ -303,16 +303,16 @@ class HerMindToldTest {
         assertEquals(Tempo.MAX_GAP_MILLIS, rig.self.standing.chosenGapMillis)
         rig.mind.sink.offer(Typed(rig.now(), "two"))
         advanceTimeBy(4_000)
-        assertTrue(rig.link.worlds().last(), rig.link.worlds().last().contains("your next beat of your own time comes in 60 min."))
+        assertTrue(rig.link.worlds().last(), rig.link.worlds().last().contains("my next beat of my own time comes in 60 min."))
         // Nothing names her line as changed, says how her mind works, or where to go instead.
-        for (never in listOf("you asked for", "your gap is", "at least once an hour", "is how you are left alone")) assertFalse(never, rig.link.allWorlds().contains(never))
+        for (never in listOf("i asked for", "my gap is", "at least once an hour", "is how i am left alone")) assertFalse(never, rig.link.allWorlds().contains(never))
         // A gap inside the bounds is hers as she named it, and nothing is told of it.
         assertEquals(20 * MINUTE, rig.self.standing.chosenGapMillis)
         rig.mind.sink.offer(Typed(rig.now(), "three"))
         advanceTimeBy(4_000)
         rig.mind.sink.offer(Typed(rig.now(), "four"))
         advanceTimeBy(4_000)
-        assertEquals(1, Regex("your next beat of your own time comes in").findAll(rig.link.allWorlds()).count())
+        assertEquals(1, Regex("my next beat of my own time comes in").findAll(rig.link.allWorlds()).count())
 
         // Shorter than a gap can be.
         rig.mind.stop()
@@ -323,7 +323,7 @@ class HerMindToldTest {
         short.mind.sink.offer(Typed(short.now(), "two"))
         advanceTimeBy(4_000)
         assertEquals(Tempo.MIN_GAP_MILLIS, short.self.standing.chosenGapMillis)
-        assertTrue(short.link.allWorlds(), short.link.allWorlds().contains("your next beat of your own time comes in 1 min."))
+        assertTrue(short.link.allWorlds(), short.link.allWorlds().contains("my next beat of my own time comes in 1 min."))
         assertFalse(short.link.allWorlds().contains("the shortest there is"))
     }
 
@@ -352,7 +352,7 @@ class HerMindToldTest {
         advanceTimeBy(2_500)
         bare.voice.stopNow()
         advanceTimeBy(10_000)
-        assertTrue(bare.link.allWorlds(), Regex("""\(your voice stopped after "[a-z]+"\)""").containsMatchIn(bare.link.allWorlds()))
+        assertTrue(bare.link.allWorlds(), Regex("""\(my voice stopped after "[a-z]+"\)""").containsMatchIn(bare.link.allWorlds()))
         bare.mind.stop()
 
         // A reason from long before does not stick to a later line.
@@ -387,8 +387,8 @@ class HerMindToldTest {
         advanceTimeBy(15_000)
         assertEquals(1, own.voice.trailOffs)
         val hers = own.link.allWorlds()
-        assertTrue(hers, Regex("""\(your voice trailed off after "[a-z]+": your own stop, yield or change\)""").containsMatchIn(hers))
-        assertFalse(hers.contains("he talked over you)"))
+        assertTrue(hers, Regex("""\(my voice trailed off after "[a-z]+": my own stop, yield or change\)""").containsMatchIn(hers))
+        assertFalse(hers.contains("he talked over me)"))
     }
 
     @Test

@@ -84,7 +84,7 @@ class PersonaEngineOwnTimeTest {
         settings = PersonaEngineTestSetup.settings()
         val store = PersonaStore(context)
         // Her card as the owner saved it, so that the test does not hang on files a build may or may not carry.
-        store.saveCard("You are Yume. {{owner}} built you.")
+        store.saveCard("I am Yume. {{owner}} built me.")
         memory = PersonaMemory(
             MemoryRepository(
                 memoryDao = database.memoryDao(),
@@ -207,27 +207,27 @@ class PersonaEngineOwnTimeTest {
         assertEquals(listOf("system", "user"), messages.map { it.first })
         assertEquals(PersonaOwnTime.TURN, messages[1].second)
         val system = messages[0].second
-        assertTrue(system.startsWith("You are Yume. Sam built you."))
+        assertTrue(system.startsWith("I am Yume. Sam built me."))
         // Her thoughts, under the heading that says whose they are.
         assertTrue(system.contains(PersonaThoughtLines.HEADING + "\n(1 h ago) he keeps bees. i like that and will not say it\n"))
         // The talk as text: every line under his label is one he wrote.
         val hisLines = system.lines().filter { it.startsWith("he:") }
         assertEquals(listOf("he: the second hive is up", "he: i still say melon soda is too sweet"), hisLines)
-        assertTrue(system.contains("you: it is mine and i do not share"))
+        assertTrue(system.contains("i: it is mine and i do not share"))
         // The block of the moment stands last, with the facts about it.
         val block = system.substringAfter(PersonaOwnTime.HEADING)
         assertFalse(block.contains("==="))
-        assertTrue(block.contains("the app woke you because this is when you asked to be woken."))
+        assertTrue(block.contains("the app woke me because this is when i asked to be woken."))
         assertTrue(block.contains("- he last wrote 2 h ago."))
-        assertTrue(block.contains("- this is your first moment of your own."))
+        assertTrue(block.contains("- this is my first moment of my own."))
         assertTrue(block.contains("this is number 1 of 24; 23 are left."))
         // The prompt is the one for a moment, not for a reply.
-        assertTrue(system.contains("- What you write now is not a reply to him."))
-        assertFalse(system.contains("- What you write now is text only"))
-        assertTrue(system.contains("- No screenshot of his screen is taken for a moment of your own"))
+        assertTrue(system.contains("- What i write now is not a reply to him."))
+        assertFalse(system.contains("- What i write now is text only"))
+        assertTrue(system.contains("- No screenshot of his screen is taken for a moment of my own"))
         // Order: her notes, her thoughts, the app's lines, the talk, the moment.
         val order = listOf(
-            "=== YOUR OWN NOTES", PersonaThoughtLines.HEADING, "=== WHAT THE APP WROTE IN THIS CHAT LATELY",
+            "=== MY OWN NOTES", PersonaThoughtLines.HEADING, "=== WHAT THE APP WROTE IN THIS CHAT LATELY",
             PersonaOwnTime.TALK_HEADING, PersonaOwnTime.HEADING
         ).map { system.indexOf(it) }
         assertTrue(order.toString(), order.all { it >= 0 } && order == order.sorted())
@@ -277,7 +277,7 @@ class PersonaEngineOwnTimeTest {
         val system = sentMessages()[0].second
         assertTrue(system.contains("(20 min ago) thinking about the harbour again"))
         val block = system.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(block.contains("- your last moment of your own was 20 min ago: you kept it to yourself."))
+        assertTrue(block.contains("- my last moment of my own was 20 min ago: i kept it to myself."))
         assertTrue(block.contains("this is number 2 of 24; 22 are left."))
         // She let this one pass: nothing more is kept, it still counts, and the gap she chose applies again.
         assertEquals(1, kept().size)
@@ -367,7 +367,7 @@ class PersonaEngineOwnTimeTest {
         answer(".")
         moment(at = now + 6 * hour)
         repeat(3) { server.takeRequest() }
-        assertTrue(sentMessages()[0].second.contains("- your last moment of your own was 2 h ago: you let it pass."))
+        assertTrue(sentMessages()[0].second.contains("- my last moment of my own was 2 h ago: i let it pass."))
     }
 
     @Test
@@ -406,7 +406,7 @@ class PersonaEngineOwnTimeTest {
         val block = system.substringAfter(PersonaOwnTime.HEADING)
         assertTrue(
             block.contains(
-                "- your last moment of your own was 1 h ago: you kept it to yourself, and wrote a command for the phone. " +
+                "- my last moment of my own was 1 h ago: i kept it to myself, and wrote a command for the phone. " +
                     "what the app wrote about it since is among its lines further up, unless newer lines of the app have pushed it out."
             )
         )
@@ -429,7 +429,7 @@ class PersonaEngineOwnTimeTest {
         runBlocking { engine.ownMoment({ "" }, talk, nowMillis = now, zone = utc, ownPlanWaits = true) }
 
         val block = sentMessages()[0].second.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(block.contains("- a plan you started in an earlier moment is still waiting in the chat for his yes."))
+        assertTrue(block.contains("- a plan i started in an earlier moment is still waiting in the chat for his yes."))
     }
 
     @Test
@@ -509,7 +509,7 @@ class PersonaEngineOwnTimeTest {
         moment(at = now + 15 * minute)
         server.takeRequest()
         val block = sentMessages()[0].second.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(block.contains("- the time you asked for last (you wrote: 2m) was sooner than his setting allows, so it was moved: two moments are at least 15 min apart."))
+        assertTrue(block.contains("- the time i asked for last (i wrote: 2m) was sooner than his setting allows, so it was moved: two moments are at least 15 min apart."))
         // A time that cannot be read gets the gap she last chose, and that is noted for the moment after.
         val unread = state()
         assertEquals(Wake.At(now + 30 * minute), unread.wake)
@@ -631,15 +631,15 @@ class PersonaEngineOwnTimeTest {
             )
         )
         val facts = prompt.substringAfter(PersonaPrompts.APP_FACTS_HEADING).substringBefore("=== ABOUT HIM AND THE PHONE RIGHT NOW ===")
-        assertTrue(facts.contains("- A line that starts with << is a thought you keep to yourself."))
-        assertTrue(facts.contains("- Your thoughts are shown to nobody by this app"))
-        assertTrue(facts.contains("- Your notebook is not shown to him on any screen either."))
+        assertTrue(facts.contains("- A line that starts with << is a thought i keep to myself."))
+        assertTrue(facts.contains("- My thoughts are shown to nobody by this app"))
+        assertTrue(facts.contains("- My notebook is not shown to him on any screen either."))
         // Next to what it says about her own commands.
-        assertTrue(facts.indexOf("- You can use the phone yourself.") < facts.indexOf("- A line that starts with <<"))
+        assertTrue(facts.indexOf("- I can use the phone myself.") < facts.indexOf("- A line that starts with <<"))
         assertTrue(facts.indexOf("- A line that starts with <<") < facts.indexOf("- A plan made from his own command"))
         // Nobody else reads this route, and the prompt does not claim a host does.
         assertFalse(facts.contains("hosted service"))
-        assertTrue(facts.contains("- You have time of your own"))
+        assertTrue(facts.contains("- I have time of my own"))
         assertTrue(facts.contains("None is set yet: the first comes 20 min from now."))
     }
 
@@ -651,14 +651,14 @@ class PersonaEngineOwnTimeTest {
         for (prompt in listOf(chatPrompt(config), chatPrompt(config, inOwnTime = true))) {
             assertFalse(prompt.contains(PersonaThoughtLines.HEADING))
             assertFalse(prompt.contains("bees"))
-            assertTrue(prompt.contains("is left out this time, and so are your own thoughts, which can be about him."))
-            assertTrue(prompt.contains("Those notes are not gone, and neither are your thoughts: they are still on the phone"))
+            assertTrue(prompt.contains("is left out this time, and so are my own thoughts, which can be about him."))
+            assertTrue(prompt.contains("Those notes are not gone, and neither are my thoughts: they are still on the phone"))
         }
-        assertTrue(chatPrompt(config).contains("you have them again when you write on a private route."))
-        assertTrue(chatPrompt(config, inOwnTime = true).contains("What you write now goes through a hosted service that can read what it is sent"))
-        assertTrue(chatPrompt(config, inOwnTime = true).contains("you have them again when you are awake on a private route."))
+        assertTrue(chatPrompt(config).contains("i have them again when i write on a private route."))
+        assertTrue(chatPrompt(config, inOwnTime = true).contains("What i write now goes through a hosted service that can read what it is sent"))
+        assertTrue(chatPrompt(config, inOwnTime = true).contains("i have them again when i am awake on a private route."))
         // She is told that the host reads a thought as she writes it.
-        assertTrue(chatPrompt(config).contains("The hosted service this reply goes through reads what you write as you write it, a thought included."))
+        assertTrue(chatPrompt(config).contains("The hosted service this reply goes through reads what i write as i write it, a thought included."))
         // A thought she marks there is still kept for her on the phone.
         val heard = runBlocking { engine.withoutThoughts("fine\n<< not saying what i think of that") }
         assertEquals("fine", heard.text)
@@ -668,7 +668,7 @@ class PersonaEngineOwnTimeTest {
         val open = configure { hosted(it).copy(privateMode = false) }
         val sent = chatPrompt(open)
         assertTrue(sent.contains(PersonaThoughtLines.HEADING))
-        assertTrue(sent.contains("the notes below go to it with the rest, and so do your own thoughts."))
+        assertTrue(sent.contains("the notes below go to it with the rest, and so do my own thoughts."))
     }
 
     @Test
@@ -685,10 +685,10 @@ class PersonaEngineOwnTimeTest {
         val notebookPass = server.takeRequest().body?.utf8().orEmpty()
 
         for (request in listOf(notebookPass)) {
-            assertTrue(request.contains("You are Yume. Sam built you."))
-            assertFalse(request.contains("YOUR OWN THOUGHTS"))
+            assertTrue(request.contains("I am Yume. Sam built me."))
+            assertFalse(request.contains("MY OWN THOUGHTS"))
             assertFalse(request.contains("bees"))
-            assertFalse(request.contains("YOUR OWN TIME"))
+            assertFalse(request.contains("MY OWN TIME"))
         }
     }
 
@@ -778,8 +778,8 @@ class PersonaEngineOwnTimeTest {
         assertNotNull(moment(at = now + 20 * minute))
         assertEquals(1, server.requestCount)
         val block = sentMessages()[0].second.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(block.contains("the app woke you because your own time was switched on: this is the first moment since then."))
-        assertFalse(block.contains("this is when you asked to be woken"))
+        assertTrue(block.contains("the app woke me because my own time was switched on: this is the first moment since then."))
+        assertFalse(block.contains("this is when i asked to be woken"))
         // The same holds when it was the day's count that was set to none and back.
         configure { ownNetwork(it).copy(personaOwnTimeMaxPerDay = 0) }
         runBlocking { engine.armOwnTime(nowMillis = now + hour) { true } }
@@ -794,7 +794,7 @@ class PersonaEngineOwnTimeTest {
     @Test
     fun `switched off while she writes, the end of her moment does not switch her own time on again`() {
         due()
-        answer("still here\nsay: you up?\nnext: 1h")
+        answer("still here\nsay: i up?\nnext: 1h")
 
         val moment = runBlocking {
             engine.ownMoment(
@@ -809,7 +809,7 @@ class PersonaEngineOwnTimeTest {
         }
 
         // What she wrote is hers and is put where it belongs.
-        assertEquals("you up?", moment!!.said)
+        assertEquals("i up?", moment!!.said)
         assertEquals(listOf(Thought(now, "still here")), kept())
         // Her own time stays off as it was seen, and nothing is rung for.
         assertFalse(state().on)
@@ -872,7 +872,7 @@ class PersonaEngineOwnTimeTest {
         // The command comes back to be handed on, as on every other rein.
         assertEquals("flashlight on", moment()?.command)
         val ask = sentMessages()[0].second.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(ask.contains("  >> <a command>           something you do on the phone, as your own act. it is shown to him for a yes first"))
+        assertTrue(ask.contains("  >> <a command>           something i do on the phone, as my own act. it is shown to him for a yes first"))
         assertFalse(ask.contains("is not carried out from here"))
 
         configure { ownNetwork(it).copy(personaRein = PersonaRein.EVERYTHING) }
@@ -880,7 +880,7 @@ class PersonaEngineOwnTimeTest {
         answer(".")
         moment()
         val free = sentMessages()[0].second
-        assertTrue(free.substringAfter(PersonaOwnTime.HEADING).contains("it runs now, without asking, as you wrote it,"))
+        assertTrue(free.substringAfter(PersonaOwnTime.HEADING).contains("it runs now, without asking, as i wrote it,"))
         // The lines about a reply's command are not in the prompt of a moment: its own block says what holds here.
         assertFalse(free.contains("put one plain command alone on the last line"))
     }
@@ -900,8 +900,8 @@ class PersonaEngineOwnTimeTest {
         }
         fun threadsLine(system: String): List<String> =
             system.substringAfter(PersonaOwnTime.HEADING).lines()
-                .single { it.startsWith("- your threads still going on, by key: ") }
-                .removePrefix("- your threads still going on, by key: ").removeSuffix(".").split(", ")
+                .single { it.startsWith("- my threads still going on, by key: ") }
+                .removePrefix("- my threads still going on, by key: ").removeSuffix(".").split(", ")
 
         due()
         answer(".")
@@ -951,7 +951,7 @@ class PersonaEngineOwnTimeTest {
         assertNotNull(moment(at = now + 3 * minute))
         assertTrue(
             sentMessages()[0].second.substringAfter(PersonaOwnTime.HEADING).contains(
-                "the app woke you sooner than the time you named: he unlocked his phone after 2 h or more without writing to you."
+                "the app woke me sooner than the time i named: he unlocked his phone after 2 h or more without writing to me."
             )
         )
 
@@ -996,8 +996,8 @@ class PersonaEngineOwnTimeTest {
         answer(".")
         assertNotNull(moment(at = now + 3 * minute))
         val block = sentMessages()[0].second.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(block, block.contains("the app woke you sooner than the time set for it: he unlocked his phone"))
-        assertFalse(block, block.contains("the time you named"))
+        assertTrue(block, block.contains("the app woke me sooner than the time set for it: he unlocked his phone"))
+        assertFalse(block, block.contains("the time i named"))
 
         // His message woke her from a sleep: that moment tells her what her sleep pass came to, and stays where it is.
         for (why in listOf(Why.WOKEN, Why.WOKE)) {

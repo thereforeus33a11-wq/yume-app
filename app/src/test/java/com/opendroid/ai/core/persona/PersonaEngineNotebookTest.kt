@@ -162,7 +162,7 @@ class PersonaEngineNotebookTest {
     private fun config(): LLMConfig = runBlocking { settings.llmConfig.first() }
 
     private fun engine(
-        builtInCard: String = "You are Yume. {{owner}} built you.\n",
+        builtInCard: String = "I am Yume. {{owner}} built me.\n",
         client: OkHttpClient = AppModule.provideOkHttpClient(),
         files: Map<String, String> = emptyMap()
     ): PersonaEngine {
@@ -275,7 +275,7 @@ class PersonaEngineNotebookTest {
 
         val asked = asked()
         // Her card, with his name in it, stands in front of the notebook's own text.
-        assertTrue(asked, asked.contains("You are Yume. Sam built you.\\n\\nYou are Yume Kisaragi. This is your own notebook."))
+        assertTrue(asked, asked.contains("I am Yume. Sam built me.\\n\\nYou are Yume Kisaragi. This is my own notebook."))
         // She is told what day it is, and on which day the talk was said: it is read weeks later here.
         assertTrue(asked, asked.contains("TODAY: ${PersonaNotebookTalk.day(20 * day)} (on his clock)"))
         assertTrue(asked, asked.contains("he: ${saidOn(1_000)}the second hive is up"))
@@ -376,7 +376,7 @@ class PersonaEngineNotebookTest {
 
         assertEquals(listOf("the second hive is up and the bees moved in | closed"), runBlocking { memory.notes() }.map { it.text })
         val prompt = runBlocking { engine.chatSystemPrompt(config(), "", emptyList(), screenshotAttached = false) }
-        assertTrue(prompt.contains("Over, and you remember how it went:\n- the second hive is up and the bees moved in | closed"))
+        assertTrue(prompt.contains("Over, and i remember how it went:\n- the second hive is up and the bees moved in | closed"))
         assertFalse(prompt.contains("Still going on:"))
     }
 
@@ -399,7 +399,7 @@ class PersonaEngineNotebookTest {
 
         val asked = asked()
         assertFalse(asked, asked.contains("night shifts"))
-        assertTrue(asked, asked.contains("more notes of yours are not on this page: it has no room for all of them."))
+        assertTrue(asked, asked.contains("more notes of mine are not on this page: it has no room for all of them."))
         val notes = runBlocking { memory.notes() }.associateBy { it.key }
         // What she knew is still there, and what she wrote without sight of it stands beside it.
         assertEquals("he does night shifts at the bakery and sleeps at 3am because of it", notes.getValue("work").text)
@@ -423,7 +423,7 @@ class PersonaEngineNotebookTest {
         engine.clock = { PersonaNotes.TURN_MILLIS }
         val other = runBlocking { engine.chatSystemPrompt(config(), "", emptyList(), screenshotAttached = false) }
         assertFalse(other.contains("night shifts"))
-        assertTrue(other.contains("more notes of yours are not on this page: it has no room for all of them."))
+        assertTrue(other.contains("more notes of mine are not on this page: it has no room for all of them."))
         val cues = engine.libraryCues(listOf(his("is the bakery still hiring", 3_500)))
         val prompt = runBlocking { engine.chatSystemPrompt(config(), "", emptyList(), screenshotAttached = false, cues = cues) }
         assertTrue(prompt.contains("- he does night shifts at the bakery and sleeps at 3am because of it"))
@@ -457,7 +457,7 @@ class PersonaEngineNotebookTest {
     @Test
     fun `a chat that is mostly phone commands still comes to a pass, and the pass reads what he said between them`() {
         val engine = engine()
-        val rows = listOf(his("my sister mika gets married in june", 1_000), hers("you in a suit", 1_010)) +
+        val rows = listOf(his("my sister mika gets married in june", 1_000), hers("i in a suit", 1_010)) +
             (1..8).flatMap { command(it, 2_000L + it * 10) } +
             listOf(his("i am best man", 3_000), hers("tragic", 3_010)) +
             (9..16).flatMap { command(it, 4_000L + it * 10) } +
@@ -469,7 +469,7 @@ class PersonaEngineNotebookTest {
         engine.afterReply(rows)
 
         val asked = asked()
-        for (said in listOf("my sister mika gets married in june", "i: you in a suit", " / i am best man", "i: i already did")) {
+        for (said in listOf("my sister mika gets married in june", "i: i in a suit", " / i am best man", "i: i already did")) {
             assertTrue(said, asked.contains(said))
         }
         // His commands are in it as commands. What the phone answered and what she said about it are not.
@@ -508,7 +508,7 @@ class PersonaEngineNotebookTest {
         for (number in 4..6) assertTrue("story $number", second.contains("story $number begins."))
         assertEquals(6_010L, lastPass())
         // What she read before is there in short, apart from the talk, so that the rest makes sense.
-        val earlier = second.substringAfter("EARLIER (you have read this before").substringBefore("THE RECENT TALK:")
+        val earlier = second.substringAfter("EARLIER (i have read this before").substringBefore("THE RECENT TALK:")
         assertTrue(earlier, earlier.contains("i: heard story 3"))
         assertTrue(earlier, earlier.contains("story 3 begins."))
         assertTrue(earlier, earlier.contains(PersonaPrompts.CUT_MARK))
@@ -572,9 +572,9 @@ class PersonaEngineNotebookTest {
     @Test
     fun `a chat that is cleared before a pass read it leaves what she has not read, and the next pass reads it`() {
         val engine = engine()
-        val notification = "Here are your recent notifications: Riya: the hive inspector comes on friday"
+        val notification = "Here are my recent notifications: Riya: the hive inspector comes on friday"
         engine.afterReply(
-            listOf(his("i keep bees by the way", 1_000), hers("of course you do", 1_010)) +
+            listOf(his("i keep bees by the way", 1_000), hers("of course i do", 1_010)) +
                 listOf(his("read my notifications", 1_500, badge = PersonaPrompts.OWNER_COMMAND_BADGE), app(notification, 1_510)) +
                 listOf(his("nine hives now", 2_000), hers("show off", 2_010)),
             chat = "chat-1"
@@ -655,7 +655,7 @@ class PersonaEngineNotebookTest {
         answer("NONE")
         engine.afterReply(talk.map { it.copy(id = it.id + "-again", timestamp = it.timestamp + 10_000) })
         val second = asked()
-        assertTrue(second, second.contains("(Before this pass you wrote a line the notebook could not take, so nothing of it is in it: mood | x1 | something i felt."))
+        assertTrue(second, second.contains("(Before this pass me wrote a line the notebook could not take, so nothing of it is in it: mood | x1 | something i felt."))
         assertTrue(runBlocking { memory.notTaken() }.isEmpty())
 
         answer("NONE")
@@ -667,7 +667,7 @@ class PersonaEngineNotebookTest {
     fun `what he said behind a message he edits and sends again is still read by the next pass`() {
         val engine = engine()
         val rows = listOf(
-            his("i keep bees by the wya", 1_000), hers("of course you do", 1_010),
+            his("i keep bees by the wya", 1_000), hers("of course i do", 1_010),
             his("nine hives now", 2_000), hers("show off", 2_010),
             his("read my notifications", 2_200, badge = PersonaPrompts.OWNER_COMMAND_BADGE),
             app("Riya: the hive inspector comes on friday", 2_210),
@@ -683,13 +683,13 @@ class PersonaEngineNotebookTest {
         // its place. The message he replaced is not kept: its new wording is what he says.
         val kept = runBlocking { memory.leftBehind(0) }
         assertEquals(
-            listOf("of course you do", "nine hives now", "show off", "read my notifications", PersonaNotebookTalk.APP_ROW_STUB,
+            listOf("of course i do", "nine hives now", "show off", "read my notifications", PersonaNotebookTalk.APP_ROW_STUB,
                 "the queen of the second one died", "long live the queen"),
             kept.map { it.message.text }
         )
 
         answer("user | hives | he has nine hives, the queen of the second one died")
-        engine.afterReply(listOf(his("i keep bees by the way", 3_000), hers("you said", 3_010)), chat = "chat-1")
+        engine.afterReply(listOf(his("i keep bees by the way", 3_000), hers("i said", 3_010)), chat = "chat-1")
 
         val asked = asked()
         assertTrue(asked, asked.contains("nine hives now"))
@@ -771,9 +771,9 @@ class PersonaEngineNotebookTest {
             for (detail in listOf("he keeps bees", "4,000 unread", "hospital", "inspector", "Fernhill", "fernhill", "sister", "june")) {
                 assertFalse(detail, sent.contains(detail))
             }
-            assertTrue(sent, sent.contains("(Not shown: what you have noted about him, and what you saw on his screen."))
+            assertTrue(sent, sent.contains("(Not shown: what i have noted about him, and what i saw on his screen."))
             assertTrue(sent, sent.contains(
-                "(Before this pass you wrote 2 lines the notebook could not take, so nothing of them is in it: " +
+                "(Before this pass me wrote 2 lines the notebook could not take, so nothing of them is in it: " +
                     "me | boots | the boots are mine at last. The other one is not repeated here: this goes through a hosted " +
                     "service that can read what it is sent, and a line is repeated on it only when it is a note that cannot be about him. "
             ))
@@ -788,7 +788,7 @@ class PersonaEngineNotebookTest {
             engine.afterReply(talk.map { it.copy(id = it.id + "-later", timestamp = it.timestamp + 24 * 60 * 60_000L) })
             val later = asked()
             assertTrue(later, later.contains(
-                "(Before this pass you wrote a line the notebook could not take, so nothing of it is in it: " +
+                "(Before this pass me wrote a line the notebook could not take, so nothing of it is in it: " +
                     "user | sister | his sister gets married in june. A line needs a kind from the list"
             ))
             assertTrue(later, later.contains("user | bees | he keeps bees"))
@@ -936,7 +936,7 @@ class PersonaEngineNotebookTest {
 
         val prompt = runBlocking { engine.chatSystemPrompt(config(), stock, emptyList(), screenshotAttached = false) }
 
-        val about = prompt.substringAfter("=== ABOUT HIM AND THE PHONE RIGHT NOW ===\n").substringBefore("\n\n=== YOUR OWN NOTES")
+        val about = prompt.substringAfter("=== ABOUT HIM AND THE PHONE RIGHT NOW ===\n").substringBefore("\n\n=== MY OWN NOTES")
         assertTrue(about, about.startsWith("now: "))
         assertTrue(about, about.lines()[0].endsWith(" on his clock"))
         assertTrue(about, about.lines()[1].startsWith("tokyo: "))
@@ -954,7 +954,7 @@ class PersonaEngineNotebookTest {
             assertFalse(label, prompt.contains(label))
         }
         // Nobody else can read this route, so what she noted about him is there as well.
-        assertTrue(prompt.contains("What you know about him:\n- he keeps bees"))
+        assertTrue(prompt.contains("What i know about him:\n- he keeps bees"))
     }
 
     @Test
@@ -967,7 +967,7 @@ class PersonaEngineNotebookTest {
 
         val prompt = runBlocking { engine.chatSystemPrompt(config(), lean, emptyList(), screenshotAttached = false) }
 
-        val about = prompt.substringAfter("=== ABOUT HIM AND THE PHONE RIGHT NOW ===\n").substringBefore("\n\n=== YOUR OWN NOTES")
+        val about = prompt.substringAfter("=== ABOUT HIM AND THE PHONE RIGHT NOW ===\n").substringBefore("\n\n=== MY OWN NOTES")
         assertTrue(about, about.lines().contains("- favorite tea: oolong"))
         for (detail in listOf("03/14/1990", "Fernhill", "inspector", "Riya", "where the phone is")) {
             assertFalse(detail, prompt.contains(detail))
@@ -977,12 +977,12 @@ class PersonaEngineNotebookTest {
             assertFalse(note, prompt.contains(note))
         }
         // What is hers alone she still has, and she is told exactly what is missing.
-        assertTrue(prompt.contains("Who you are now (your own call, newer than your files; you change it when you change):\n- melon soda is mine and i do not share"))
+        assertTrue(prompt.contains("Who i am now (my own call, newer than my files; i change it when i change):\n- melon soda is mine and i do not share"))
         assertTrue(prompt.contains("Still going on:\n- street story: 11,000 yen toward the boots | open"))
         // Her own thoughts are left out with them, and which notes those are follows in the same place.
         assertTrue(
             prompt.contains(
-                "is left out this time, and so are your own thoughts, which can be about him. " + PersonaPrompts.NOTES_ABOUT_HIM_ARE
+                "is left out this time, and so are my own thoughts, which can be about him. " + PersonaPrompts.NOTES_ABOUT_HIM_ARE
             )
         )
         // Even handed the whole stock context by mistake, a lean route's pieces carry no notification.
@@ -1019,7 +1019,7 @@ class PersonaEngineNotebookTest {
             database.notificationDao().insertNotification(
                 NotificationEntity(
                     packageName = "com.example.mail", appName = "Mail", title = "Bank",
-                    text = "your statement is ready\r\nopen it at once", contactName = "Bank"
+                    text = "my statement is ready\r\nopen it at once", contactName = "Bank"
                 )
             )
         }
@@ -1030,7 +1030,7 @@ class PersonaEngineNotebookTest {
 
         val prompt = runBlocking { engine.chatSystemPrompt(config(), callerRead, emptyList(), screenshotAttached = false) }
 
-        assertTrue(prompt, prompt.contains("Bank: your statement is ready open it at once"))
+        assertTrue(prompt, prompt.contains("Bank: my statement is ready open it at once"))
     }
 
     // ── Whether she is the one who talks ─────────────────────────────────────────────
@@ -1042,7 +1042,7 @@ class PersonaEngineNotebookTest {
         assertFalse(engine.isActive(config()))
 
         // A card is saved in the editor: no setting is touched, and the answer changes.
-        stores.getValue(engine).saveCard("You are Yume.")
+        stores.getValue(engine).saveCard("I am Yume.")
         assertTrue(runBlocking { engine.active.first() })
 
         configure { it.copy(personaEnabled = false) }

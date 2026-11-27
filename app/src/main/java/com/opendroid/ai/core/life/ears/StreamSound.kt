@@ -29,9 +29,9 @@ object StreamSound {
     const val WAV = "wav"
 
     /** Why his voice stopped reaching her as sound, as her next beat is told it ([com.opendroid.ai.core.mind.SoundSink.soundOff]). */
-    const val OFF_HIS_SETTINGS = "he has it switched off, or your brain as he has it set takes no sound"
+    const val OFF_HIS_SETTINGS = "he has it switched off, or my brain as he has it set takes no sound"
     const val OFF_MOBILE_DATA = "he is on mobile data, and his voice as sound is too much to send there"
-    const val OFF_NOT_MADE = "the phone could not make his voice ready for you"
+    const val OFF_NOT_MADE = "the phone could not make his voice ready for me"
 
     /**
      * The name under which the ears probe found that her brain, as [config] stands, heard an

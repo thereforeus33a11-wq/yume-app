@@ -201,7 +201,7 @@ class MindLedger internal constructor(
         /**
          * The status card's line of her own time in the last 24 hours, off this ledger: her [beats]
          * of her own time and their dollars ([spentUsd], the sum her governor holds against his
-         * own-time cap [capUsd]): "Beats of her own time in 24 h: 96, about $0.41 of her $2.00 a
+         * own-time cap [capUsd]): "Beats of my own time in 24 h: 96, about $0.41 of her $2.00 a
          * day." [slowed] is whether her governor slows her for it now (her running mind's own
          * decision, which eases only under nine tenths of the cap; without a running mind, the
          * spend at or past the cap). Null while there were none. Counts and dollars only.
@@ -210,15 +210,15 @@ class MindLedger internal constructor(
             if (beats <= 0 && spentUsd <= 0.0) return null
             val spent = String.format(java.util.Locale.US, "%.2f", spentUsd)
             val cap = String.format(java.util.Locale.US, "%.2f", capUsd)
-            val over = if (slowed) " Spent: she thinks about once an hour until the day's spend eases." else ""
-            return "Beats of her own time in 24 h: $beats, about $$spent of her $$cap a day.$over"
+            val over = if (slowed) " Spent: i think about once an hour until the day's spend eases." else ""
+            return "Beats of my own time in 24 h: $beats, about $$spent of my $$cap a day.$over"
         }
 
         fun talkLine(spentUsd: Double, capUsd: Double): String {
             val spent = String.format(java.util.Locale.US, "%.2f", spentUsd)
             val cap = String.format(java.util.Locale.US, "%.2f", capUsd)
-            val over = if (spentUsd >= capUsd) " Spent: she still hears every word, but thinks every 3-4 seconds until the day's spend falls back under it." else ""
-            return "Talk with her in 24 h: about $$spent of my $$cap a day.$over"
+            val over = if (spentUsd >= capUsd) " Spent: i still hear every word, but think every 3-4 seconds until the day's spend falls back under it." else ""
+            return "My talk with him in 24 h: about $$spent of my $$cap a day.$over"
         }
     }
 }

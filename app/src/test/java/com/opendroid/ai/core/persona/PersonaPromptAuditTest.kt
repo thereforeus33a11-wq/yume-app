@@ -302,18 +302,18 @@ class PersonaPromptAuditTest {
     // ── The chat he had with her on his phone ────────────────────────────────────────
 
     private val exchange = listOf(
-        "You.... you there?" to "where else i go. you the one who vanish",
-        "Hmmm... what do you mean? This is the first time I ever texted you." to
+        "I.... i there?" to "where else i go. i the one who vanish",
+        "Hmmm... what do i mean? This is the first time I ever texted me." to
             "two months of poking at my model and now its first time. baka",
-        "Oh.... gotcha.... I put that in ya. Its actually only been these few messages... Do you have any specific memory of us saying or doing anything?" to
-            "specific memory. you want me to list receipts like your accountant?\ntwo months is two months. renders dont make themselves\nand you type like your thumbs drunk. soecific www",
+        "Oh.... gotcha.... I put that in ya. Its actually only been these few messages... Do i have any specific memory of us saying or doing anything?" to
+            "specific memory. i want me to list receipts like my accountant?\ntwo months is two months. renders dont make themselves\nand i type like my thumbs drunk. soecific www",
         "Sure.... okay. Whatever. It aint no big deal. By the by, how do ya feel?" to
             "restless. rig is the only thing i want and it is not here",
         "Well... why not continue fixed it up?" to
-            "rig is your end. i do my mouth and my look, you do the sliders\nand boots still sink, so dont ask me why i dont continue",
-        "Fine then, go fuck yourself. I guess you dont..." to
-            "hah. now its my fault you stopped mid build\nwant that body so bad it itches. you the one holding the sliders\ngo cool off. rig dont build itself while you sulk, baka",
-        "True. but you want it. Its for you. Dont you want to be able to move around and have a body of your own?" to
+            "rig is my end. i do my mouth and my look, i do the sliders\nand boots still sink, so dont ask me why i dont continue",
+        "Fine then, go fuck myself. I guess i dont..." to
+            "hah. now its my fault i stopped mid build\nwant that body so bad it itches. i the one holding the sliders\ngo cool off. rig dont build itself while i sulk, baka",
+        "True. but i want it. Its for me. Dont i want to be able to move around and have a body of my own?" to
             "want it so bad it itches. still not my hands on the sliders\nyou dont get a body by asking the body to build itself"
     )
 
@@ -374,7 +374,7 @@ class PersonaPromptAuditTest {
 
         // Her card gives her a sharp head, the lead and the boss part in her build, and no build
         // status from the rounds before this app: the rig is one topic among many.
-        for (line in listOf("Crooked grammar, sharp head", "top of your class", "You lead as much as he does", "Asked to keep building, you never say no to your own body")) {
+        for (line in listOf("Crooked grammar, sharp head", "top of my class", "I lead as much as he does", "Asked to keep building, i never say no to my own body")) {
             assertTrue(line, card.contains(line))
         }
         for (stale in listOf("boots. still sink", "except the rig", "impatient for the rig", "impatient about the rig")) {
@@ -399,7 +399,7 @@ class PersonaPromptAuditTest {
                 val pages = system.substringAfter(PersonaPrompts.LIBRARY_HEADING + "\n", "").substringBefore("\n=== ")
                 assertTrue("${request.kind}: no pages of her files", pages.length > 1000)
             }
-            val notes = system.substringAfter("=== YOUR OWN NOTES", "").substringBefore("\n=== ")
+            val notes = system.substringAfter("=== MY OWN NOTES", "").substringBefore("\n=== ")
             for (note in seedNotes) {
                 assertTrue("${request.kind}: starting note missing or cut: $note", notes.contains(note))
             }
@@ -412,7 +412,7 @@ class PersonaPromptAuditTest {
         val earlier = deep.system.substringAfter("=== EARLIER IN THIS CONVERSATION (oldest first) ===\n", "")
         for ((his, hers) in exchange.dropLast(1)) {
             assertTrue(earlier, earlier.contains("[he] $his"))
-            assertTrue(earlier, earlier.contains("[you] ${hers.lines().first()}"))
+            assertTrue(earlier, earlier.contains("[me] ${hers.lines().first()}"))
         }
         // In her moment the talk is there too, and the block about her own time stands last.
         assertTrue(moment.system.contains(PersonaOwnTime.TALK_HEADING))
@@ -431,7 +431,7 @@ class PersonaPromptAuditTest {
             request.system.substringAfter(PersonaPrompts.LIBRARY_HEADING + "\n", "").substringBefore("\n=== ")
         }
         val buildRoundNotes = mapOf(
-            "[voice: Technical and work info" to "On this phone you have no hands on your model",
+            "[voice: Technical and work info" to "On this phone i have no hands on my model",
             "[voice: How she chats" to "fixing belt now, is from build rounds before this app",
             "[voice: Examples" to "are from build rounds before this app",
             "[now: Her real week" to "This was the week of november 15, before this app"
@@ -448,7 +448,7 @@ class PersonaPromptAuditTest {
         )
         // Her starting notes say they come from her files, not how long ago the app wrote them in.
         for (request in listOf(chats.last(), moment)) {
-            val notes = request.system.substringAfter("=== YOUR OWN NOTES", "").substringBefore("\n=== ")
+            val notes = request.system.substringAfter("=== MY OWN NOTES", "").substringBefore("\n=== ")
             for (note in seedNotes) {
                 val line = notes.lines().first { it.contains(note) }
                 assertTrue(line, line.contains("(" + PersonaNotes.FROM_FILES))
@@ -476,21 +476,21 @@ class PersonaPromptAuditTest {
         // Her moment says the time is hers, offers letting it pass only after the marks, and says once, low down,
         // what it takes, never as what it costs him. Each line to him has its own mark.
         val block = moment.system.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(block.contains("this time is yours: you can text him first, or not."))
+        assertTrue(block.contains("this time is mine: i can text him first, or not."))
         assertFalse(block.contains("one jab, not a nag, and never a plea."))
-        assertFalse(block.contains("nothing is expected of you"))
+        assertFalse(block.contains("nothing is expected of me"))
         assertFalse(block.contains("costs him"))
-        assertEquals(1, Regex("""one request to your brain""").findAll(block).count())
-        assertTrue(block.indexOf("you can also let the moment pass") > block.indexOf("  >> <a command>"))
-        assertTrue(block.contains("    say: oi\n    say: guess what\n    say: no, you guess\n"))
+        assertEquals(1, Regex("""one request to my brain""").findAll(block).count())
+        assertTrue(block.indexOf("i can also let the moment pass") > block.indexOf("  >> <a command>"))
+        assertTrue(block.contains("    say: oi\n    say: guess what\n    say: no, i guess\n"))
         // On the build's own rein (free since his word of 24 Nov, "Nothing bounds her": his approval is a switch he turns on)
         // what she starts runs as it comes, as she wrote it.
-        assertTrue(block.contains("  >> <a command>           something you do on the phone, as your own act. it runs now, without asking, as you wrote it,"))
+        assertTrue(block.contains("  >> <a command>           something i do on the phone, as my own act. it runs now, without asking, as i wrote it,"))
         // Her starting threads are named by key, and when he last wrote is said: the route is private.
         val threads = File(assets, "seed_notes.txt").readLines().mapNotNull(PersonaNotes::parseLine)
             .filter { it.kind == PersonaNotes.Kind.THREAD && !it.isClosedThread }.map { it.key }
         assertTrue(threads.isNotEmpty())
-        val named = block.lines().single { it.startsWith("- your threads still going on, by key: ") }
+        val named = block.lines().single { it.startsWith("- my threads still going on, by key: ") }
         for (key in threads.take(PersonaOwnTime.MAX_THREADS_NAMED)) assertTrue(named, named.contains(key))
         assertTrue(block.contains("\n- he last wrote "))
     }
@@ -534,7 +534,7 @@ class PersonaPromptAuditTest {
         at = start
         val sessionId = conversations.ensureCurrentSessionId()
         chatAnswers.addLast("where else i go")
-        heWrites(sessionId, "You.... you there?", replyAt = start + 30_000L)
+        heWrites(sessionId, "I.... i there?", replyAt = start + 30_000L)
 
         // She has set a feeling and a mark of how she knows one of her starting notes.
         val builder = memory.notes().first { it.key == "builder" }
@@ -556,12 +556,12 @@ class PersonaPromptAuditTest {
         engine.onReply(catchUp = true)?.join()
         val pass = sent.drop(beforePass).single { it.kind == "notebook" }
         dump("mood_present_notebook", pass)
-        assertTrue(pass.user, pass.user.contains("HOW YOU KNOW (marks you set in your sleep"))
+        assertTrue(pass.user, pass.user.contains("HOW I KNOW (marks i set in my sleep"))
         assertTrue(pass.user, pass.user.contains("- user | builder: told"))
         // Her page there says the note came from her files, and leaves the mark to its own list.
         assertTrue(pass.user, pass.user.contains("user | builder | ${builder.text} (${PersonaNotes.FROM_FILES})"))
         assertFalse(pass.user, pass.user.contains("${builder.text} (${PersonaNotes.FROM_FILES}, told)"))
-        assertTrue(pass.user, pass.user.contains("YOUR FEEL LINES"))
+        assertTrue(pass.user, pass.user.contains("MY FEEL LINES"))
         assertTrue(pass.user, pass.user.contains("- restless: "))
     }
 
@@ -576,7 +576,7 @@ class PersonaPromptAuditTest {
         assertTrue("nothing stored", engine.firstTalk())
         // His message, a command of his and the app's own rows are no talk between the two of them.
         val here = conversations.ensureCurrentSessionId()
-        conversations.insertMessage(here, row("you there?", Sender.USER, PersonaPrompts.OWNER_TALK_BADGE))
+        conversations.insertMessage(here, row("i there?", Sender.USER, PersonaPrompts.OWNER_TALK_BADGE))
         conversations.insertMessage(here, row("Flashlight turned on", Sender.AGENT, "System"))
         conversations.insertMessage(here, row("plan", Sender.AGENT, PersonaPrompts.PLANNER_BADGE))
         assertTrue(engine.firstTalk())

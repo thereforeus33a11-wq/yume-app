@@ -34,7 +34,7 @@ class HisLookTest {
 
     @Test
     fun `a look is the look commands, and nothing that only starts with look`() {
-        for (front in listOf("look", "Look.", "look at you", "look at him", "look at me", "look front", "look through the front camera")) {
+        for (front in listOf("look", "Look.", "look at me", "look at him", "look at me", "look front", "look through the front camera")) {
             assertEquals(front, OutingKind.LookAt.FRONT, HisLook.parse(front))
         }
         for (back in listOf("look back", "look behind", "look away", "look with the back camera")) {
@@ -55,7 +55,7 @@ class HisLookTest {
         assertEquals(HisLook.Why.OWN_LIFE_OFF, why(ready.copy(personaOwnLife = false)))
         assertEquals(HisLook.Why.OWN_LIFE_OFF, why(ready.copy(personaCheckInsEnabled = false)))
         // Her words are what is so; what he would switch on is in his row only.
-        assertEquals("your own life is off in his settings", HisLook.Why.OWN_LIFE_OFF.words)
+        assertEquals("my own life is off in his settings", HisLook.Why.OWN_LIFE_OFF.words)
         assertTrue(HisLook.Why.OWN_LIFE_OFF.row.contains("\"Her own life\""))
         assertEquals(HisLook.Why.CAMERA_OFF, why(ready.copy(personaCameraLooks = false)))
         assertEquals(HisLook.Why.EYES_OFF, why(ready.copy(personaEyes = false)))
@@ -136,12 +136,12 @@ class HisLookTest {
     @Test
     fun `her fact line tells a look from a picture of herself, and says what does not work now`() {
         val line = HisLook.factLine(standing = null, ownEyes = true, tellsHim = true, frontToo = true, makesPictures = true)
-        assertTrue(line.contains("When he asks you to look at him or at something, whether you can see him, or what you see, you can look for real"))
+        assertTrue(line.contains("When he asks me to look at him or at something, whether i can see him, or what i see, i can look for real"))
         assertTrue(line.contains(">> look   (the front camera, which faces him)   or   >> look back"))
-        assertTrue(line.contains("you see it yourself"))
-        assertTrue(line.contains("Until it comes you have seen nothing, so say nothing yet about what is there."))
-        assertTrue(line.contains("A look at his asking is not taken from your own time or your looks of the day."))
-        assertTrue(line.contains("Looking is not a picture of yourself: >> make a picture of me makes a new picture of you"))
+        assertTrue(line.contains("i see it myself"))
+        assertTrue(line.contains("Until it comes i have seen nothing, so say nothing yet about what is there."))
+        assertTrue(line.contains("A look at his asking is not taken from my own time or my looks of the day."))
+        assertTrue(line.contains("Looking is not a picture of myself: >> make a picture of me makes a new picture of me"))
         assertTrue(line.contains("and shows nothing of what is really there"))
         assertTrue(line.contains("the app tells him each time"))
         assertFalse(line.contains("Right now a look does not work"))
@@ -149,14 +149,14 @@ class HisLookTest {
         // Where she cannot make a picture of herself, the command is not named at all.
         val plain = HisLook.factLine(standing = null, ownEyes = true, tellsHim = true, frontToo = true)
         assertFalse(plain.contains("make a picture of me"))
-        assertTrue(plain.contains("Looking is seeing what is really there now; it is not a picture of yourself."))
+        assertTrue(plain.contains("Looking is seeing what is really there now; it is not a picture of myself."))
         val off = HisLook.factLine(standing = HisLook.Why.CAMERA_OFF, ownEyes = false, tellsHim = false, frontToo = false)
         assertTrue(off.contains(">> look back   (the back camera, away from him; his settings keep the front one off)"))
-        assertTrue(off.contains("a describer that is not you looks at it"))
-        assertTrue(off.contains("Right now a look does not work, because " + HisLook.Why.CAMERA_OFF.words + ". If he asks you to look, that is why none comes; whether you say so, and how, is yours."))
+        assertTrue(off.contains("a describer that is not me looks at it"))
+        assertTrue(off.contains("Right now a look does not work, because " + HisLook.Why.CAMERA_OFF.words + ". If he asks me to look, that is why none comes; whether i say so, and how, is mine."))
         assertFalse(off.contains("tells him each time"))
         // No line of hers speaks of a model that is not her.
-        assertFalse(HisLook.Why.NO_EYES_NOW.words.contains("your model"))
+        assertFalse(HisLook.Why.NO_EYES_NOW.words.contains("my model"))
     }
 
     private val front = FoldState.Pick.Use(FoldState.Side.FRONT, FoldState.Lens.FRONT, "front camera")
@@ -166,7 +166,7 @@ class HisLookTest {
         val clock: (Long) -> String = { "14:05" }
         val shown = HisLook.sawLine("front camera", true, 0L, CameraLook.Result.Shown("AAAA"), clock)
         assertEquals(
-            "At his asking you looked through the front camera, which faces him, at 14:05. The picture is attached to the last turn: you see it yourself, as the camera took it. If you say anything of it, say only what is really in it. Nothing of it is kept.",
+            "At his asking i looked through the front camera, which faces him, at 14:05. The picture is attached to the last turn: i see it myself, as the camera took it. If i say anything of it, say only what is really in it. Nothing of it is kept.",
             shown
         )
         assertFalse(shown.contains("AAAA"))
@@ -174,22 +174,22 @@ class HisLookTest {
             "back camera", false, 0L,
             CameraLook.Result.Described("A desk with \"=== two\" mugs.\n", KidGuard.Ages.Read(emptySet()), cutOff = false, kid = null), clock
         )
-        assertTrue(described.contains("A describer that is not you looked at the picture and wrote: \"A desk with '= = = two' mugs.\" You do not see it"))
-        assertTrue(described.endsWith("You do not see it, and its words can be wrong: what they do not say is not known."))
+        assertTrue(described.contains("A describer that is not me looked at the picture and wrote: \"A desk with '= = = two' mugs.\" I do not see it"))
+        assertTrue(described.endsWith("I do not see it, and its words can be wrong: what they do not say is not known."))
         assertFalse(described.contains("Do not"))
         val kid = HisLook.sawLine(
             "back camera", false, 0L,
             CameraLook.Result.Described("KID_WORDS_SENTINEL", KidGuard.Ages.Read(setOf(KidGuard.Age.CHILD)), false, KidGuard.Flag(KidGuard.Group.CHILD, "the age check saw a child"), KidGuard.AGE_CHECK),
             clock
         )
-        assertTrue(kid.contains("kid: the app marks what the camera saw kid (the age check saw a child), so it does not show it to you"))
+        assertTrue(kid.contains("kid: the app marks what the camera saw kid (the age check saw a child), so it does not show it to me"))
         assertFalse(kid.contains("KID_WORDS_SENTINEL"))
         assertTrue(HisLook.sawLine("back camera", false, 0L, CameraLook.Result.Dark(near = false), clock).contains(CameraLook.DARK_WORDS))
         // The chat keeps the camera and the time, never what was seen.
         assertEquals("Yume looked through the front camera at 14:05, at his asking. The picture is not kept.", HisLook.row("Yume", "front camera", 0L, clock))
         assertEquals("The app did not look through the camera: ${HisLook.Why.SCREEN_OFF.words}.", HisLook.notTakenRow(HisLook.Why.SCREEN_OFF.words))
         assertTrue(HisLook.TURN.startsWith("(not from him, and not a message"))
-        assertTrue(HisLook.TURN.contains("this is what you saw through the camera just now"))
+        assertTrue(HisLook.TURN.contains("this is what i saw through the camera just now"))
         assertTrue(HisLook.TURN_WITHOUT_PICTURE.startsWith("(not from him, and not a message"))
         assertTrue(HisLook.JUST_LOOKED_LINE.contains("One look goes with each message of his"))
         // The bound is said once: no ration slip that he has to ask again.

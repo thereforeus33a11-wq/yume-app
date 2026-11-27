@@ -156,7 +156,7 @@ class PersonaNotebookTalkTest {
             hers("the boots are still in the window", 1_000, "chat-1"),
             hers("eleven thousand yen to go", 1_005, "chat-1"),
             his("which boots", 1_100, "chat-1"),
-            hers("the ones you will hear about until i have them", 1_110, "chat-1")
+            hers("the ones i will hear about until i have them", 1_110, "chat-1")
         )
         val turns = PersonaNotebookTalk.dialogue(PersonaNotebookTalk.page(rows), heldBack = false, zone = utc)
 
@@ -164,7 +164,7 @@ class PersonaNotebookTalkTest {
             listOf(
                 "(said on Thursday, January 1, 1970) the boots are still in the window\neleven thousand yen to go",
                 "which boots",
-                "the ones you will hear about until i have them"
+                "the ones i will hear about until i have them"
             ),
             turns.map { it.text }
         )
@@ -218,7 +218,7 @@ class PersonaNotebookTalkTest {
     fun `of a deleted chat his rows and hers are kept as they are, and of every other row only its place and badge`() {
         val rows = listOf(
             his("i keep bees by the way", 1_000),
-            hers("of course you do", 1_010),
+            hers("of course i do", 1_010),
             his("read my notifications", 2_000, badge = PersonaPrompts.OWNER_COMMAND_BADGE),
             app("Riya: the hive inspector comes on friday", 2_010, badge = PersonaPrompts.PRIVATE_RESULT_BADGE),
             hers("riya says the inspector comes on friday", 2_020, badge = PersonaPrompts.resultBadge(staysPrivate = true)),
@@ -230,7 +230,7 @@ class PersonaNotebookTalkTest {
         assertEquals(rows.map { it.message.id }, kept.map { it.message.id })
         assertEquals(rows.map { it.message.modelBadge }, kept.map { it.message.modelBadge })
         assertEquals(
-            listOf("i keep bees by the way", "of course you do", "read my notifications", "-", "-", "Riya Fernhill"),
+            listOf("i keep bees by the way", "of course i do", "read my notifications", "-", "-", "Riya Fernhill"),
             kept.map { it.message.text }
         )
         assertTrue(kept.all { it.message.imageBase64 == null && it.message.contactPickerData == null })
@@ -352,8 +352,8 @@ class PersonaNotebookTalkTest {
         // The same words an hour later were not her line about that result.
         assertTrue(kept("7:30 it is", marked, after = hour))
         // A line that does not keep the facts of the row was never stored as one.
-        assertFalse(PersonaTruth.keepsFacts(exact, "eight. you are welcome", success = true))
-        assertTrue(kept("eight. you are welcome", marked, after = 3_000))
+        assertFalse(PersonaTruth.keepsFacts(exact, "eight. i am welcome", success = true))
+        assertTrue(kept("eight. i am welcome", marked, after = 3_000))
         // Behind a row that is not the exact row of a result: another badge, or too long to have been put to her.
         assertTrue(kept("7:30 it is", app(exact, 1_010, badge = PersonaPrompts.privateBadge(PersonaPrompts.PLANNER_BADGE)), after = 3_000))
         val long = "Alarm set for 7:30. " + "It rings every day. ".repeat(20)
@@ -402,7 +402,7 @@ class PersonaNotebookTalkTest {
         val line = "mom says dad is back in hospital, call me"
         assertTrue(PersonaTruth.keepsFacts(exact, line, success = true))
         val rows = listOf(
-            his("i keep bees by the way", 1_000), hers("of course you do", 1_010),
+            his("i keep bees by the way", 1_000), hers("of course i do", 1_010),
             his("read my last message", 2_000, badge = PersonaPrompts.OWNER_COMMAND_BADGE),
             app(exact, 2_010, badge = PersonaPrompts.PRIVATE_RESULT_BADGE),
             hers(line, 2_020),
@@ -419,7 +419,7 @@ class PersonaNotebookTalkTest {
         // On the page it is no talk: it costs no room, is not among what was said, and no pass reads it.
         val page = PersonaNotebookTalk.page(rows)
         assertEquals(resultBadge, page.rows.single { it.message.text == line }.message.modelBadge)
-        assertEquals(listOf("i keep bees by the way", "of course you do", "read my last message"), page.said)
+        assertEquals(listOf("i keep bees by the way", "of course i do", "read my last message"), page.said)
         for (heldBack in listOf(true, false)) {
             val read = PersonaNotebookTalk.dialogue(page, heldBack, zone = utc).joinToString { it.text }
             assertFalse(read, read.contains("hospital"))
@@ -458,11 +458,11 @@ class PersonaNotebookTalkTest {
 
         assertTrue(prompt.startsWith("TODAY: Tuesday, November 17, 2026 (on his clock)\n\nYOUR NOTEBOOK NOW:\nme | soda | melon soda is mine\n"))
         assertTrue(prompt.contains(
-            "(Before this pass you wrote 2 lines the notebook could not take, so nothing of them is in it: " +
+            "(Before this pass me wrote 2 lines the notebook could not take, so nothing of them is in it: " +
                 "mood | x1 | something i felt / user | bees. A line needs a kind from the list, a key and a note; " +
-                "the notebook takes 5 lines at a time; and a line that broke off where your answer ran out is not kept as a note.)"
+                "the notebook takes 5 lines at a time; and a line that broke off where my answer ran out is not kept as a note.)"
         ))
-        val before = prompt.substringAfter("EARLIER (you have read this before; it is here only so that the talk below makes sense):\n")
+        val before = prompt.substringAfter("EARLIER (i have read this before; it is here only so that the talk below makes sense):\n")
             .substringBefore("\n\nTHE RECENT TALK:\n")
         assertEquals("he: my mom has surgery tomorrow\ni: which hospital", before)
         assertTrue(prompt.endsWith("THE RECENT TALK:\nhe: the one by the river\ni: ok\n\nYour notebook changes:"))
@@ -478,7 +478,7 @@ class PersonaNotebookTalkTest {
         assertEquals(lines, PersonaNotes.quotable(lines, leftOut = null))
         fun told(shown: List<String>, heldBack: Int) = PersonaPrompts.reflectionUserPrompt(
             "", talk, notesAboutHimHeldBack = true, notTaken = shown, notTakenHeldBack = heldBack
-        ).substringAfter("\n(Before this pass you wrote ").substringBefore(" A line needs a kind from the list")
+        ).substringAfter("\n(Before this pass me wrote ").substringBefore(" A line needs a kind from the list")
         val notRepeated = "not repeated here: this goes through a hosted service that can read what it is sent, " +
             "and a line is repeated on it only when it is a note that cannot be about him."
         assertEquals(
@@ -499,7 +499,7 @@ class PersonaNotebookTalkTest {
 
         // With none of it given the prompt is the notebook and the talk, as it was.
         val bare = PersonaPrompts.reflectionUserPrompt("me | soda | melon soda is mine", talk)
-        assertEquals("YOUR NOTEBOOK NOW:\nme | soda | melon soda is mine\n\nTHE RECENT TALK:\nhe: the one by the river\ni: ok\n\nYour notebook changes:", bare)
+        assertEquals("MY NOTEBOOK NOW:\nme | soda | melon soda is mine\n\nTHE RECENT TALK:\nhe: the one by the river\ni: ok\n\nYour notebook changes:", bare)
         // A turn of several rows keeps them apart, and no line of the talk is cut here.
         val long = "x".repeat(5_000)
         val merged = PersonaPrompts.reflectionUserPrompt("", listOf(his("flashlight on\n$long", 1).message))
@@ -510,16 +510,16 @@ class PersonaNotebookTalkTest {
     fun `what the notebook prompt says about days, the talk and a blind line is what the code does`() {
         val text = PersonaPrompts.REFLECTION_SYSTEM_PROMPT
         assertTrue(text.contains(
-            "- What you are given to read opens with today's date, and the talk says on which day each part of it was said. " +
-                "A note keeps your words as you wrote them: \"tomorrow\", \"yesterday\" or a bare weekday in it stop being true " +
+            "- What i am given to read opens with today's date, and the talk says on which day each part of it was said. " +
+                "A note keeps my words as i wrote them: \"tomorrow\", \"yesterday\" or a bare weekday in it stop being true " +
                 "the next day, and a date like \"on november 18\" stays true."
         ))
         assertTrue(PersonaPrompts.reflectionUserPrompt("", emptyList(), today = "x").startsWith("TODAY: "))
         assertTrue(PersonaNotebookTalk.dayLabel("x").startsWith("(said on "))
         assertTrue(text.contains(
-            "- The talk you are given is the part of your talk with him that this notebook has not read yet, oldest first, " +
-                "from every chat. The app's own lines and what you said about a result of the phone are not in it, " +
-                "except what you did yourself, which is marked as such. A line that ends in \"[cut]\" was shortened."
+            "- The talk i am given is the part of my talk with him that this notebook has not read yet, oldest first, " +
+                "from every chat. The app's own lines and what i said about a result of the phone are not in it, " +
+                "except what i did myself, which is marked as such. A line that ends in \"[cut]\" was shortened."
         ))
         assertEquals(" [cut]", PersonaPrompts.CUT_MARK)
         // A blind line never replaces a note: the first is kept under key-unseen, later ones under a number.
@@ -528,7 +528,7 @@ class PersonaNotebookTalkTest {
                 "follows it. A line that only says again what such a note says is not kept twice."
         ))
         assertTrue(text.contains(
-            "note is in plain words, at most 200 characters. One that runs a little over is kept as you wrote it; " +
+            "note is in plain words, at most 200 characters. One that runs a little over is kept as i wrote it; " +
                 "past 400 it is cut and ends in \"[cut]\", and a thread keeps its status."
         ))
         assertEquals("x".repeat(300) + " | closed", PersonaNotes.parseLine("thread | k1 | " + "x".repeat(300) + " | closed")!!.text)
@@ -537,10 +537,10 @@ class PersonaNotebookTalkTest {
         // The age behind a note is the notebook's, and is said to be: a thread that is still going on, a thing she saw,
         // a me note and an opinion carry it.
         assertTrue(text.contains(
-            "- Behind a thread that is still going on, a thing you saw, a me note and an opinion, the notebook says how old the note is, " +
-                "like \"(written 3 days ago)\". A starting note that still has the words your files gave it says \"(from your files)\" " +
+            "- Behind a thread that is still going on, a thing i saw, a me note and an opinion, the notebook says how old the note is, " +
+                "like \"(written 3 days ago)\". A starting note that still has the words my files gave it says \"(from my files)\" " +
                 "instead, whatever its kind. The notebook puts those there and takes them off a line that comes back with them: " +
-                "they are not part of the note. Under an opinion whose view you changed, it shows what you thought before and from when to when."
+                "they are not part of the note. Under an opinion whose view i changed, it shows what i thought before and from when to when."
         ))
         val dated = listOf(
             PersonaNotes.Note(PersonaNotes.Kind.THREAD, "mom", "his mom has surgery on november 18 | open"),
@@ -561,7 +561,7 @@ class PersonaNotebookTalkTest {
         for (line in shown) assertEquals(dated.single { line.contains(it.key) }, PersonaNotes.parseLine(line))
         // Where what she learns about him is filed is said, because what is filed elsewhere is what a readable route is given.
         assertTrue(text.contains(
-            "- A me note, a fix note and a street story are about you; user notes and threads hold what is about him and his life."
+            "- A me note, a fix note and a street story are about me; user notes and threads hold what is about him and his life."
         ))
         for (kind in listOf(PersonaNotes.Kind.ME, PersonaNotes.Kind.FIX)) {
             assertFalse(PersonaNotes.canBeAboutHim(PersonaNotes.Note(kind, "key", "a note that is about her alone")))
@@ -574,8 +574,8 @@ class PersonaNotebookTalkTest {
     fun `what she is told is left out on a readable route is what the test for a note about him leaves out`() {
         val told = PersonaPrompts.NOTES_ABOUT_HIM_ARE
         assertEquals(
-            "Noted about him means every note that can be about him: your notes about him and about the two of you, " +
-                "your threads and opinions that are not street stories, and any other note that speaks of him " +
+            "Noted about him means every note that can be about him: my notes about him and about the two of us, " +
+                "my threads and opinions that are not street stories, and any other note that speaks of him " +
                 "(he, him, his, we, us, our, or his name).",
             told
         )
@@ -596,18 +596,18 @@ class PersonaNotebookTalkTest {
         assertFalse(PersonaNotes.canBeAboutHim(note(PersonaNotes.Kind.ME, "plain"), ownerName = "Sam"))
         // Both places that tell her say it in these words, and both add what she saw.
         val chat = PersonaPrompts.chatSystemPrompt(
-            card = "You are Yume.", ownerName = "Sam", autoModeLabel = "OFF", relevantContext = "", notes = "",
+            card = "I am Yume.", ownerName = "Sam", autoModeLabel = "OFF", relevantContext = "", notes = "",
             deviceActivity = emptyList(), screenshotAttached = false, hostCanRead = true, notesAboutHimHeldBack = true
         )
         // In her chat prompt her own thoughts are left out with them, and the one sentence names both.
         assertTrue(
             chat.contains(
-                "so what you have noted about him, and what you saw on his screen, is left out this time, and so are " +
-                    "your own thoughts, which can be about him. $told Those notes are not gone, and neither are your thoughts"
+                "so what i have noted about him, and what i saw on his screen, is left out this time, and so are " +
+                    "my own thoughts, which can be about him. $told Those notes are not gone, and neither are my thoughts"
             )
         )
         val pass = PersonaPrompts.reflectionUserPrompt("", emptyList(), notesAboutHimHeldBack = true)
-        assertTrue(pass.contains("(Not shown: what you have noted about him, and what you saw on his screen."))
+        assertTrue(pass.contains("(Not shown: what i have noted about him, and what i saw on his screen."))
         assertTrue(pass.contains("$told A new note about him is kept beside them and replaces none of them.)"))
         assertTrue(PersonaNotes.canBeAboutHim(note(PersonaNotes.Kind.ME, "saw: plain")))
     }

@@ -57,13 +57,13 @@ class HandsReachHerTest {
     @Test
     fun `a reply is told it has hands too, or why not`() {
         val with = PersonaOwnTime.lifeReplyLines(OwnLifeLink.ForReply(done = emptyList(), doing = null, phone = offer), 0L).joinToString("\n")
-        assertTrue(with, with.contains("Your hands are on his phone in a reply too"))
+        assertTrue(with, with.contains("My hands are on his phone in a reply too"))
         assertTrue(with, with.contains("<< go: scroll <app>"))
         val without = PersonaOwnTime.lifeReplyLines(
             OwnLifeLink.ForReply(done = emptyList(), doing = null, screenWhy = OwnLifeLink.ScreenWhy.NO_HANDS), 0L
         ).joinToString("\n")
         assertTrue(without, without.contains(PersonaOwnTime.SCREEN_NEEDS_HIM))
-        assertFalse(without, without.contains("Your hands are on his phone in a reply too"))
+        assertFalse(without, without.contains("My hands are on his phone in a reply too"))
         val doing = PersonaOwnTime.lifeReplyLines(OwnLifeLink.ForReply(done = emptyList(), doing = "on tiktok", onHisScreen = true), 0L).joinToString("\n")
         assertFalse(doing, doing.contains("That ends it"))
     }
@@ -83,7 +83,7 @@ class HandsReachHerTest {
     fun `where her own life is off the stream rules say it is his switch and what it holds`() {
         val rules = BeatPrompt.rules(hearsSound = false, ownLife = false, actions = true)
         assertTrue(rules, rules.contains(BeatPrompt.OWN_LIFE_OFF))
-        assertTrue(BeatPrompt.OWN_LIFE_OFF.contains("scroll, tap, watch and type there yourself"))
+        assertTrue(BeatPrompt.OWN_LIFE_OFF.contains("scroll, tap, watch and type there myself"))
         assertFalse(BeatPrompt.rules(hearsSound = false, ownLife = true, actions = true).contains(BeatPrompt.OWN_LIFE_OFF))
     }
 
@@ -91,7 +91,7 @@ class HandsReachHerTest {
     fun `no line of her prompt says she cannot see his screen, and the reply route says she scrolls and taps`() {
         fun prompt(inOwnTime: Boolean, inStream: Boolean, onOuting: Boolean, onLook: Boolean = false, sees: Boolean = false, actions: Boolean = true) =
             PersonaPrompts.chatSystemPrompt(
-                card = "You are Yume.", ownerName = "Sam", autoModeLabel = "OFF", relevantContext = "", notes = "",
+                card = "I am Yume.", ownerName = "Sam", autoModeLabel = "OFF", relevantContext = "", notes = "",
                 deviceActivity = emptyList(), screenshotAttached = false, ownActions = actions, inOwnTime = inOwnTime,
                 inStream = inStream, onOuting = onOuting, onLook = onLook, seesScreenshots = sees
             )
@@ -99,8 +99,8 @@ class HandsReachHerTest {
             prompt(false, false, false), prompt(false, false, false, sees = true), prompt(true, true, false),
             prompt(true, false, false), prompt(false, false, true), prompt(false, false, true, onLook = true)
         )
-        for (p in all) assertFalse(p, p.contains("You cannot see his screen"))
+        for (p in all) assertFalse(p, p.contains("I cannot see his screen"))
         assertTrue(prompt(false, false, false).contains("scroll, tap, type and go back there"))
-        assertTrue(prompt(false, false, false, sees = true).contains("you scroll, tap, type and go back yourself"))
+        assertTrue(prompt(false, false, false, sees = true).contains("i scroll, tap, type and go back myself"))
     }
 }

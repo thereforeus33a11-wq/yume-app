@@ -161,21 +161,21 @@ class HerEyes internal constructor(
      * is a call of hers in the ledger and a look used on an outing.
      */
     enum class Why(val words: String, val sent: Boolean = false) {
-        OFF("your eyes are switched off in his settings"),
+        OFF("my eyes are switched off in his settings"),
         OWN_HARDWARE("his privacy setting keeps everything on his own hardware, so no picture goes out"),
-        NO_KEY("there is no venice key for your eyes"),
-        MODEL_REFUSED("the model set for your eyes is not a private-tier vision model"),
-        STOPPED("your eyes are stopped until he looks at their settings"),
-        RESTING("venice was busy, so your eyes rest a few minutes"),
-        DAY_USED_UP("you have no looks left today"),
-        CALLS_LOW("his calls on your own are running low"),
+        NO_KEY("there is no venice key for my eyes"),
+        MODEL_REFUSED("the model set for my eyes is not a private-tier vision model"),
+        STOPPED("my eyes are stopped until he looks at their settings"),
+        RESTING("venice was busy, so my eyes rest a few minutes"),
+        DAY_USED_UP("i have no looks left today"),
+        CALLS_LOW("his calls on my own are running low"),
         TOO_SMALL("the picture is too small to be worth a look"),
         NOT_A_PICTURE("it is not a picture the describer can take"),
         TOO_LARGE("the picture is too large to take"),
         UNREADABLE("the picture could not be read"),
-        KEY_REFUSED("venice did not take the key, so your eyes are switched off and he is told", sent = true),
+        KEY_REFUSED("venice did not take the key, so my eyes are switched off and he is told", sent = true),
         BALANCE("the venice balance is too low", sent = true),
-        BUSY("venice is busy, so your eyes rest 10 minutes", sent = true),
+        BUSY("venice is busy, so my eyes rest 10 minutes", sent = true),
         DECLINED("the describer would not describe it", sent = true),
         UNSUPPORTED("the describer's model could not take this picture", sent = true),
         EMPTY("the describer sent back no words", sent = true),
@@ -183,8 +183,8 @@ class HerEyes internal constructor(
         NETWORK("venice could not be reached"),
         LOST("the connection to venice broke off after the picture went out", sent = true),
         FAILED("the describer answered with an error", sent = true),
-        AGE_CHECK_FAILED("the age check on your own model failed, so the app does not show you the picture", sent = true),
-        TOO_MANY("your model takes fewer pictures at a time than this look took, so this one was left off")
+        AGE_CHECK_FAILED("the age check on my own model failed, so the app does not show me the picture", sent = true),
+        TOO_MANY("my model takes fewer pictures at a time than this look took, so this one was left off")
     }
 
     private val client: OkHttpClient = base.newBuilder()

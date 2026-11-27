@@ -27,7 +27,7 @@ class PhoneRecordPromptTest {
     private val line = "2 h ago: he asked in the chat: \"text nene i'm late\"; he said yes. Send SMS to Nene (Messages): \"late\" - done"
 
     private fun reply(record: List<String>) = PersonaPrompts.chatSystemPrompt(
-        card = "You are Yume.",
+        card = "I am Yume.",
         ownerName = "Ren",
         autoModeLabel = "OFF",
         relevantContext = "- It is Tuesday.",
@@ -54,7 +54,7 @@ class PhoneRecordPromptTest {
         assertFalse(bare.contains(PersonaPrompts.PHONE_RECORD_HEADING))
         assertFalse(bare.contains(PersonaPrompts.PHONE_RECORD_FACT))
         assertEquals(bare, PersonaPrompts.chatSystemPrompt(
-            card = "You are Yume.", ownerName = "Ren", autoModeLabel = "OFF", relevantContext = "- It is Tuesday.", notes = "",
+            card = "I am Yume.", ownerName = "Ren", autoModeLabel = "OFF", relevantContext = "- It is Tuesday.", notes = "",
             deviceActivity = listOf("1 min ago: Alarm set for 7:00."), screenshotAttached = false
         ))
     }
@@ -83,10 +83,10 @@ class PhoneRecordPromptTest {
         assertFalse(PersonaPrompts.reflectionUserPrompt("", talk).contains(PersonaPrompts.PHONE_RECORD_PASS_HEADING))
         // The pass's own rules say what that block is, and still that the talk holds none of the app's lines.
         val rules = PersonaPrompts.REFLECTION_SYSTEM_PROMPT
-        assertTrue(rules.contains("- What the phone did since your last pass, whoever started it, is given apart from the talk, under WHAT THE PHONE DID"))
-        assertTrue(rules.contains("The app's own lines and what you said about a result of the phone are not in it"))
+        assertTrue(rules.contains("- What the phone did since my last pass, whoever started it, is given apart from the talk, under WHAT THE PHONE DID"))
+        assertTrue(rules.contains("The app's own lines and what i said about a result of the phone are not in it"))
         // The request carries it as the engine builds it.
-        val request = PersonaEngine.reflectionRequest("You are Yume.", "Ren", "", talk, notesAboutHimHeldBack = false, phoneDid = listOf(line))
+        val request = PersonaEngine.reflectionRequest("I am Yume.", "Ren", "", talk, notesAboutHimHeldBack = false, phoneDid = listOf(line))
         assertTrue(request.messages.single().text.contains(line))
     }
 

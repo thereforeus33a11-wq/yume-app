@@ -54,9 +54,9 @@ object CameraLook {
     enum class Refusal(val words: String) {
         SCREEN_OFF("his screen was off or locked: a look happens only while his screen is on, so he can see the camera light"),
         CALL("a phone call was going on"),
-        TALKING("he was talking to you"),
+        TALKING("he was talking to me"),
         POWER("the phone's battery was under $BATTERY_PERCENT% or it was too hot"),
-        CALLS_LOW("fewer than $CALLS_NEEDED of his calls on your own were left"),
+        CALLS_LOW("fewer than $CALLS_NEEDED of his calls on my own were left"),
         USED_UP("no camera looks were left today"),
         IN_USE("another app was using the camera")
     }
@@ -158,8 +158,8 @@ object CameraLook {
     }
 
     private fun facing(use: FoldState.Pick.Use): String = "the " + use.words + when {
-        use.words == FoldState.OUTER_CAMERA -> ", which faces you while the phone is folded"
-        use.side == FoldState.Side.FRONT -> ", which faces you"
+        use.words == FoldState.OUTER_CAMERA -> ", which faces i while the phone is folded"
+        use.side == FoldState.Side.FRONT -> ", which faces me"
         else -> ""
     }
 
@@ -269,7 +269,7 @@ object CameraLook {
      * description without a readable `ages:` line is not shown either.
      */
     fun saw(frame: Frame, clock: String, fenced: (String) -> String): String = buildString {
-        append("you looked through the ").append(frame.use.words)
+        append("i looked through the ").append(frame.use.words)
         // The front camera, and the outer one of a folded phone, face him: what it shows is likely him.
         if (frame.use.side == FoldState.Side.FRONT) append(", which faces him,")
         append(" at ").append(clock).append(". ")
@@ -283,15 +283,15 @@ object CameraLook {
                 sent = true
                 when {
                     result.kid != null && result.seer == KidGuard.AGE_CHECK ->
-                        append("kid: the app marks what you saw kid (").append(fenced(result.kid.why))
-                            .append("), so it does not show it to you.")
+                        append("kid: the app marks what i saw kid (").append(fenced(result.kid.why))
+                            .append("), so it does not show it to me.")
                     result.kid != null ->
-                        append("kid: the app marks what you saw kid (").append(fenced(result.kid.why))
-                            .append("), so it does not show you the describer's words.")
+                        append("kid: the app marks what i saw kid (").append(fenced(result.kid.why))
+                            .append("), so it does not show me the describer's words.")
                     result.ages !is KidGuard.Ages.Read && result.seer == KidGuard.AGE_CHECK ->
-                        append("${KidGuard.NO_AGES_CHECKED}, so the app does not show it to you.")
+                        append("${KidGuard.NO_AGES_CHECKED}, so the app does not show it to me.")
                     result.ages !is KidGuard.Ages.Read ->
-                        append("${KidGuard.NO_AGES}, so the app does not show you its words.")
+                        append("${KidGuard.NO_AGES}, so the app does not show me its words.")
                     else -> {
                         // The describer's words in quotes, so that where they end and the app's begin is plain.
                         val words = fenced(result.words.replace(Regex("""\s*\n\s*"""), " ").trim().trimEnd('.').replace('"', '\''))
@@ -313,7 +313,7 @@ object CameraLook {
     }
 
     /** A frame she sees herself, said to her in WHAT YOU SAW. */
-    const val SHOWN_WORDS = "you see it yourself: the frame is attached to this moment, as the camera took it."
+    const val SHOWN_WORDS = "i see it myself: the frame is attached to this moment, as the camera took it."
 
     /** A dark frame, or the screen covered, said to her. */
     const val DARK_WORDS = "too dark: the phone is probably face down or in a pocket."

@@ -54,7 +54,7 @@ class PersonaNotebookPassTest {
             row(Sender.AGENT, PersonaPrompts.BADGE, 9_000, "the boots are still in the window"),
             // And then he says one thing to her.
             row(Sender.USER, null, 9_100, "which boots"),
-            row(Sender.AGENT, PersonaPrompts.BADGE, 9_110, "the ones you will hear about until i have them")
+            row(Sender.AGENT, PersonaPrompts.BADGE, 9_110, "the ones i will hear about until i have them")
         )
         // Four rows carry her badge, and one of them answers him.
         assertEquals(4, rows.count { PersonaPrompts.isHers(it) })
@@ -98,7 +98,7 @@ class PersonaNotebookPassTest {
             row(Sender.AGENT, PersonaPrompts.BADGE, 110, "finally")
         )
         val request = PersonaEngine.reflectionRequest(
-            card = "You are Yume. {{owner}} built you.",
+            card = "I am Yume. {{owner}} built me.",
             ownerName = "Sam",
             notebook = "rel | stage | past the polite part",
             dialogue = dialogue,
@@ -106,7 +106,7 @@ class PersonaNotebookPassTest {
         )
 
         // Her card comes first: the one who decides what she keeps is her.
-        assertTrue(request.systemPrompt.startsWith("You are Yume. Sam built you.\n\n"))
+        assertTrue(request.systemPrompt.startsWith("I am Yume. Sam built me.\n\n"))
         assertTrue(request.systemPrompt.endsWith(PersonaPrompts.REFLECTION_SYSTEM_PROMPT))
         val asked = request.messages.single()
         assertEquals(Sender.USER, asked.sender)
@@ -120,7 +120,7 @@ class PersonaNotebookPassTest {
         val longest = PersonaNotes.LINES_PER_PASS * (PersonaNotes.MAX_NOTE_CHARS + 50)
         assertTrue(request.maxTokens * 3 >= longest)
 
-        val heldBack = PersonaEngine.reflectionRequest("You are Yume.", "Sam", "", dialogue, notesAboutHimHeldBack = true)
-        assertTrue(heldBack.messages.single().text.contains("Not shown: what you have noted about him, and what you saw on his screen."))
+        val heldBack = PersonaEngine.reflectionRequest("I am Yume.", "Sam", "", dialogue, notesAboutHimHeldBack = true)
+        assertTrue(heldBack.messages.single().text.contains("Not shown: what i have noted about him, and what i saw on his screen."))
     }
 }

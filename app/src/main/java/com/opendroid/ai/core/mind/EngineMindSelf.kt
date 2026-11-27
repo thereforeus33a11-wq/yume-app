@@ -277,7 +277,7 @@ class EngineMindSelf @Inject constructor(
         private const val ACT_BUFFER = 8
 
         /** How a row of his says it was said over her voice. */
-        const val OVER_HER_MARK = " (over her voice)"
+        const val OVER_HER_MARK = " (over my voice)"
     }
 }
 

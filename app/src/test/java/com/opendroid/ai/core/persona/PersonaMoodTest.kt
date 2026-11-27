@@ -133,7 +133,7 @@ class PersonaMoodTest {
         // A day later the loud ones have burnt off: the quiet one is in front of her again, as she wrote it.
         val later = PersonaMood.merge(kept, emptyList(), now + day)
         assertEquals(listOf("soft on nene"), later.map { it.words })
-        assertTrue(PersonaMood.block(later, now + day).lines().any { it.startsWith("- soft on nene: you wrote it yesterday, faint, fades over weeks") })
+        assertTrue(PersonaMood.block(later, now + day).lines().any { it.startsWith("- soft on nene: i wrote it yesterday, faint, fades over weeks") })
     }
 
     @Test
@@ -147,19 +147,19 @@ class PersonaMoodTest {
         assertEquals(
             listOf(
                 PersonaMood.HEADING,
-                "- fond of the rain: you wrote it yesterday, strong, fades over weeks",
-                "- restless: you wrote it just now",
-                "- pissed at him: you wrote it 5 h ago, strong, fades within hours",
+                "- fond of the rain: i wrote it yesterday, strong, fades over weeks",
+                "- restless: i wrote it just now",
+                "- pissed at him: i wrote it 5 h ago, strong, fades within hours",
                 PersonaMood.WHERE_SET
             ),
             block.lines()
         )
-        assertTrue(PersonaMood.HEADING.startsWith("=== YOUR FEEL LINES (what you wrote of how you felt, and when."))
-        assertTrue(PersonaMood.HEADING.endsWith("what you feel now is yours, and how it shows, if it shows) ==="))
-        assertEquals("you set them with a feel line in a moment of your own, your notebook pass or your sleep.", PersonaMood.WHERE_SET)
+        assertTrue(PersonaMood.HEADING.startsWith("=== MY FEEL LINES (what i wrote of how i felt, and when."))
+        assertTrue(PersonaMood.HEADING.endsWith("what i feel now is mine, and how it shows, if it shows) ==="))
+        assertEquals("i set them with a feel line in a moment of my own, my notebook pass or my sleep.", PersonaMood.WHERE_SET)
         // At the start of her stream her own time is beats: one word for one thing in one prompt.
         val inStream = PersonaMood.block(feelings, now, inStream = true).lines()
-        assertEquals("you set them with a feel line in a beat, your notebook pass or your sleep.", inStream.last())
+        assertEquals("i set them with a feel line in a beat, my notebook pass or my sleep.", inStream.last())
         assertEquals(block.lines().dropLast(1), inStream.dropLast(1))
         assertFalse(inStream.any { it.contains("moment") })
         // No gauge: nothing says how strong a feeling is now, and no scale, meter or number.
@@ -186,7 +186,7 @@ class PersonaMoodTest {
             Feeling("restless", PersonaMood.SOME, now, Speed.DAYS)
         )
         val block = PersonaMood.block(feelings, now, leaveOut = PersonaMood.aboutHim("Sam"))
-        assertTrue(block, block.contains("- restless: you wrote it just now"))
+        assertTrue(block, block.contains("- restless: i wrote it just now"))
         for (held in listOf("pissed", "missing", "pain")) assertFalse(held, block.contains(held))
         assertTrue(block, block.contains("(3 more are not shown: they can be about him, and this goes through a hosted service that can read what it is sent. they are still on the phone.)"))
         val page = PersonaMood.pageLines(feelings.take(1), now, leaveOut = PersonaMood.aboutHim("Sam"))

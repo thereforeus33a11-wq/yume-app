@@ -37,7 +37,7 @@ class PhoneVerbTest {
             "go back" to PhoneVerb.Back(),
             "back slow" to PhoneVerb.Back(Pace.SLOW),
             "tab following" to PhoneVerb.Tab("following"),
-            "tab For You" to PhoneVerb.Tab("For You"),
+            "tab For Me" to PhoneVerb.Tab("For Me"),
             "tab home tab" to PhoneVerb.Tab("home"),
             "search gyaru makeup 2026" to PhoneVerb.Search("gyaru makeup 2026"),
             "search \"渋谷 ネイル\"" to PhoneVerb.Search("渋谷 ネイル"),

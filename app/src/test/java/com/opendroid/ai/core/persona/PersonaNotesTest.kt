@@ -203,20 +203,20 @@ class PersonaNotesTest {
         val order = listOf(
             "What he corrected or called fake (the detail as it is now, or the line and what was off: examples, not a ban list):",
             "- an emoji at the end of every line read as fake",
-            "Where you two stand:",
+            "Where we two stand:",
             "- past the polite part",
-            "Who you are now (your own call, newer than your files; you change it when you change):",
+            "Who i am now (my own call, newer than my files; i change it when i change):",
             "- melon soda is mine and i do not share",
-            "What you know about him:",
+            "What i know about him:",
             "- he keeps 9 hives",
             "Still going on:",
             "- rig missing | open",
-            "What you think now:",
+            "What i think now:",
             "- hosts are scammers"
         )
         assertEquals(order.joinToString("\n"), block)
         // A correction is an example she keeps, not an order she now follows.
-        assertFalse(block.contains("this is how you do it now"))
+        assertFalse(block.contains("this is how i do it now"))
         assertEquals("", PersonaNotes.render(emptyList()))
     }
 
@@ -236,7 +236,7 @@ class PersonaNotesTest {
         assertEquals(listOf(1, 2, 3, 4), shownFixes)
         assertEquals((1..8).toList(), shownAboutHim)
         assertTrue(block.indexOf("- fix-1 ") < block.indexOf("- him-1 "))
-        assertTrue(block, block.endsWith("\n(12 older notes of yours are not shown here)"))
+        assertTrue(block, block.endsWith("\n(12 older notes of mine are not shown here)"))
     }
 
     @Test
@@ -254,11 +254,11 @@ class PersonaNotesTest {
 
         // Each costs 22 characters, so 70 hold three.
         assertEquals(
-            "What you think now:\n- view number 1 holds\n- view number 2 holds\n- view number 3 holds\n" +
-                "(3 older notes of yours are not shown here)",
+            "What i think now:\n- view number 1 holds\n- view number 2 holds\n- view number 3 holds\n" +
+                "(3 older notes of mine are not shown here)",
             PersonaNotes.render(views, maxChars = 70)
         )
-        assertTrue(PersonaNotes.render(views.take(4), maxChars = 70).endsWith("\n(1 older note of yours is not shown here)"))
+        assertTrue(PersonaNotes.render(views.take(4), maxChars = 70).endsWith("\n(1 older note of mine is not shown here)"))
         assertFalse(PersonaNotes.render(views, maxChars = 6 * 22).contains("not shown"))
 
         // A short old note does not slip in past a newer one that did not fit.
@@ -270,7 +270,7 @@ class PersonaNotesTest {
         val cut = PersonaNotes.render(uneven, maxChars = 50)
         assertTrue(cut.contains("a".repeat(30)))
         assertFalse(cut, cut.contains("short"))
-        assertTrue(cut, cut.endsWith("(2 older notes of yours are not shown here)"))
+        assertTrue(cut, cut.endsWith("(2 older notes of mine are not shown here)"))
     }
 
     @Test
@@ -293,12 +293,12 @@ class PersonaNotesTest {
         val block = PersonaNotes.render(notes)
 
         val open = block.indexOf("Still going on:\n- street story: saving for the boots | open")
-        val over = block.indexOf("Over, and you remember how it went:\n- street story: tab 1 is paid off | closed")
-        val views = block.indexOf("What you think now:")
+        val over = block.indexOf("Over, and i remember how it went:\n- street story: tab 1 is paid off | closed")
+        val views = block.indexOf("What i think now:")
         assertTrue(block, open >= 0 && over > open && views > over)
         for (number in 1..5) assertTrue(block.contains("tab $number is paid off"))
         for (number in 6..7) assertFalse(block.contains("tab $number is paid off"))
-        assertTrue(block.endsWith("\n(2 older notes of yours are not shown here)"))
+        assertTrue(block.endsWith("\n(2 older notes of mine are not shown here)"))
 
         // The notebook pass is shown every one of them, so she can still reopen or reword one.
         // What she thinks now comes first on it, so she can always change it.
@@ -318,8 +318,8 @@ class PersonaNotesTest {
         assertTrue(block.contains("- he keeps bees"))
         assertTrue(block.contains("- we are past the polite part"))
         assertFalse(block.contains("the tab is paid"))
-        assertFalse(block.contains("Over, and you remember how it went"))
-        assertTrue(block.endsWith("\n(1 older note of yours is not shown here)"))
+        assertFalse(block.contains("Over, and i remember how it went"))
+        assertTrue(block.endsWith("\n(1 older note of mine is not shown here)"))
     }
 
     @Test
@@ -334,13 +334,13 @@ class PersonaNotesTest {
                 "user | fact-1 | fact number 1 about him",
                 "user | fact-2 | fact number 2 about him",
                 "user | fact-3 | fact number 3 about him",
-                "(3 older notes of yours are not shown here)"
+                "(3 older notes of mine are not shown here)"
             ),
             review.lines()
         )
         for (number in 1..3) assertTrue(chat.contains("- fact number $number about him"))
         for (number in 4..6) assertFalse(chat.contains("fact number $number about him"))
-        assertTrue(chat.endsWith("(3 older notes of yours are not shown here)"))
+        assertTrue(chat.endsWith("(3 older notes of mine are not shown here)"))
     }
 
     @Test
@@ -366,8 +366,8 @@ class PersonaNotesTest {
         assertFalse(Note(Kind.USER, "saw", "he saw: nothing, he says").isSeen)
 
         assertEquals(
-            "What you know about him:\n- he keeps bees\n" +
-                "Things you saw (seen, not told):\n" +
+            "What i know about him:\n- he keeps bees\n" +
+                "Things i saw (seen, not told):\n" +
                 "- saw: his inbox has 4,000 unread and he calls me messy\n" +
                 "- Saw: the hive inspector is in his calendar for friday\n" +
                 "- saw: the wallpaper is still the old render",
@@ -425,7 +425,7 @@ class PersonaNotesTest {
         )
         val withoutHim = PersonaNotes.render(notes, leaveOut = aboutHim)
         assertEquals(
-            "Who you are now (your own call, newer than your files; you change it when you change):\n- melon soda is mine\n" +
+            "Who i am now (my own call, newer than my files; i change it when i change):\n- melon soda is mine\n" +
                 "Still going on:\n- street story: 11,000 yen toward the boots | open",
             withoutHim
         )
@@ -495,12 +495,12 @@ class PersonaNotesTest {
     @Test
     fun `notes that are left out are not rendered and everything else still is`() {
         val all = PersonaNotes.render(mixed)
-        assertTrue(all.contains("What you know about him:"))
+        assertTrue(all.contains("What i know about him:"))
         assertTrue(all.contains("- he keeps bees"))
         assertEquals(all, PersonaNotes.render(mixed, leaveOut = null))
 
         val withoutHim = PersonaNotes.render(mixed, leaveOut = aboutHim)
-        for (gone in listOf("What you know about him", "bees", "oolong", "past the polite part", "second hive", "hosts are scammers")) {
+        for (gone in listOf("What i know about him", "bees", "oolong", "past the polite part", "second hive", "hosts are scammers")) {
             assertFalse(gone, withoutHim.contains(gone))
         }
         // What is hers alone is still there.
@@ -532,7 +532,7 @@ class PersonaNotesTest {
             "me | soda | melon soda is mine and i do not share\n" +
                 "me | ring | the ring stays on\n" +
                 "thread | boots | street story: 11,000 yen toward the boots | open\n" +
-                "(1 older note of yours is not shown here)",
+                "(1 older note of mine is not shown here)",
             tight
         )
     }
@@ -598,7 +598,7 @@ class PersonaNotesTest {
         )
         val page = PersonaNotes.review(existing, maxChars = (18 + 3) + (16 + 3))
         assertEquals(setOf("yume.opinion.hosts", "yume.user.tea"), page.shownKeys)
-        assertTrue(page.text.endsWith("(2 older notes of yours are not shown here)"))
+        assertTrue(page.text.endsWith("(2 older notes of mine are not shown here)"))
 
         val changes = listOf(
             // The obvious slug, which a note she was not shown already has: goes beside it.
@@ -756,7 +756,7 @@ class PersonaNotesTest {
             assertEquals(20, shown.size)
             seen += shown
             assertTrue(block, block.endsWith(
-                "(40 more notes of yours are not on this page: it has no room for all of them. A note that fits what is " +
+                "(40 more notes of mine are not on this page: it has no room for all of them. A note that fits what is " +
                     "being said is put on it first. The others take turns on it, except threads that are over.)"
             ))
         }
@@ -819,12 +819,12 @@ class PersonaNotesTest {
             Note(Kind.THREAD, "karaoke", "street story: the karaoke deposit came back | closed")
         val block = PersonaNotes.render(closed, recall = PersonaNotes.Recall(emptySet(), 0))
         assertTrue(block, block.endsWith(
-            "(2 more notes of yours are not on this page: threads that are over, older than the ones shown. " +
+            "(2 more notes of mine are not on this page: threads that are over, older than the ones shown. " +
                 "One is put back on it when what is being said fits it.)"
         ))
         val touched = PersonaNotes.render(closed, recall = PersonaNotes.Recall.of(listOf("did that karaoke place ever give the deposit back"), 0))
         assertTrue(touched, touched.contains("- street story: the karaoke deposit came back | closed"))
-        assertTrue(touched, touched.contains("(1 more note of yours is not on this page: threads that are over"))
+        assertTrue(touched, touched.contains("(1 more note of mine is not on this page: threads that are over"))
     }
 
     // ── How old a note is ────────────────────────────────────────────────────────────
@@ -916,9 +916,9 @@ class PersonaNotesTest {
     fun `a starting note in the words of her files says so instead of its age, and a note she marked says how she knows it`() {
         val block = PersonaNotes.render(listOf(build, builder, surgery, bees, inbox), times = sinceThen, origins = whereFrom)
 
-        assertTrue(block, block.contains("- he is building my 3d model: hair and face are going on now | open (from your files, read)\n"))
+        assertTrue(block, block.contains("- he is building my 3d model: hair and face are going on now | open (from my files, read)\n"))
         // Whatever its kind: a fact about him that her files gave her says so too.
-        assertTrue(block, block.contains("- he has been around about two months, building me (from your files)\n"))
+        assertTrue(block, block.contains("- he has been around about two months, building me (from my files)\n"))
         assertTrue(block, block.contains("- his mom has surgery on november 18 | open (written 21 days ago)"))
         assertTrue(block, block.contains("- he keeps bees (told)\n"))
         assertTrue(block, block.contains("- saw: his inbox has 4,000 unread (written yesterday, inferred)"))
@@ -926,7 +926,7 @@ class PersonaNotesTest {
 
         // An earlier wording came from her files as well; a note she rewrote is hers and dates.
         val earlierWords = PersonaNotes.render(listOf(oldBuilder), origins = whereFrom)
-        assertTrue(earlierWords, earlierWords.contains("- he has been around about two months, building her (from your files)"))
+        assertTrue(earlierWords, earlierWords.contains("- he has been around about two months, building her (from my files)"))
         val rewritten = build.copy(text = "he is building my 3d model and the hair finally reads as hair | open")
         val hers = PersonaNotes.render(listOf(rewritten), times = sinceThen, origins = PersonaNotes.Origins.of(listOf(build), emptyList()))
         assertTrue(hers, hers.endsWith("| open (written 21 days ago)"))
@@ -940,7 +940,7 @@ class PersonaNotesTest {
     @Test
     fun `a moment of hers shows the same beside each kind and key`() {
         val keyed = PersonaNotes.renderKeyed(listOf(build, bees, inbox), times = sinceThen, origins = whereFrom).text
-        assertTrue(keyed, keyed.contains("- thread | 3d-build | he is building my 3d model: hair and face are going on now | open (from your files, read)"))
+        assertTrue(keyed, keyed.contains("- thread | 3d-build | he is building my 3d model: hair and face are going on now | open (from my files, read)"))
         assertTrue(keyed, keyed.contains("- user | bees | he keeps bees (told)"))
         assertTrue(keyed, keyed.contains("- opinion | inbox | saw: his inbox has 4,000 unread (written yesterday, inferred)"))
     }
@@ -949,13 +949,13 @@ class PersonaNotesTest {
     fun `her notebook pass and her sleep see a starting note as one, with her marks left to their own list`() {
         val notes = listOf(build, builder, surgery, bees)
         val pass = PersonaNotes.review(notes, times = sinceThen, origins = whereFrom).text
-        assertTrue(pass, pass.contains("thread | 3d-build | he is building my 3d model: hair and face are going on now | open (from your files)\n"))
+        assertTrue(pass, pass.contains("thread | 3d-build | he is building my 3d model: hair and face are going on now | open (from my files)\n"))
         assertTrue(pass, pass.contains("thread | mom-surgery | his mom has surgery on november 18 | open (written 21 days ago)"))
         assertTrue(pass, pass.contains("user | bees | he keeps bees\n") || pass.endsWith("user | bees | he keeps bees"))
         // Her sleep page keeps every age, and a starting note says where it came from as well.
         val sleep = PersonaNotes.review(notes, times = sinceThen, allDated = true, origins = whereFrom).text
-        assertTrue(sleep, sleep.contains("thread | 3d-build | he is building my 3d model: hair and face are going on now | open (written 21 days ago, from your files)"))
-        assertTrue(sleep, sleep.contains("user | builder | he has been around about two months, building me (written 21 days ago, from your files)"))
+        assertTrue(sleep, sleep.contains("thread | 3d-build | he is building my 3d model: hair and face are going on now | open (written 21 days ago, from my files)"))
+        assertTrue(sleep, sleep.contains("user | builder | he has been around about two months, building me (written 21 days ago, from my files)"))
         assertTrue(sleep, sleep.contains("user | bees | he keeps bees (written 21 days ago)"))
         assertFalse(sleep, sleep.contains("(told)"))
     }
@@ -963,8 +963,8 @@ class PersonaNotesTest {
     @Test
     fun `what a page put behind a note is taken off a line that comes back with it, and words of hers in brackets stay`() {
         fun text(line: String) = PersonaNotes.parseLine(line)!!.text
-        assertEquals(build.text, text("thread | 3d-build | ${build.text} (from your files, read)"))
-        assertEquals(builder.text, text("user | builder | ${builder.text} (from your files)"))
+        assertEquals(build.text, text("thread | 3d-build | ${build.text} (from my files, read)"))
+        assertEquals(builder.text, text("user | builder | ${builder.text} (from my files)"))
         assertEquals("he keeps bees", text("user | bees | he keeps bees (told)"))
         assertEquals("saw: his inbox has 4,000 unread", text("opinion | inbox | saw: his inbox has 4,000 unread (written yesterday, inferred)"))
         for (mark in PersonaNotes.How.entries) {
@@ -973,23 +973,23 @@ class PersonaNotesTest {
         // She closes a starting thread the way she closes any: the bracket goes with the status it stood behind.
         assertEquals(
             "he is building my 3d model: hair and face are on | closed",
-            text("thread | 3d-build | he is building my 3d model: hair and face are on | open (written 3 days ago, from your files) | closed")
+            text("thread | 3d-build | he is building my 3d model: hair and face are on | open (written 3 days ago, from my files) | closed")
         )
-        assertEquals("he is building my 3d model | closed", text("thread | 3d-build | he is building my 3d model | open (from your files, read) | closed"))
+        assertEquals("he is building my 3d model | closed", text("thread | 3d-build | he is building my 3d model | open (from my files, read) | closed"))
         // Brackets of hers stay: other words, or the notebook's words where they do not end the note.
         assertEquals("i read it twice (read it twice)", text("me | twice | i read it twice (read it twice)"))
-        assertEquals("he means it (from your files, babe)", text("user | means | he means it (from your files, babe)"))
+        assertEquals("he means it (from my files, babe)", text("user | means | he means it (from my files, babe)"))
         assertEquals("the line (told) he keeps using", text("user | line | the line (told) he keeps using"))
     }
 
     @Test
     fun `a mark she puts behind a note in a bracket is kept as her mark, not lost with the bracket`() {
         assertEquals(PersonaNotes.How.UNSURE, PersonaNotes.markOf("user | job | he might quit (unsure)"))
-        assertEquals(PersonaNotes.How.READ, PersonaNotes.markOf("thread | 3d-build | ${build.text} (from your files, read)"))
+        assertEquals(PersonaNotes.How.READ, PersonaNotes.markOf("thread | 3d-build | ${build.text} (from my files, read)"))
         assertEquals(PersonaNotes.How.INFERRED, PersonaNotes.markOf("opinion | inbox | saw: his inbox is full (written yesterday, inferred)"))
         assertEquals(PersonaNotes.How.LIVED, PersonaNotes.markOf("thread | 3d-build | he is building my 3d model | open (lived) | closed"))
         // An age or the files alone is no mark, and neither is a bracket of her own words.
-        assertNull(PersonaNotes.markOf("user | builder | ${builder.text} (from your files)"))
+        assertNull(PersonaNotes.markOf("user | builder | ${builder.text} (from my files)"))
         assertNull(PersonaNotes.markOf("user | bees | he keeps bees (written 3 days ago)"))
         assertNull(PersonaNotes.markOf("me | twice | i read it twice (read it twice)"))
         assertNull(PersonaNotes.markOf("user | line | the line (told) he keeps using"))

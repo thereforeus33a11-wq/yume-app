@@ -20,18 +20,18 @@ class EarsPromptTest {
     @Test
     fun `his message said out loud carries how it sounded, and says how she heard it`() {
         val line = EarsPrompt.aloudLine(HeardAloud(fromHim = true, enrolled = true, how = listOf("laughing", "louder than he usually talks"), why = EarsRouting.Why.NAME))
-        assertTrue(line.startsWith("(just now) he said his last message out loud to you, near the phone, and you heard it through the phone's microphone"))
+        assertTrue(line.startsWith("(just now) he said his last message out loud to me, near the phone, and i heard it through the phone's microphone"))
         assertTrue(line.contains("so a word can be misheard"))
         assertTrue(line.contains(" how it sounded: laughing, louder than he usually talks."))
         // As in the room, and the notes are the phone's: a fact, no order about what to do with them.
-        assertTrue(line.endsWith(" it is what you would hear of him in the room; these notes are the phone's, shown to you and not to him."))
+        assertTrue(line.endsWith(" it is what i would hear of him in the room; these notes are the phone's, shown to me and not to him."))
         assertFalse(line.contains("do not"))
         assertFalse(line.contains("talk only"))
         assertFalse(line.contains("transcri"))
         val plain = EarsPrompt.aloudLine(HeardAloud(true, true, emptyList(), EarsRouting.Why.AFTER_HER))
         assertTrue(plain.contains(" nothing in how it sounded stood out."))
         val over = EarsPrompt.aloudLine(HeardAloud(true, true, emptyList(), EarsRouting.Why.OVER_HER))
-        assertTrue(over.contains("it came in over you while you were speaking: your voice stopped there, so he did not hear the rest of your line."))
+        assertTrue(over.contains("it came in over me while i was speaking: my voice stopped there, so he did not hear the rest of my line."))
         // Where she hears his voice herself, the phone's notes are what it measured.
         val heard = EarsPrompt.aloudLine(HeardAloud(true, true, listOf("laughing"), EarsRouting.Why.NAME, clipWav = "UklGRg=="), hearsIt = true)
         assertTrue(heard.contains(EarsPrompt.HEARD_YOURSELF + " what the phone measured of it: laughing."))
@@ -42,7 +42,7 @@ class EarsPromptTest {
     @Test
     fun `before enrolment she is told the voice is taken for his, and another voice is never his say`() {
         val before = EarsPrompt.aloudLine(HeardAloud(true, false, emptyList(), EarsRouting.Why.NAME))
-        assertTrue(before.contains("until his voice is enrolled the phone cannot tell one voice from another, so what is said to you is taken for his."))
+        assertTrue(before.contains("until his voice is enrolled the phone cannot tell one voice from another, so what is said to me is taken for his."))
         // As it reaches her before enrolment, and with the phone locked: talk only, and she is told so.
         val talk = EarsPrompt.aloudLine(HeardAloud(true, false, emptyList(), EarsRouting.Why.NAME).asTalkOnly())
         assertTrue(talk.contains(EarsPrompt.TALK_ONLY_NOT_ENROLLED))
@@ -60,7 +60,7 @@ class EarsPromptTest {
             lines = listOf(
                 Overheard.Line(at(14, 2), "where are my keys", listOf("quietly"), his = true),
                 Overheard.Line(at(14, 5), null, listOf("laughing"), his = true),
-                Overheard.Line(at(14, 6), null, listOf("laughing", "2 s after your line ended"), his = false),
+                Overheard.Line(at(14, 6), null, listOf("laughing", "2 s after my line ended"), his = false),
             ),
             othersMillis = 6 * 60_000L,
             anyoneMillis = 0,
@@ -68,8 +68,8 @@ class EarsPromptTest {
         )
         val lines = EarsPrompt.overheardLines(taken, utc)
         assertEquals(2, lines.size)
-        assertTrue(lines[0].startsWith("what you overheard near the phone since you were last told, not said to you, through the phone's microphone (the words are as the phone made them out"))
-        assertTrue(lines[0].contains("at 14:02 he said \"where are my keys\" (quietly); at 14:05 from him, no words: laughing; at 14:06 near the phone, no words, whose the phone cannot tell: laughing, 2 s after your line ended."))
+        assertTrue(lines[0].startsWith("what i overheard near the phone since i was last told, not said to me, through the phone's microphone (the words are as the phone made them out"))
+        assertTrue(lines[0].contains("at 14:02 he said \"where are my keys\" (quietly); at 14:05 from him, no words: laughing; at 14:06 near the phone, no words, whose the phone cannot tell: laughing, 2 s after my line ended."))
         assertEquals("other voices than his talked near the phone for about 6 min since 13:40, and the phone keeps none of their words.", lines[1])
         assertTrue(EarsPrompt.overheardLines(Overheard.Taken(emptyList(), 1_000, 0, at(13, 0)), utc).isEmpty())
     }
@@ -77,18 +77,18 @@ class EarsPromptTest {
     @Test
     fun `the language the phone heard goes with what she heard, and nothing where it gave none`() {
         val ja = EarsPrompt.aloudLine(HeardAloud(true, true, emptyList(), EarsRouting.Why.NAME, language = "<|ja|>"))
-        assertTrue(ja, ja.startsWith("(just now) he said his last message out loud to you (in japanese), near the phone, and you heard it through the phone's microphone"))
+        assertTrue(ja, ja.startsWith("(just now) he said his last message out loud to me (in japanese), near the phone, and i heard it through the phone's microphone"))
         val en = EarsPrompt.aloudLine(HeardAloud(true, false, emptyList(), EarsRouting.Why.NAME, language = "en"))
-        assertTrue(en, en.startsWith("(just now) he said his last message out loud to you (in english), near the phone, and you heard it"))
+        assertTrue(en, en.startsWith("(just now) he said his last message out loud to me (in english), near the phone, and i heard it"))
         val other = EarsPrompt.aloudLine(HeardAloud(false, true, emptyList(), EarsRouting.Why.NAME, language = "ja"))
-        assertTrue(other, other.contains("a voice the phone does not know as his said it out loud to you (in japanese), near the phone."))
+        assertTrue(other, other.contains("a voice the phone does not know as his said it out loud to me (in japanese), near the phone."))
         // As talk only it keeps the language.
         val talk = EarsPrompt.aloudLine(HeardAloud(true, false, emptyList(), EarsRouting.Why.NAME, language = "ja").asTalkOnly())
-        assertTrue(talk, talk.contains("out loud to you (in japanese), near the phone") && talk.contains(EarsPrompt.TALK_ONLY_NOT_ENROLLED))
+        assertTrue(talk, talk.contains("out loud to me (in japanese), near the phone") && talk.contains(EarsPrompt.TALK_ONLY_NOT_ENROLLED))
         // No tag (Moonshine, the phone's own recogniser), or a tag that is no language: nothing is said about it.
         for (none in listOf(null, "", "<|nospeech|>", "xx")) {
             val line = EarsPrompt.aloudLine(HeardAloud(true, true, emptyList(), EarsRouting.Why.NAME, language = none))
-            assertTrue(line, line.startsWith("(just now) he said his last message out loud to you, near the phone"))
+            assertTrue(line, line.startsWith("(just now) he said his last message out loud to me, near the phone"))
             assertFalse(line, line.contains("(in "))
         }
         assertEquals("in japanese", EarsPrompt.spokenIn("<|ja|>"))

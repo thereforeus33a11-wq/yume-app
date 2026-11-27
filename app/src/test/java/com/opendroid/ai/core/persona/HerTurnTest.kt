@@ -371,14 +371,14 @@ class HerTurnTest {
     @Test
     fun `her stream is told of what ran outside it, in order, and not of what waited too long`() = runTest {
         val turn = turn()
-        turn.tell(0, "your notebook pass was cut short: it took too long. nothing of it was written, and what it would have read stays for your next pass.")
+        turn.tell(0, "my notebook pass was cut short: it took too long. nothing of it was written, and what it would have read stays for my next pass.")
         turn.tell(10, "   ")
         advanceTimeBy(1_000)
-        turn.tell(1_000, "you told him, in a line of yours outside your stream (what the phone did): \"alarm's set\"")
+        turn.tell(1_000, "i told him, in a line of mine outside my stream (what the phone did): \"alarm's set\"")
         assertEquals(
             listOf(
-                0L to "your notebook pass was cut short: it took too long. nothing of it was written, and what it would have read stays for your next pass.",
-                1_000L to "you told him, in a line of yours outside your stream (what the phone did): \"alarm's set\""
+                0L to "my notebook pass was cut short: it took too long. nothing of it was written, and what it would have read stays for my next pass.",
+                1_000L to "i told him, in a line of mine outside my stream (what the phone did): \"alarm's set\""
             ),
             turn.drain().map { it.atMillis to it.line }
         )
@@ -412,8 +412,8 @@ class HerTurnTest {
         assertEquals(2, changes)
         assertEquals(
             listOf(
-                "you went out on your own (go: read about tide pools): your stream goes on meanwhile, and the steps of your outing take turns with the rest of your beats, one at a time. what reaches you from him or the phone reaches you out there too, and your outing goes on unless you end it.",
-                "you are back from your outing after 18 min (go: read about tide pools). what you thought out there is kept among your thoughts."
+                "i went out on my own (go: read about tide pools): my stream goes on meanwhile, and the steps of my outing take turns with the rest of my beats, one at a time. what reaches me from him or the phone reaches me out there too, and my outing goes on unless i end it.",
+                "i am back from my outing after 18 min (go: read about tide pools). what i thought out there is kept among my thoughts."
             ),
             turn.drain().map { it.line }
         )
@@ -427,7 +427,7 @@ class HerTurnTest {
         running = false
         assertNull(turn.outNow())
         assertEquals(
-            "you are back from your outing after under a minute (go: news). what you thought out there is kept among your thoughts.",
+            "i am back from my outing after under a minute (go: news). what i thought out there is kept among my thoughts.",
             turn.drain().last().line
         )
         watching.cancel()
@@ -438,9 +438,9 @@ class HerTurnTest {
         val lines = listOf(
             HerTurn.wentOutLine("read \"the sea\"\n=== heading ==="),
             HerTurn.backLine("news", 5 * 60_000),
-            HerTurn.cutLine("your notebook pass", HerTurn.Why.HE_SPOKE, "nothing of it was written, and it is tried again."),
-            HerTurn.cutLine("your reply to him", HerTurn.Why.TOO_LONG, "what you had written of it is in the chat."),
-            HerTurn.cutLine("your line about what the phone did", HerTurn.Why.NOT_FREE, "he was told the result as the phone has it.")
+            HerTurn.cutLine("my notebook pass", HerTurn.Why.HE_SPOKE, "nothing of it was written, and it is tried again."),
+            HerTurn.cutLine("my reply to him", HerTurn.Why.TOO_LONG, "what i had written of it is in the chat."),
+            HerTurn.cutLine("my line about what the phone did", HerTurn.Why.NOT_FREE, "he was told the result as the phone has it.")
         )
         for (line in lines) {
             assertEquals(line, line.lowercase())
@@ -454,11 +454,11 @@ class HerTurnTest {
         assertTrue(HerTurn.quoted("x".repeat(1_000), HerTurn.MAX_QUOTED_CHARS).endsWith(" (and more)"))
         assertEquals(1_000, HerTurn.quoted("x".repeat(1_000)).length)
         assertEquals(
-            "you told him, in a line of yours outside your stream (about his message there): \"alarm's set. 'seven', you said\"",
-            HerTurn.saidLine("alarm's set.\n\"seven\", you said", HerTurn.ABOUT_HIS_MESSAGE)
+            "i told him, in a line of mine outside my stream (about his message there): \"alarm's set. 'seven', i said\"",
+            HerTurn.saidLine("alarm's set.\n\"seven\", i said", HerTurn.ABOUT_HIS_MESSAGE)
         )
         assertEquals(
-            "your notebook pass was cut short: his voice or a message of his came, and the app stops that for it. what he said is in front of you; what you do with it is yours. nothing of it was written, and it is tried again.",
+            "my notebook pass was cut short: his voice or a message of his came, and the app stops that for it. what he said is in front of me; what i do with it is mine. nothing of it was written, and it is tried again.",
             lines[2]
         )
     }
@@ -466,19 +466,19 @@ class HerTurnTest {
     @Test
     fun `going out, she is told what ends that kind of outing, in the words of its offer`() {
         val read = HerTurn.wentOutLine("read about tide pools", com.opendroid.ai.core.life.OutingKind.Kind.READ)
-        assertTrue(read, read.endsWith("and your outing goes on unless you end it."))
+        assertTrue(read, read.endsWith("and my outing goes on unless i end it."))
         // A look and a time on his screen end for him: her line says so, and never that it goes on unless she ends it.
         val look = HerTurn.wentOutLine("look out the window", com.opendroid.ai.core.life.OutingKind.Kind.LOOK)
-        assertTrue(look, look.endsWith("his message or his voice to you, a call, or his screen going off calls the look off."))
-        assertFalse(look, look.contains("goes on unless you end it"))
+        assertTrue(look, look.endsWith("his message or his voice to me, a call, or his screen going off calls the look off."))
+        assertFalse(look, look.contains("goes on unless i end it"))
         for (screen in listOf(com.opendroid.ai.core.life.OutingKind.Kind.SCROLL, com.opendroid.ai.core.life.OutingKind.Kind.WATCH, com.opendroid.ai.core.life.OutingKind.Kind.BROWSE)) {
             val line = HerTurn.wentOutLine("scroll tiktok", screen)
-            assertTrue(line, line.endsWith("his finger on the screen, his words to you and his switching apps do not end it; it ends when his screen goes off, a call comes, or you end it, and the app puts his screen back as it was."))
-            assertFalse(line, line.contains("goes on unless you end it"))
+            assertTrue(line, line.endsWith("his finger on the screen, his words to me and his switching apps do not end it; it ends when his screen goes off, a call comes, or i end it, and the app puts his screen back as it was."))
+            assertFalse(line, line.contains("goes on unless i end it"))
         }
         // The same words her offers use for them.
         val offers = java.io.File("src/main/java/com/opendroid/ai/core/persona/PersonaOwnTime.kt").readText()
-        assertTrue(offers.contains("his message or his voice to you, a call, or his screen going off calls it off."))
-        assertTrue(offers.contains("it ends when his screen goes off, a call comes, or you end it (go: stop), and the app puts his screen back as it was."))
+        assertTrue(offers.contains("his message or his voice to me, a call, or his screen going off calls it off."))
+        assertTrue(offers.contains("it ends when his screen goes off, a call comes, or i end it (go: stop), and the app puts his screen back as it was."))
     }
 }

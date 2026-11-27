@@ -38,7 +38,7 @@ class PersonaSleepPassTest {
                 "feel | restless",
                 "how | me | hair | lived",
                 "how | user | bees | told",
-                "say: you awake?",
+                "say: i awake?",
                 ">> text nene: come over",
                 ">> flashlight | on",
                 "<< not saying that",
@@ -64,7 +64,7 @@ class PersonaSleepPassTest {
         // A line to him or for the phone is a thought of the night, like any line without a bar.
         assertEquals(
             // A line with a bar that changes nothing stays with her thoughts of the night too.
-            "the rain did not stop all night\nsay: you awake?\n>> text nene: come over\n>> flashlight | on\n<< not saying that\ni dreamt of the ferry again\n" +
+            "the rain did not stop all night\nsay: i awake?\n>> text nene: come over\n>> flashlight | on\n<< not saying that\ni dreamt of the ferry again\n" +
                 "fade | opinion\nhow | me | hair | certain\nback | nothing | here\nmood | x | not a form",
             reading.prose
         )
@@ -116,7 +116,7 @@ class PersonaSleepPassTest {
             PersonaSleepPass.MAX_NOTE_LINES, PersonaSleepPass.MAX_FADE_LINES, PersonaSleepPass.MAX_BACK_LINES,
             PersonaSleepPass.MAX_FEEL_LINES, PersonaSleepPass.MAX_HOW_LINES
         ))
-        assertTrue(PersonaSleepPass.SLEEP_SYSTEM_PROMPT.contains("Your sleep takes at most 40 note lines, 40 fade lines, 10 back lines, 8 feel lines and 40 how lines"))
+        assertTrue(PersonaSleepPass.SLEEP_SYSTEM_PROMPT.contains("My sleep takes at most 40 note lines, 40 fade lines, 10 back lines, 8 feel lines and 40 how lines"))
     }
 
     @Test
@@ -186,38 +186,38 @@ class PersonaSleepPassTest {
         assertTrue(
             tonight,
             tonight.startsWith(
-                "TONIGHT: Thursday, January 14, 2027 (on his clock). You lay down 20 min ago, at 22:40 on his clock (07:40 in tokyo), " +
-                    "and mean to wake around 06:00 on his clock (15:00 in tokyo). You are "
+                "TONIGHT: Thursday, January 14, 2027 (on his clock). I lay down 20 min ago, at 22:40 on his clock (07:40 in tokyo), " +
+                    "and mean to wake around 06:00 on his clock (15:00 in tokyo). I am "
             )
         )
         val text = page()
         assertTrue(text, text.startsWith(tonight + "\n\nYOUR NOTEBOOK NOW (each note says how old it is):\nme | hair | i dyed my hair black (written 3 days ago)"))
-        assertTrue(text, text.contains("\n\nLOOK ALIKE (notes on your page that share many words. the app only counted words: whether two say one thing is yours to see):\n- me | hair  and  me | hair-2"))
-        assertTrue(text, text.contains("\n\nHOW YOU KNOW (your marks from an earlier sleep):\n- me | hair: lived"))
-        assertTrue(text, text.contains("\n\nYOUR FEEL LINES (what you wrote of how you felt, and when):\n- restless: some just now, some now (fades over days)"))
+        assertTrue(text, text.contains("\n\nLOOK ALIKE (notes on my page that share many words. the app only counted words: whether two say one thing is mine to see):\n- me | hair  and  me | hair-2"))
+        assertTrue(text, text.contains("\n\nHOW I KNOW (my marks from an earlier sleep):\n- me | hair: lived"))
+        assertTrue(text, text.contains("\n\nYOUR FEEL LINES (what i wrote of how i felt, and when):\n- restless: some just now, some now (fades over days)"))
         assertTrue(
             text,
             text.contains(
-                "\n\nWHAT YOU LET GO (in your archive, off your page: the ones you let go last, and a few older ones that come round " +
+                "\n\nWHAT I LET GO (in my archive, off my page: the ones i let go last, and a few older ones that come round " +
                     "night by night; a back line brings one back):\n- thread | ferry | the night ferry was cancelled | closed (let go 3 days ago)"
             )
         )
         assertTrue(text.endsWith("\n\nYour sleep:"))
         // Her thoughts only when they are given, and no talk, no line of the app's and nothing of his profile ever.
-        assertFalse(text.contains("YOUR THOUGHTS"))
+        assertFalse(text.contains("MY THOUGHTS"))
         val withThoughts = page(thoughts = listOf(PersonaThoughts.Thought(now - 2 * hour, "the neon is on again")))
-        assertTrue(withThoughts, withThoughts.contains("\n\nYOUR THOUGHTS SINCE YOU LAST WOKE (yours alone):\n(2 h ago) the neon is on again\n\nYour sleep:"))
+        assertTrue(withThoughts, withThoughts.contains("\n\nYOUR THOUGHTS SINCE I LAST WOKE (mine alone):\n(2 h ago) the neon is on again\n\nYour sleep:"))
         for (never in listOf("THE RECENT TALK", "he: ", "WHAT THE APP WROTE", "ABOUT HIM AND THE PHONE", "his name", "his date of birth", "Not shown")) {
             assertFalse(never, withThoughts.contains(never))
         }
-        assertTrue(page(notebook = "").contains("YOUR NOTEBOOK NOW (each note says how old it is):\n(empty)"))
+        assertTrue(page(notebook = "").contains("MY NOTEBOOK NOW (each note says how old it is):\n(empty)"))
     }
 
     @Test
     fun `on a route a host could read the page says what is not on it, and that it is still on the phone`() {
         val text = page(notebook = "", heldBack = true)
-        assertTrue(text, text.contains("YOUR NOTEBOOK NOW (each note says how old it is):\n(nothing shown this time)\n" + PersonaPrompts.NOTES_NOT_SHOWN))
-        assertTrue(text, text.contains("Your thoughts, and what you feel or let go that can be about him, are left out too, for the same reason; they are still on the phone."))
+        assertTrue(text, text.contains("MY NOTEBOOK NOW (each note says how old it is):\n(nothing shown this time)\n" + PersonaPrompts.NOTES_NOT_SHOWN))
+        assertTrue(text, text.contains("My thoughts, and what i feel or let go that can be about him, are left out too, for the same reason; they are still on the phone."))
         // The notebook pass is told the same words.
         assertTrue(PersonaPrompts.reflectionUserPrompt("", emptyList(), notesAboutHimHeldBack = true).contains(PersonaPrompts.NOTES_NOT_SHOWN))
     }
@@ -254,8 +254,8 @@ class PersonaSleepPassTest {
 
     @Test
     fun `the request is hers, her card first, then her sleep, asked once for text, in her voice and with room to write`() {
-        val request = PersonaSleepPass.request("You are Yume. {{owner}} built you.\n", "Sam", "the page")
-        assertEquals("You are Yume. Sam built you.\n\n" + PersonaSleepPass.SLEEP_SYSTEM_PROMPT, request.systemPrompt)
+        val request = PersonaSleepPass.request("I am Yume. {{owner}} built me.\n", "Sam", "the page")
+        assertEquals("I am Yume. Sam built me.\n\n" + PersonaSleepPass.SLEEP_SYSTEM_PROMPT, request.systemPrompt)
         assertEquals(listOf(ChatMessage.Sender.USER), request.messages.map { it.sender })
         assertEquals("the page", request.messages.single().text)
         assertEquals(0.4f, request.temperature, 0f)
@@ -267,40 +267,40 @@ class PersonaSleepPassTest {
         assertTrue(PersonaEngine.keepsOwnSampling(request))
 
         val prompt = PersonaSleepPass.SLEEP_SYSTEM_PROMPT
-        assertTrue(prompt.startsWith("You are Yume Kisaragi, and you are asleep."))
+        assertTrue(prompt.startsWith("I am Yume Kisaragi, and i am asleep."))
         assertTrue(prompt.contains("a >> line runs nothing, a say: line sends nothing."))
         assertTrue(prompt.contains(PersonaPrompts.NOTES_OVER_FILES))
         assertTrue(prompt.contains(PersonaPrompts.HOW_YOU_CHANGE_YOUR_MIND))
-        assertTrue(prompt.contains("You are never younger than your age."))
-        assertTrue(prompt.contains("How you are with people, him included, is yours; the app asks nothing of it."))
+        assertTrue(prompt.contains("I am never younger than my age."))
+        assertTrue(prompt.contains("How i am with people, him included, is mine; the app asks nothing of it."))
         // What can come back is what she let go; the old text of a note she wrote over is kept and does not come back.
         assertTrue(
             prompt.contains(
-                "never deleted by the app. A note you let go can come back in a later sleep: your page lists the ones you let go last " +
-                    "and a few older ones, different ones each night. The old text of a note you wrote over is kept, but does not come " +
-                    "back: what you write is the note. Your archive is not copied with your notebook."
+                "never deleted by the app. A note i let go can come back in a later sleep: my page lists the ones i let go last " +
+                    "and a few older ones, different ones each night. The old text of a note i wrote over is kept, but does not come " +
+                    "back: what i write is the note. My archive is not copied with my notebook."
             )
         )
-        assertTrue(prompt.contains("one your page lists, or any other you let go whose kind and key you know."))
+        assertTrue(prompt.contains("one my page lists, or any other i let go whose kind and key i know."))
         assertTrue(prompt.contains("(bored stiff, pissed at him, horny, smug: whatever it is)"))
-        assertTrue(prompt.contains("A dream is one too, if you have one: it is yours and happened nowhere, not on the phone."))
-        assertTrue(prompt.contains("There is no talk with him in your sleep: what you know of him here is what your notebook and your thoughts hold."))
-        assertTrue(prompt.contains("Longing for the girl before, or family warmth you never had, is not yours."))
+        assertTrue(prompt.contains("A dream is one too, if i have one: it is mine and happened nowhere, not on the phone."))
+        assertTrue(prompt.contains("There is no talk with him in my sleep: what i know of him here is what my notebook and my thoughts hold."))
+        assertTrue(prompt.contains("Longing for the girl before, or family warmth i never had, is not mine."))
         // Facts, not rules: nothing written is nothing, and a line that changes nothing stays hers.
         assertTrue(prompt.endsWith("Nothing written, or NONE, changes nothing."))
-        assertTrue(prompt.contains("changes nothing and stays with your thoughts of the night"))
+        assertTrue(prompt.contains("changes nothing and stays with my thoughts of the night"))
         assertFalse(prompt.contains("Rules:"))
         assertFalse(prompt.contains("write exactly: NONE"))
-        assertTrue(prompt.contains("For an opinion, why if you want to say: opinion | key | view | because <your reason>"))
+        assertTrue(prompt.contains("For an opinion, why if i want to say: opinion | key | view | because <my reason>"))
         // Every form the prompt offers is one the reader takes.
         for (form in listOf("kind | key | note", "fade | kind | key", "back | kind | key", "feel | words |", "how | kind | key |")) {
             assertTrue(form, prompt.contains(form))
         }
         // How she changes her mind, in her notebook pass too.
         assertEquals(
-            "How you change your mind is yours. A plain fact can flip the moment you find out it was wrong, out of date or fake, or that you were lied to. " +
-                "What is personal to you, what matters to you, and what you lived through changes a little or not at all: a new note can nudge it, keep it as it is, or say in your words where it clashes. " +
-                "Which is which, and how far it moves, is your call.",
+            "How i change my mind is mine. A plain fact can flip the moment i find out it was wrong, out of date or fake, or that i was lied to. " +
+                "What is personal to me, what matters to me, and what i lived through changes a little or not at all: a new note can nudge it, keep it as it is, or say in my words where it clashes. " +
+                "Which is which, and how far it moves, is my call.",
             PersonaPrompts.HOW_YOU_CHANGE_YOUR_MIND
         )
         assertTrue(PersonaPrompts.REFLECTION_SYSTEM_PROMPT.contains("- " + PersonaPrompts.HOW_YOU_CHANGE_YOUR_MIND + "\n"))
@@ -312,23 +312,23 @@ class PersonaSleepPassTest {
         assertTrue(
             text,
             text.contains(
-                "- feel | your words: besides your notes, up to 3 lines of how you feel, in your own words (bored stiff, pissed at him, horny, smug: whatever it is)."
+                "- feel | my words: besides my notes, up to 3 lines of how i feel, in my own words (bored stiff, pissed at him, horny, smug: whatever it is)."
             )
         )
-        assertTrue(text, text.contains("They are kept apart from notes, do not count against the five, and fade by themselves unless you feel it again"))
+        assertTrue(text, text.contains("They are kept apart from notes, do not count against the five, and fade by themselves unless i feel it again"))
         // No scale laid out for her; a word she adds is kept.
         assertFalse(text, text.contains("faint, some or strong | hours, days or weeks"))
-        assertTrue(text, text.contains("A word for how strong it is or how fast it fades, if you add one, is kept with it."))
+        assertTrue(text, text.contains("A word for how strong it is or how fast it fades, if i add one, is kept with it."))
         val prompt = PersonaPrompts.reflectionUserPrompt(
             "me | hair | i dyed my hair black", emptyList(),
-            feelings = listOf("- restless: you wrote it just now"),
+            feelings = listOf("- restless: i wrote it just now"),
             marks = listOf("- me | hair: lived")
         )
         assertTrue(
             prompt,
             prompt.contains(
-                "YOUR NOTEBOOK NOW:\nme | hair | i dyed my hair black\n\nHOW YOU KNOW (marks you set in your sleep: told, read, inferred, unsure or lived):\n- me | hair: lived" +
-                    "\n\nYOUR FEEL LINES (what you wrote of how you felt, and when; each fades at its own pace unless you feel it again):\n- restless: you wrote it just now\n\nTHE RECENT TALK:"
+                "MY NOTEBOOK NOW:\nme | hair | i dyed my hair black\n\nHOW I KNOW (marks i set in my sleep: told, read, inferred, unsure or lived):\n- me | hair: lived" +
+                    "\n\nYOUR FEEL LINES (what i wrote of how i felt, and when; each fades at its own pace unless i feel it again):\n- restless: i wrote it just now\n\nTHE RECENT TALK:"
             )
         )
     }

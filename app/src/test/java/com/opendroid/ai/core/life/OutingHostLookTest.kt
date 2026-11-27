@@ -218,7 +218,7 @@ class OutingHostLookTest {
         val host = host()
         host.start(room)
         eyes.seen += HerEyes.Seen.Described("A messy desk with a pink lamp. DESC_SENTINEL", KidGuard.Ages.Read(emptySet()))
-        reply("<< THOUGHT_SENTINEL that lamp\nsay: your desk is a disaster lol\nnote: me | lamp | NOTE_SENTINEL a pink lamp")
+        reply("<< THOUGHT_SENTINEL that lamp\nsay: my desk is a disaster lol\nnote: me | lamp | NOTE_SENTINEL a pink lamp")
 
         assertEquals(OutingHost.Began.Started, go(host))
 
@@ -229,14 +229,14 @@ class OutingHostLookTest {
         // P2-3: her moment of looking, with the describer's words in the place of what is in front of her, and PK-1.
         val text = mind.texts.single()
         assertTrue(text.indexOf(OutingPrompt.HEADING) < text.indexOf(OutingPrompt.SAW_HEADING))
-        assertTrue(text, text.contains("you looked through the back camera at 14:02. the describer wrote: \"A messy desk with a pink lamp. DESC_SENTINEL.\" the picture is gone."))
+        assertTrue(text, text.contains("i looked through the back camera at 14:02. the describer wrote: \"A messy desk with a pink lamp. DESC_SENTINEL.\" the picture is gone."))
         // Her moment of looking is told as one: its request says so, not that she is out reading.
         assertEquals(listOf(true), mind.looks)
         assertTrue(text.contains(OutingPrompt.KIDS_LINE))
         assertTrue(text.contains("there is no do: here, and a >> line is never run from here."))
         assertEquals(listOf(false), mind.kids)
         // I1: her one line reached his chat; he was told she looked, by the camera alone.
-        assertEquals(listOf("your desk is a disaster lol"), room.lines)
+        assertEquals(listOf("my desk is a disaster lol"), room.lines)
         assertEquals(listOf("back camera"), room.looked)
         // I8: the log holds the camera, the time and counts; never the description, her thought or her note.
         val e = entry()
@@ -280,7 +280,7 @@ class OutingHostLookTest {
         assertEquals(listOf("back camera", "front camera"), room.looked)
         assertEquals("back and front cameras", entry().where)
         assertEquals(2, entry().counts[CameraLook.CAMERA_LOOKS])
-        assertTrue(mind.texts.single().contains("you looked through the front camera, which faces him, at 14:02."))
+        assertTrue(mind.texts.single().contains("i looked through the front camera, which faces him, at 14:02."))
 
         camera.takes.clear()
         posture = FoldState.Posture.FOLDED
@@ -380,8 +380,8 @@ class OutingHostLookTest {
         val back = mind.backs.last()
         assertEquals(HerLog.EndedBy.HIS_MESSAGE, back.endedBy)
         val told = com.opendroid.ai.core.persona.PersonaOwnTime.lastOutingLine(back.lastOuting(), now.get() + 60_000L, thoughtsLeftOut = false)
-        assertTrue(told, told.contains(": it was called off: he wrote or talked to you."))
-        assertFalse(told, told.contains("he wrote to you"))
+        assertTrue(told, told.contains(": it was called off: he wrote or talked to me."))
+        assertFalse(told, told.contains("he wrote to me"))
     }
 
     // ── A frame too dark ────────────────────────────────────────────────────────────
@@ -419,21 +419,21 @@ class OutingHostLookTest {
         val host = host()
         host.start(room)
         eyes.seen += HerEyes.Seen.Described("TEEN_SENTINEL a girl waving at the window", KidGuard.Ages.Read(setOf(KidGuard.Age.TEEN, KidGuard.Age.ADULT)))
-        reply("<< she was so sexy\nsay: someone was at your window\n<< hope she gets home ok")
+        reply("<< she was so sexy\nsay: someone was at my window\n<< hope she gets home ok")
 
         go(host)
 
         val text = mind.texts.single()
         assertFalse(text, text.contains("TEEN_SENTINEL"))
         assertFalse(text.contains("waving"))
-        assertTrue(text.contains("kid: the app marks what you saw kid (the describer saw a teen), so it does not show you the describer's words."))
+        assertTrue(text.contains("kid: the app marks what i saw kid (the describer saw a teen), so it does not show me the describer's words."))
         assertTrue(text.contains(OutingPrompt.KIDS_LINE))
         // The kept-line check ran: the line that read as sexual was dropped, never rewritten, and counted.
         assertEquals(listOf(true), mind.kids)
         val e = entry()
         assertEquals(1, e.refusals[KidGuard.category(KidGuard.Flag(KidGuard.Group.TEEN, ""))])
         assertEquals(1, e.refusals[KidGuard.LINE_DROPPED])
-        assertEquals(listOf("someone was at your window"), room.lines)
+        assertEquals(listOf("someone was at my window"), room.lines)
         val back = mind.backs.single()
         assertTrue(back.metKid)
         // Told at her next moment (PK-2): it was her look's last step.

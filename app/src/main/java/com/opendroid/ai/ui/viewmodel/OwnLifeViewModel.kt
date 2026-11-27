@@ -121,7 +121,7 @@ class OwnLifeViewModel internal constructor(
         viewModelScope.launch {
             val gone = withContext(Dispatchers.IO) { herFeeds.unfollow(feed.url) }
             followed = withContext(Dispatchers.IO) { herFeeds.followed() }
-            feedStatus = if (gone) "\"${feed.name}\" is off her feeds." else "Her feeds could not be changed just now."
+            feedStatus = if (gone) "\"${feed.name}\" is off my feeds." else "My feeds could not be changed just now."
         }
     }
 
@@ -140,7 +140,7 @@ class OwnLifeViewModel internal constructor(
             }
             feedStatus = when {
                 found == null -> CHANNEL_NOT_FOUND
-                add(found) -> "\"${found.name}\" is among her feeds now: she sees its new videos as headlines."
+                add(found) -> "\"${found.name}\" is among my feeds now: i see its new videos as headlines."
                 else -> "That channel could not be added: the list holds ${com.opendroid.ai.data.models.OwnLifeBounds.MAX_YOUTUBE_CHANNELS} at most."
             }
             finding = false

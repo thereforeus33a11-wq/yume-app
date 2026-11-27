@@ -109,11 +109,11 @@ class HerEyesRequestTest {
         assertTrue(Describe.SHARED.contains("apparent age group (child under 13, teen 13 to 17, adult 18 or older)"))
         assertTrue(Describe.SHARED.contains("Never name anyone or guess who they are."))
         assertEquals(
-            "You describe images for a reader who cannot see them. Plain prose. Never name anyone or guess who they are. " +
+            "I describe images for a reader who cannot see them. Plain prose. Never name anyone or guess who they are. " +
                 "For people: apparent age group (child under 13, teen 13 to 17, adult 18 or older), expression, pose and clothing in general terms. " +
                 "Copy visible text exactly, at most 200 characters. No opinions, advice or warnings. " +
                 "Describe this image: what is in it, the setting and the style. 3 to 6 sentences. " +
-                "End with one line: ages: none when no person is shown, or the apparent age groups shown, from child (under 13), teen (13 to 17) and adult (18 or older; young adults count as adults; when you cannot tell whether someone is 18 or older, say teen), for example ages: teen, adult.",
+                "End with one line: ages: none when no person is shown, or the apparent age groups shown, from child (under 13), teen (13 to 17) and adult (18 or older; young adults count as adults; when i cannot tell whether someone is 18 or older, say teen), for example ages: teen, adult.",
             Describe.PAGE_IMAGE
         )
         assertTrue(Describe.CAMERA.contains("This is a photo from a phone camera."))
@@ -131,7 +131,7 @@ class HerEyesRequestTest {
         }
         for (ask in listOf(Describe.AGES, Describe.AGES_ONLY, Describe.MADE_CHECK)) {
             assertTrue(ask, ask.contains("young adults count as adults"))
-            assertTrue(ask, ask.contains("when you cannot tell whether someone is 18 or older, say teen"))
+            assertTrue(ask, ask.contains("when i cannot tell whether someone is 18 or older, say teen"))
         }
     }
 

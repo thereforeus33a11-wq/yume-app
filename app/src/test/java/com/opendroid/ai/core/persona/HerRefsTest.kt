@@ -149,7 +149,7 @@ class HerRefsTest {
             after.pictures.map { "${it.id} ${it.provenance}" }
         )
         assertEquals(PictureSources.RETIRED_LINE, PictureSources.line(after.pictures[1]))
-        assertEquals("Master · approved by you", PictureSources.line(after.pictures[0]))
+        assertEquals("Master · approved by me", PictureSources.line(after.pictures[0]))
         // The newer set is what is matched to; his approved one only after it.
         assertEquals(listOf("b0", "a0"), PersonaSelfPictures.references(after.pictures).map { it.id })
         // A build that lists A again gives its pictures the list's kind back, his own choice still standing.

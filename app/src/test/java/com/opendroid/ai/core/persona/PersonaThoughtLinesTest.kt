@@ -29,7 +29,7 @@ class PersonaThoughtLinesTest {
 
     @Test
     fun `a reply without the marker is handed back untouched`() {
-        for (reply in listOf("", "mm", "  two\n\nlines  ", "3 < 4 and 5 > 2", "a << b is a shift", "he said <<what>>", "<3 you")) {
+        for (reply in listOf("", "mm", "  two\n\nlines  ", "3 < 4 and 5 > 2", "a << b is a shift", "he said <<what>>", "<3 me")) {
             val split = PersonaThoughtLines.split(reply)
             assertEquals(reply, split.text)
             assertEquals("", split.thoughts)
@@ -100,7 +100,7 @@ class PersonaThoughtLinesTest {
         assertEquals("", PersonaActionRows.shownSoFar("<< not answering that"))
         // Her own angle brackets, inside a line or opening one that goes on, stay.
         assertEquals("3 < 4. obviously", PersonaActionRows.shownSoFar("3 < 4. obviously"))
-        assertEquals("<3 you", PersonaActionRows.shownSoFar("<3 you"))
+        assertEquals("<3 me", PersonaActionRows.shownSoFar("<3 me"))
         assertEquals("mm\n<3", PersonaActionRows.shownSoFar("mm\n<3"))
     }
 
@@ -119,7 +119,7 @@ class PersonaThoughtLinesTest {
         assertEquals("", PersonaThoughtLines.block(emptyList(), now))
         // The heading says whose they are and who is not shown them.
         assertEquals(
-            "=== YOUR OWN THOUGHTS (yours alone. he is not shown these and the app shows them nowhere) ===",
+            "=== MY OWN THOUGHTS (mine alone. he is not shown these and the app shows them nowhere) ===",
             PersonaThoughtLines.HEADING
         )
     }

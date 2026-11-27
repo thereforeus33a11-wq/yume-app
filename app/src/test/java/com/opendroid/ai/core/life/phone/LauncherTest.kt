@@ -57,7 +57,7 @@ class LauncherTest {
     }
 
     private val tiktokScreen = Screen(
-        tiktok, w, h, listOf(ScreenNode(text = "For You", bounds = Box(560, 120, 780, 200), clickable = true, selected = true), ScreenNode(desc = "Like video", bounds = Box(940, 1300, 1060, 1420), clickable = true)),
+        tiktok, w, h, listOf(ScreenNode(text = "For Me", bounds = Box(560, 120, 780, 200), clickable = true, selected = true), ScreenNode(desc = "Like video", bounds = Box(940, 1300, 1060, 1420), clickable = true)),
         density = 2.625f
     )
 

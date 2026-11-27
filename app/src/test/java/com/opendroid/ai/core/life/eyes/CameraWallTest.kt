@@ -89,7 +89,7 @@ class CameraWallTest {
     fun `he is told the camera was used for a look by the camera alone, never her attention and never what was seen`() {
         assertEquals("The camera was used for a look (back camera)", com.opendroid.ai.core.service.OpenDroidService.lookedText("back camera"))
         assertEquals(
-            "The camera was used for a look (outer camera, which faces you while the phone is folded)",
+            "The camera was used for a look (outer camera, which faces i while the phone is folded)",
             com.opendroid.ai.core.service.OpenDroidService.lookedText(FoldState.OUTER_CAMERA)
         )
         assertFalse(com.opendroid.ai.core.service.OpenDroidService.lookedText("back camera").contains("Yume"))

@@ -85,7 +85,7 @@ class ReadableTest {
               </div>
               <div class="col-side"><div class="related"><ul>$related</ul></div></div>
             </div>
-            <div class="cookie-consent"><p>We use cookies to improve your experience on this site, please accept them.</p></div>
+            <div class="cookie-consent"><p>We use cookies to improve my experience on this site, please accept them.</p></div>
             <footer><p>About us, contact, careers, terms of use, privacy policy and more links.</p></footer>
             </body></html>
         """.trimIndent()

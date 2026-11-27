@@ -14,17 +14,17 @@ class PhoneAwarenessTest {
         val said = PhoneAwareness.bodyLines(MotorModel.Body(fatigue = 0.9, hurry = 0.5, familiarity = 0.0), area, 12, 3)
         assertTrue(said.contains("worn out"))
         assertTrue(said.contains("running short"))
-        assertTrue(said.contains("new to your hands"))
+        assertTrue(said.contains("new to my hands"))
         assertTrue(said.contains("12 min in"))
         assertTrue(said.contains("mm"))
         val rested = PhoneAwareness.bodyLines(MotorModel.Body(), area, 1, 500)
-        assertTrue(rested.contains("rested") && rested.contains("your thumb knows this app"))
+        assertTrue(rested.contains("rested") && rested.contains("my thumb knows this app"))
     }
 
     @Test
     fun `a place on the screen is said from its real position and the thumb's reach`() {
         assertEquals("lower right, in reach", PhoneAwareness.zone(Box(800, 2100, 1000, 2300), area))
-        assertTrue(PhoneAwareness.zone(Box(20, 100, 200, 250), area).contains("upper left, needs a shift of your hand"))
+        assertTrue(PhoneAwareness.zone(Box(20, 100, 200, 250), area).contains("upper left, needs a shift of my hand"))
         assertTrue(PhoneAwareness.zone(Box(440, 1200, 640, 1320), area).startsWith("middle"))
     }
 }

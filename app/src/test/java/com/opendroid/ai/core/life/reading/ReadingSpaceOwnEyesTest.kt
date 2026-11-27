@@ -71,7 +71,7 @@ class ReadingSpaceOwnEyesTest {
         eyes.seen.addLast(HerEyes.Seen.Shown("PIC_ONE", KidGuard.Ages.Read(setOf(KidGuard.Age.ADULT))))
         val did = space.run(OutingStep.Verb.Look(1))
         assertTrue(did.looked)
-        assertEquals("looked at picture 1: you see it yourself, it comes with this step", did.line)
+        assertEquals("looked at picture 1: i see it myself, it comes with this step", did.line)
         assertEquals(listOf("PIC_ONE"), space.shownPictures)
         assertEquals(5, space.looksLeft)
         assertTrue(sources.given.single().all { it == 0.toByte() })
@@ -97,7 +97,7 @@ class ReadingSpaceOwnEyesTest {
         val unread = space.run(OutingStep.Verb.Look(2))
         assertTrue(unread.unchecked)
         assertTrue(unread.line.contains(KidGuard.NO_AGES_CHECKED))
-        assertTrue(OutingPrompt.inFront(space.view, showPictures = true).contains("picture 2: looked at, but ${KidGuard.NO_AGES_CHECKED}, so the app does not show it to you."))
+        assertTrue(OutingPrompt.inFront(space.view, showPictures = true).contains("picture 2: looked at, but ${KidGuard.NO_AGES_CHECKED}, so the app does not show it to me."))
         assertTrue(space.shownPictures.isEmpty())
     }
 
@@ -108,16 +108,16 @@ class ReadingSpaceOwnEyesTest {
             sayUsed = false, searchesLeft = 2, pagesLeft = 6, looksLeft = 4, ownEyes = true
         )
         val block = OutingPrompt.outingBlock(facts)
-        assertTrue(block.contains("look <n>         you look at picture <n> yourself: the app checks it for kids first"))
-        assertFalse(block.contains("a describer that is not you looks at picture"))
-        assertTrue(OutingPrompt.outingBlock(facts.copy(ownEyes = false)).contains("a describer that is not you looks at picture <n>"))
+        assertTrue(block.contains("look <n>         i look at picture <n> myself: the app checks it for kids first"))
+        assertFalse(block.contains("a describer that is not me looks at picture"))
+        assertTrue(OutingPrompt.outingBlock(facts.copy(ownEyes = false)).contains("a describer that is not me looks at picture <n>"))
         val look = OutingPrompt.lookBlock("look back", ownEyes = true)
-        assertTrue(look.contains("you see it yourself: each frame the app shows you is attached to this moment"))
-        assertFalse(look.contains("the describer is not you"))
+        assertTrue(look.contains("i see it myself: each frame the app shows me is attached to this moment"))
+        assertFalse(look.contains("the describer is not me"))
         assertTrue(look.contains(OutingPrompt.KIDS_LINE))
         val offer = CameraLook.Offer(frontToo = false, left = 3, tellsHim = true, screenOff = false, ownEyes = true)
-        assertTrue(PersonaOwnTime.lookLine(offer, asks = false).contains("you see the picture yourself in a moment of looking right after, once the app has checked it for kids"))
-        assertTrue(PersonaOwnTime.lookLine(offer.copy(ownEyes = false), asks = false).contains("a describer that is not you looks at the picture"))
+        assertTrue(PersonaOwnTime.lookLine(offer, asks = false).contains("i see the picture myself in a moment of looking right after, once the app has checked it for kids"))
+        assertTrue(PersonaOwnTime.lookLine(offer.copy(ownEyes = false), asks = false).contains("a describer that is not me looks at the picture"))
     }
 
     @Test
@@ -134,7 +134,7 @@ class ReadingSpaceOwnEyesTest {
         assertTrue(CameraLook.worthAMoment(looked))
         assertEquals("", CameraLook.unseen(looked))
         val saw = CameraLook.saw(looked.frames.first(), "14:02", OutingPrompt::fenced)
-        assertEquals("you looked through the back camera at 14:02. ${CameraLook.SHOWN_WORDS} it is gone after this moment.", saw)
+        assertEquals("i looked through the back camera at 14:02. ${CameraLook.SHOWN_WORDS} it is gone after this moment.", saw)
         assertFalse(saw.contains("FRAME_ONE"))
         assertFalse(CameraLook.Result.Shown("FRAME_ONE").toString().contains("FRAME_ONE"))
     }

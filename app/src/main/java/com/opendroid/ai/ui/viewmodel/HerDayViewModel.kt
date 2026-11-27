@@ -73,7 +73,7 @@ internal fun herDayLine(entry: HerLog.Entry, zone: TimeZone = TimeZone.getDefaul
     }
     return when (entry.kind) {
         HerLog.Kind.NOT_STARTED -> buildString {
-            append(time).append(" a go: of hers did not start")
+            append(time).append(" a go: of mine did not start")
             if (entry.where.isNotBlank()) append(" (").append(entry.where).append(")")
             entry.notStarted?.let { append(": ").append(it.words) }
         }
@@ -87,19 +87,19 @@ internal fun herDayLine(entry: HerLog.Entry, zone: TimeZone = TimeZone.getDefaul
         ).joinToString(" · ")
         // "08:12–23:40 her ears · 14 said to her, 3 overheard, others 6 min · 380 minutes open": counts only.
         HerLog.Kind.EARS_DAY -> listOfNotNull(
-            "$time her ears",
+            "$time my ears",
             com.opendroid.ai.core.life.ears.EarsDay.text(entry.counts).takeIf { it.isNotEmpty() }
         ).joinToString(" · ")
         // "09:10–23:02 her pictures · 4 kept · 1 thrown away unseen (age check: teen)": counts only.
         HerLog.Kind.PICTURES_DAY -> listOfNotNull(
-            "$time her pictures",
+            "$time my pictures",
             (entry.counts[HerLog.PICTURES_KEPT] ?: 0).let { if (it == 1) "1 kept" else "$it kept" },
             entry.refusals.filterValues { it > 0 }.takeIf { it.isNotEmpty() }?.entries?.joinToString(", ") { (category, n) ->
                 "$n thrown away unseen (" + HerLog.pictureCategoryWords(category) + ")"
             }
         ).joinToString(" · ")
         HerLog.Kind.COMMAND -> listOfNotNull(
-            "$time a command of hers on the phone: " + entry.what.joinToString(", ") { "'$it'" },
+            "$time a command of mine on the phone: " + entry.what.joinToString(", ") { "'$it'" },
             entry.counts.keys.firstOrNull(),
             callsText(entry.calls)
         ).joinToString(" · ")
@@ -131,7 +131,7 @@ private val COUNT_WORDS: Map<String, Pair<String, String>> = mapOf(
     HerLog.Tally.STEPS to ("step" to "steps"),
     HerLog.Tally.OPENED to ("page opened" to "pages opened"),
     HerLog.Tally.SEARCHES to ("search" to "searches"),
-    HerLog.Tally.THOUGHTS to ("step with a thought of hers" to "steps with a thought of hers"),
+    HerLog.Tally.THOUGHTS to ("step with a thought of mine" to "steps with a thought of mine"),
     HerLog.Tally.NOTES to ("note" to "notes"),
     HerLog.Tally.FEELINGS to ("feel line" to "feel lines"),
     HerLog.Tally.WONDERS to ("wonder" to "wonders"),
@@ -204,6 +204,6 @@ class HerDayViewModel internal constructor(
     }
 
     companion object {
-        const val HER_DAY_CLEARED = "Her day is cleared. The count of her calls on her own is kept: it is not part of this list."
+        const val HER_DAY_CLEARED = "My day is cleared. The count of my calls on my own is kept: it is not part of this list."
     }
 }

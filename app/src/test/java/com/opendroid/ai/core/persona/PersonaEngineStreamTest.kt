@@ -59,7 +59,7 @@ class PersonaEngineStreamTest {
         database = Room.inMemoryDatabaseBuilder(context, OpenDroidDatabase::class.java).allowMainThreadQueries().build()
         settings = PersonaEngineTestSetup.settings()
         val store = PersonaStore(context)
-        store.saveCard("You are Yume. {{owner}} built you.")
+        store.saveCard("I am Yume. {{owner}} built me.")
         memory = PersonaMemory(
             MemoryRepository(memoryDao = database.memoryDao(), taskHistoryDao = database.taskHistoryDao(), macroDao = database.macroDao())
         )
@@ -112,8 +112,8 @@ class PersonaEngineStreamTest {
         assertTrue(
             start,
             start.contains(
-                "=== ABOUT HIM AND THE PHONE (as of $asOf on his clock. after this, your clock, what changes of the phone and each notification " +
-                    "that comes in are told in your beats) ===\n"
+                "=== ABOUT HIM AND THE PHONE (as of $asOf on his clock. after this, my clock, what changes of the phone and each notification " +
+                    "that comes in are told in my beats) ===\n"
             )
         )
         assertFalse(start.contains("ABOUT HIM AND THE PHONE RIGHT NOW"))
@@ -155,7 +155,7 @@ class PersonaEngineStreamTest {
     @Test
     fun `a page of her own files is picked for his newest words, once, and never where her library is switched off`() = runBlocking {
         assumeTrue("her library is not in this checkout", library.shelf().pages.isNotEmpty())
-        val asked = listOf("is that ring in your navel a real piercing")
+        val asked = listOf("is that ring in my navel a real piercing")
         val page = engine.streamPage(asked, null, emptySet())
         assertNotNull(page)
         page!!
@@ -168,7 +168,7 @@ class PersonaEngineStreamTest {
         val next = engine.streamPage(asked, null, setOf(page.label))
         assertTrue(next == null || next.label != page.label)
         // Her own last line can add weight to a page, never bring one in alone.
-        assertNull(engine.streamPage(emptyList(), "is that ring in your navel a real piercing", emptySet()))
+        assertNull(engine.streamPage(emptyList(), "is that ring in my navel a real piercing", emptySet()))
         assertNull(engine.streamPage(listOf("ok"), null, emptySet()))
         // The start of her stream says which pages it shows, by the labels on them.
         val rows = listOf(

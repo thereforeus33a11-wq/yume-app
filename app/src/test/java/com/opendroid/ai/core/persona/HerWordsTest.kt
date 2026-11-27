@@ -17,7 +17,7 @@ import java.io.File
  */
 class HerWordsTest {
 
-    private val card = "You are Yume Kisaragi. {{owner}} is yours.\nYou type in lower case."
+    private val card = "I am Yume Kisaragi. {{owner}} is mine.\nYou type in lower case."
 
     private val email = HerWords.Ask(
         kind = HerWords.Kind.EMAIL,
@@ -42,7 +42,7 @@ class HerWordsTest {
         assertTrue(note.contains("\nNO, or nothing, sends nothing.)"))
 
         val hers = HerWords.request(card, "Ren", email.copy(askedBy = HerWords.From.HER, asked = "email tumblr about my blog"))
-        assertTrue(hers.messages.single().text.contains("You asked for it yourself, in these words: \"email tumblr about my blog\""))
+        assertTrue(hers.messages.single().text.contains("I asked for it myself, in these words: \"email tumblr about my blog\""))
         val stored = HerWords.request(card, "Ren", email.copy(stored = true)).messages.single().text
         assertTrue(stored.contains("It is kept in a macro of his and sent the same every time the macro runs."))
         val typed = HerWords.request(
@@ -56,12 +56,12 @@ class HerWordsTest {
     fun `the prompt states the signing rule and that the words are hers, and only NO keeps it from being sent`() {
         val system = PersonaPrompts.wordsSystemPrompt(card, "Ren")
         assertTrue(system.contains("The phone is about to send this"))
-        assertTrue(system.contains("The words are yours to write, as you."))
+        assertTrue(system.contains("The words are mine to write, as i."))
         // The signing is said as what it is, never as a rule of hers.
-        assertTrue(system.contains("It goes out from his phone, on his accounts, where words signed with his name read as his. Where he asked you to write it for him, it goes out the way he would send it; otherwise it is from you."))
+        assertTrue(system.contains("It goes out from his phone, on his accounts, where words signed with his name read as his. Where he asked me to write it for him, it goes out the way he would send it; otherwise it is from me."))
         assertTrue(system.contains("The phone reads the fields the note names, in that order, each from the line that starts with its name and a colon."))
         assertTrue(system.contains("- NO, or nothing at all, sends nothing."))
-        assertFalse(system.contains("you do not sign"))
+        assertFalse(system.contains("i do not sign"))
     }
 
     @Test
@@ -96,14 +96,14 @@ class HerWordsTest {
             card, "Ren",
             email.copy(fields = listOf("body"), kept = listOf("subject"), fills = listOf(HerWords.Fill("{answer 1}", "Get weather")))
         ).messages.single().text
-        assertTrue(note.contains(" Its subject is already written and stays as it is. The body is yours to write."))
-        assertTrue(note.contains("Where you write {answer 1}, the phone puts in what its step \"Get weather\" gives back when it runs."))
+        assertTrue(note.contains(" Its subject is already written and stays as it is. The body is mine to write."))
+        assertTrue(note.contains("Where i write {answer 1}, the phone puts in what its step \"Get weather\" gives back when it runs."))
         assertTrue(note.contains("What the note names is filled from lines in this shape:\nbody: <the whole body>\nNO, or nothing, sends nothing.)"))
         assertTrue(note.startsWith("(This note is the phone's, not his."))
         assertFalse(note.contains("Do not mention"))
         assertFalse(note.contains("subject: <"))
         val both = HerWords.request(card, "Ren", email).messages.single().text
-        assertTrue(both.contains("The subject and body are yours to write."))
+        assertTrue(both.contains("The subject and body are mine to write."))
         assertFalse(both.contains("already written"))
     }
 
@@ -144,8 +144,8 @@ class HerWordsTest {
         )
         // A field that only mentions another field's name is still one field.
         assertEquals(
-            HerWords.Answer.Written(mapOf("message" to "the subject: you. the body: also you")),
-            HerWords.read("message: the subject: you. the body: also you", listOf("message"))
+            HerWords.Answer.Written(mapOf("message" to "the subject: i. the body: also me")),
+            HerWords.read("message: the subject: i. the body: also me", listOf("message"))
         )
         // Quotation marks inside are hers.
         assertEquals(
@@ -163,7 +163,7 @@ class HerWordsTest {
         // A bare NO in a field is her no too.
         assertEquals(HerWords.Answer.Refused, HerWords.read("subject: hi\nbody: NO", fields))
         for (unread in listOf(
-            "sure thing! here you go",
+            "sure thing! here i go",
             "here it is:\nsubject: hi\nbody: hello", // something of hers before the first field
             "body: hello\nsubject: hi", // out of order
             "subject: hi", // a field missing

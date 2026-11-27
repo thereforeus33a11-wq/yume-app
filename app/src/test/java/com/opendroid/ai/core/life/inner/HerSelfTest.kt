@@ -64,7 +64,7 @@ class HerSelfTest {
         val l = life()
         // Fed up with him and tired: her prompt says she does not feel like answering.
         l.affect = { AffectModel.read(AffectModel.State(atMillis = now), now) }
-        repeat(6) { l.heSpoke("hey are you there", now); now += 60_000 }
+        repeat(6) { l.heSpoke("hey am i there", now); now += 60_000 }
         val one = l.biasMind(now)
         assertTrue(one.fedUp > 0.0)
         assertEquals(l.lines(now), l.lines(now))

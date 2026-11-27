@@ -157,7 +157,7 @@ class SpeechSceneExperienceTest {
         repeat(2) { a = Experience.walked(a, "find a good ramen place", "scroll > scroll", false, 10L + it) }
         val said = Experience.lines("TikTok", a, "a good ramen place to find")
         assertTrue(said, said.contains("search > open > scroll"))
-        assertTrue(said, said.contains("did not get you there"))
+        assertTrue(said, said.contains("did not get me there"))
         assertEquals("", Experience.lines("TikTok", Experience.App(), "anything"))
     }
 
@@ -176,7 +176,7 @@ class SpeechSceneExperienceTest {
     @Test
     fun `experience is kept and read back`() {
         var a = Experience.App()
-        a = Experience.tapped(a, "For You", 0.5, 0.95, true, 7)
+        a = Experience.tapped(a, "For Me", 0.5, 0.95, true, 7)
         a = Experience.walked(a, "ramen place", "search > open", true, 8)
         a = Experience.failed(a, "tap:gone")
         a = Experience.typedOnKeys(a, true)

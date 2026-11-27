@@ -28,17 +28,17 @@ class HerMindStartTest {
         val rig = MindRig(this, BASE + 14 * HOUR + 50 * MINUTE).start()
         rig.mind.sink.offer(Typed(rig.now(), "hi"))
         advanceTimeBy(3_000)
-        assertTrue(rig.link.worlds()[0], rig.link.worlds()[0].contains("your clock: tuesday 23:50 in tokyo (tuesday 14:50 on his clock)"))
+        assertTrue(rig.link.worlds()[0], rig.link.worlds()[0].contains("my clock: tuesday 23:50 in tokyo (tuesday 14:50 on his clock)"))
         // Beat after beat within the hour: not told again.
         rig.mind.sink.offer(Typed(rig.now(), "still here"))
         advanceTimeBy(BASE + 14 * HOUR + 59 * MINUTE + 50_000 - rig.now())
         assertTrue(rig.link.requests.size > 5)
-        assertEquals(1, count(rig.link.allWorlds(), "your clock:"))
+        assertEquals(1, count(rig.link.allWorlds(), "my clock:"))
         // He talks across her midnight: the first beat after her hour changed says so, a listening beat too.
         rig.run { rig.talk(30) }
         advanceTimeBy(40_000)
-        assertEquals(2, count(rig.link.allWorlds(), "your clock:"))
-        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("your clock: wednesday 00:00 in tokyo (tuesday 15:00 on his clock)"))
+        assertEquals(2, count(rig.link.allWorlds(), "my clock:"))
+        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("my clock: wednesday 00:00 in tokyo (tuesday 15:00 on his clock)"))
     }
 
     @Test
@@ -48,8 +48,8 @@ class HerMindStartTest {
         val far = MindRig(this, BASE - 35 * MINUTE, body = BodyFacts(), self = wide).start()
         advanceTimeBy(85 * MINUTE)
         assertEquals(2, far.link.requests.size)
-        assertTrue(far.link.worlds()[0], far.link.worlds()[0].contains("your clock: tuesday 09:05 in tokyo (tuesday 00:05 on his clock)"))
-        assertTrue(far.link.worlds()[1], far.link.worlds()[1].contains("your clock: tuesday 09:45 in tokyo (tuesday 00:45 on his clock)"))
+        assertTrue(far.link.worlds()[0], far.link.worlds()[0].contains("my clock: tuesday 09:05 in tokyo (tuesday 00:05 on his clock)"))
+        assertTrue(far.link.worlds()[1], far.link.worlds()[1].contains("my clock: tuesday 09:45 in tokyo (tuesday 00:45 on his clock)"))
         far.mind.stop()
 
         // Her beats 20 min apart (09:02, 09:22, 09:42, 10:02): told in the first, and again when her hour has changed.
@@ -57,8 +57,8 @@ class HerMindStartTest {
         val near = MindRig(this, BASE - 18 * MINUTE - 85 * MINUTE, body = BodyFacts(), self = close).start()
         advanceTimeBy(85 * MINUTE)
         assertEquals(4, near.link.requests.size)
-        assertEquals(listOf(true, false, false, true), near.link.worlds().map { it.contains("your clock:") })
-        assertTrue(near.link.worlds()[3].contains("your clock: tuesday 10:02 in tokyo"))
+        assertEquals(listOf(true, false, false, true), near.link.worlds().map { it.contains("my clock:") })
+        assertTrue(near.link.worlds()[3].contains("my clock: tuesday 10:02 in tokyo"))
     }
 
     @Test
@@ -81,7 +81,7 @@ class HerMindStartTest {
         advanceTimeBy(setAt + 11 * HOUR - rig.now())
         assertTrue(rig.link.requests.size > 10)
         assertFalse(rig.link.allWorlds().contains(StreamChanges.FEEL))
-        for (gauge in listOf("was strong", "now some", "now faint", "now gone", "how you feel, now")) assertFalse(gauge, rig.link.allWorlds().contains(gauge))
+        for (gauge in listOf("was strong", "now some", "now faint", "now gone", "how i feel, now")) assertFalse(gauge, rig.link.allWorlds().contains(gauge))
         // No fold and no new start stood in for it: the start of her stream is the one built first.
         assertEquals(1, self.prompts)
         assertEquals(0, rig.mind.counts.compactions.get())
@@ -96,13 +96,13 @@ class HerMindStartTest {
         advanceTimeBy(3_000)
         // Her notebook pass sets one.
         rig.self.mood = listOf(PersonaMood.Feeling("fond of him", PersonaMood.STRONG, rig.now(), PersonaMood.Speed.WEEKS))
-        rig.mind.sink.offer(Typed(rig.now(), "you ok"))
+        rig.mind.sink.offer(Typed(rig.now(), "i ok"))
         advanceTimeBy(3_000)
         // As her own record: her words and when, never how strong it is now.
         assertTrue(
             rig.link.worlds().last(),
             rig.link.worlds().last().contains(
-                "a feel line of yours outside your stream (an outing, your notebook pass or your sleep): \"fond of him\", written just now"
+                "a feel line of mine outside my stream (an outing, my notebook pass or my sleep): \"fond of him\", written just now"
             )
         )
         // Felt again there, weaker.
@@ -112,7 +112,7 @@ class HerMindStartTest {
         assertTrue(
             rig.link.worlds().last(),
             rig.link.worlds().last().contains(
-                "a feel line of yours outside your stream (an outing, your notebook pass or your sleep): \"fond of him\", written just now"
+                "a feel line of mine outside my stream (an outing, my notebook pass or my sleep): \"fond of him\", written just now"
             )
         )
         assertFalse(rig.link.worlds().last().contains("was strong"))
@@ -123,7 +123,7 @@ class HerMindStartTest {
         assertTrue(
             rig.link.worlds().last(),
             rig.link.worlds().last().contains(
-                "a feel line of yours outside your stream (an outing, your notebook pass or your sleep) let go of \"fond of him\""
+                "a feel line of mine outside my stream (an outing, my notebook pass or my sleep) let go of \"fond of him\""
             )
         )
         assertFalse(rig.link.worlds().last().contains("pushed out"))
@@ -139,7 +139,7 @@ class HerMindStartTest {
             advanceTimeBy(3_000)
         }
         assertTrue(rig.self.mood.isEmpty())
-        assertFalse(rig.link.allWorlds().contains("how you feel, now: smug"))
+        assertFalse(rig.link.allWorlds().contains("how i feel, now: smug"))
     }
 
     @Test
@@ -147,28 +147,28 @@ class HerMindStartTest {
         val ring = HerPage("look: Piercings now", "[look: Piercings now]\nThe gold ring in her navel is her piercing.")
         val self = RigSelf().apply {
             shownPages = setOf("core: Who she is")
-            pages = mapOf("ring" to ring, "who are you" to HerPage("core: Who she is", "[core: Who she is]\nShe is tokyo."))
+            pages = mapOf("ring" to ring, "who are me" to HerPage("core: Who she is", "[core: Who she is]\nShe is tokyo."))
         }
         val rig = MindRig(this, BASE, self = self).start()
         rig.link.answer = { request -> if (request.messages.last().text.contains("\"is that ring")) "say: mine. hands off" else "hush" }
-        rig.says("is that ring in your navel real gold")
+        rig.says("is that ring in my navel real gold")
         advanceTimeBy(6_000)
         // The beat that takes his words has the page under them: he named it, and it is in front of her.
-        val world = rig.link.worlds().single { it.contains("\"is that ring in your navel real gold\"") }
+        val world = rig.link.worlds().single { it.contains("\"is that ring in my navel real gold\"") }
         assertTrue(world, world.contains(StreamChanges.PAGE_HEADING + "\n[look: Piercings now]\nThe gold ring in her navel is her piercing."))
         // He names it again: it is in front of her already, and is not given twice.
         rig.says("the ring again")
         advanceTimeBy(6_000)
         assertEquals(1, count(rig.link.allWorlds(), "[look: Piercings now]"))
         // A page that stands in the start of her stream is not given again in a beat.
-        rig.says("who are you really")
+        rig.says("who am i really")
         advanceTimeBy(6_000)
         assertFalse(rig.link.allWorlds().contains("[core: Who she is]"))
         // Her files are asked once for each thing he says, with his newest words first, her own last line, and what is in front of her.
         assertEquals(3, self.pageAsks.size)
-        assertEquals(listOf("is that ring in your navel real gold"), self.pageAsks[0].first)
+        assertEquals(listOf("is that ring in my navel real gold"), self.pageAsks[0].first)
         assertEquals(setOf("core: Who she is"), self.pageAsks[0].third)
-        assertEquals(listOf("who are you really", "the ring again"), self.pageAsks[2].first)
+        assertEquals(listOf("who am i really", "the ring again"), self.pageAsks[2].first)
         assertEquals("mine. hands off", self.pageAsks[2].second)
         assertEquals(setOf("core: Who she is", "look: Piercings now"), self.pageAsks[2].third)
         // While he only listens to silence, nothing is asked.
@@ -203,8 +203,8 @@ class HerMindStartTest {
         assertTrue(
             beat.messages.last().text,
             beat.messages.last().text.contains(
-                "your notes changed outside your stream (an outing, your notebook pass or your sleep): " +
-                    "your notes, your pages, your feel lines and your thoughts in front of you are as they stand now."
+                "my notes changed outside my stream (an outing, my notebook pass or my sleep): " +
+                    "my notes, my pages, my feel lines and my thoughts in front of me are as they stand now."
             )
         )
         // What was in front of her stays: only the start is new.
@@ -238,12 +238,12 @@ class HerMindStartTest {
         val world = rig.link.worlds()[1]
         assertTrue(
             world,
-            world.contains("you woke: your notes, your pages, your feel lines and your thoughts in front of you are as they stand now.")
+            world.contains("i woke: my notes, my pages, my feel lines and my thoughts in front of me are as they stand now.")
         )
         // How she feels is in that start: it is not told a second time as a change.
         assertFalse(world.contains(StreamChanges.FEEL))
         // And her clock, after the hours she slept.
-        assertTrue(world.contains("your clock:"))
+        assertTrue(world.contains("my clock:"))
     }
 
     @Test
@@ -257,6 +257,6 @@ class HerMindStartTest {
         advanceTimeBy(3_000)
         assertEquals(2, rig.self.prompts)
         assertEquals(1, count(rig.link.allWorlds(), "as they stand now"))
-        assertTrue(rig.link.allWorlds().contains("a new day began on his clock: your notes, your pages, your feel lines and your thoughts in front of you are as they stand now."))
+        assertTrue(rig.link.allWorlds().contains("a new day began on his clock: my notes, my pages, my feel lines and my thoughts in front of me are as they stand now."))
     }
 }

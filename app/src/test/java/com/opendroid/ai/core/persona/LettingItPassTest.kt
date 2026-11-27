@@ -73,7 +73,7 @@ class LettingItPassTest {
         assertTrue(reply.indexOf("PersonaPrompts.letsItPass(saidText)") < reply.indexOf("conversationRepository.insertMessage(sessionId, finalReplyMsg)"))
         assertTrue(reply.indexOf("PersonaPrompts.letsItPass(saidText)") < reply.indexOf("speakLine(toSay, hers = personaOn"))
         // Her stream, when one runs later, is told that nothing reached him: a fact, not a demand.
-        assertTrue(HerTurn.LET_PASS_REPLY.contains("you let it pass: nothing reached him"))
+        assertTrue(HerTurn.LET_PASS_REPLY.contains("i let it pass: nothing reached him"))
     }
 
     @Test

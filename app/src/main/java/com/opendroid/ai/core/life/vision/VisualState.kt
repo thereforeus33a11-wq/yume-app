@@ -222,7 +222,7 @@ class VisualState(private val goal: Set<String> = emptySet()) {
         gazeCell = cell
         if (moved) inhibit(g, cell)
         val box = g.boxOf(cell.first, cell.second)
-        return Gaze(box.centerX, box.centerY, radius, if (stay) "still on what holds you" else "drawn to the most striking place")
+        return Gaze(box.centerX, box.centerY, radius, if (stay) "still on what holds me" else "drawn to the most striking place")
     }
 
     /** A place just looked at is less attractive for a while (inhibition of return). */
@@ -297,8 +297,8 @@ class VisualState(private val goal: Set<String> = emptySet()) {
     private fun remember(at: Long, change: Change, fovea: List<ScreenNode>) {
         val label = fovea.firstOrNull()?.shownLabel?.lineSequence()?.firstOrNull()?.take(32)
         val said = when (change.kind) {
-            Change.Kind.FIRST -> "you looked at the screen" + (label?.let { ", at \"$it\"" } ?: "")
-            Change.Kind.STILL -> { stillRun++; if (stillRun % STILL_MEMORY != 0) return; "nothing moved" + (label?.let { ", you were on \"$it\"" } ?: "") }
+            Change.Kind.FIRST -> "i looked at the screen" + (label?.let { ", at \"$it\"" } ?: "")
+            Change.Kind.STILL -> { stillRun++; if (stillRun % STILL_MEMORY != 0) return; "nothing moved" + (label?.let { ", i was on \"$it\"" } ?: "") }
             Change.Kind.SCROLLED -> "the screen scrolled ${if (change.dyRows > 0) "up" else "down"} about ${abs((change.dyShare * 100).toInt())}%"
             Change.Kind.CUT -> "the whole screen changed" + (label?.let { ", now at \"$it\"" } ?: "")
             Change.Kind.ANIMATING -> "something kept moving"

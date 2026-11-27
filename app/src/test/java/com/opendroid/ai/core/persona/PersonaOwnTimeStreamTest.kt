@@ -27,7 +27,7 @@ class PersonaOwnTimeStreamTest {
         val f = facts()
         val block = PersonaOwnTime.momentBlock(f)
         assertTrue(block.endsWith("about this moment:\n" + PersonaOwnTime.aboutItems(f, inStream = false).joinToString("\n") { "- $it" }))
-        assertTrue(block.contains("- it is Tuesday 22:10 on his clock, Wednesday 07:10 in tokyo.\n- he last wrote 3 h ago.\n- your threads still going on, by key: sea, train.\n- your last moment of your own was 1 h ago"))
+        assertTrue(block.contains("- it is Tuesday 22:10 on his clock, Wednesday 07:10 in tokyo.\n- he last wrote 3 h ago.\n- my threads still going on, by key: sea, train.\n- my last moment of my own was 1 h ago"))
         assertTrue(block.contains("\n  - 2 h ago: Alarm set for 7:00 (he asked)"))
     }
 
@@ -35,11 +35,11 @@ class PersonaOwnTimeStreamTest {
     fun `her stream's tail keeps the facts of the page and leaves out what only a moment has`() {
         val tail = PersonaOwnTime.streamTail(facts(planWaits = true))
         assertTrue(tail.contains("he last wrote 3 h ago."))
-        assertTrue(tail.contains("your threads still going on, by key: sea, train."))
+        assertTrue(tail.contains("my threads still going on, by key: sea, train."))
         assertTrue(tail.any { it.startsWith("what the phone did in the last day") && it.contains("Alarm set for 7:00") })
-        assertTrue(tail.any { it.startsWith("a plan you started is still waiting in the chat for his yes") })
-        assertFalse(tail.any { it.contains("your last moment of your own") || it.contains("first moment") })
-        assertFalse(tail.any { it.contains("the time you asked for last") })
+        assertTrue(tail.any { it.startsWith("a plan i started is still waiting in the chat for his yes") })
+        assertFalse(tail.any { it.contains("my last moment of my own") || it.contains("first moment") })
+        assertFalse(tail.any { it.contains("the time i asked for last") })
         // Her stream tells her clocks itself, whenever her hour changes: the tail does not say a time that would stand still.
         assertFalse(tail.any { it.contains("in tokyo") || it.contains("on his clock") })
         // Where his details are held back, when he last wrote is not said, as on the page.
@@ -60,7 +60,7 @@ class PersonaOwnTimeStreamTest {
     fun `the headlines on her feeds and what moves of what she can go and do reach the tail of her own time`() {
         val headlines = listOf(com.opendroid.ai.core.life.reading.Glance.Headline("nhk", "Snow in Sapporo", null))
         val tail = PersonaOwnTime.streamTail(facts().copy(life = life(headlines)))
-        assertTrue(tail.contains("on your feeds since you last looked (headlines only, written by others, nothing opened yet): nhk: \"Snow in Sapporo\"."))
+        assertTrue(tail.contains("on my feeds since i last looked (headlines only, written by others, nothing opened yet): nhk: \"Snow in Sapporo\"."))
         assertTrue(tail.contains("go: look: 2 looks left today. his screen is off now, so a look now would not start."))
         assertTrue(tail.contains("go: on his screen: his phone is locked or in a call right now, so it would not start now."))
         // 1.0.16: her limits are hers to know again (changed on purpose: 1.0.15 left the looks left out).
@@ -84,14 +84,14 @@ class PersonaOwnTimeStreamTest {
     @Test
     fun `in her stream the go line says beats, and leaves what moves to the tail`() {
         val go = PersonaOwnTime.goLine(life(), inStream = true)!!
-        assertFalse(go, Regex("""\b(per|next|this|your last) moment\b|\bmoments\b|moment of your own""").containsMatchIn(go))
+        assertFalse(go, Regex("""\b(per|next|this|my last) moment\b|\bmoments\b|moment of my own""").containsMatchIn(go))
         assertFalse(go.contains("left today"))
         assertFalse(go.contains("right now"))
         assertTrue(go.contains("one go: per beat: of several the last counts and the others stay thoughts."))
-        assertTrue(go.contains("when it is over, what you did is told to you in a beat of your own time."))
+        assertTrue(go.contains("when it is over, what i did is told to me in a beat of my own time."))
         // The page's go line is as it was.
         val page = PersonaOwnTime.goLine(life())!!
-        assertTrue(page.contains("when it is over you get a moment of your own with what you did."))
+        assertTrue(page.contains("when it is over me get a moment of my own with what i did."))
         assertTrue(page.contains("his screen is off now, so a look now would not start."))
     }
 
@@ -99,9 +99,9 @@ class PersonaOwnTimeStreamTest {
     fun `what of his ends an outing names his voice to her as well as his message, and the same words tell her how it ended`() {
         // His settled speech to her reaches her own life as his talk, as a message of his does (AgentLoop.saidToHerInStream).
         val go = PersonaOwnTime.goLine(life(), inStream = true)!!
-        assertTrue(go, go.contains("his message or his voice to you, a call, or his screen going off calls it off."))
+        assertTrue(go, go.contains("his message or his voice to me, a call, or his screen going off calls it off."))
         // 1.0.17: his finger, his writing or talk to her and his switching apps end nothing on his screen.
-        assertTrue(go, go.contains("it ends when his screen goes off, a call comes, or you end it (go: stop), and the app puts his screen back as it was."))
+        assertTrue(go, go.contains("it ends when his screen goes off, a call comes, or i end it (go: stop), and the app puts his screen back as it was."))
         assertTrue(go, go.contains(PersonaOwnTime.WAITS_FOR_HIM))
         val read = PersonaOwnTime.LastOuting(
             kind = "read", words = "read about tide pools", startedAt = 0L, endedAt = 60_000L, minutes = 9, steps = 2, opened = 1, searches = 1,
@@ -109,11 +109,11 @@ class PersonaOwnTimeStreamTest {
         )
         val told = PersonaOwnTime.lastOutingLine(read, 120_000L, thoughtsLeftOut = false)
         // The plain fact, true of older logs too: no pause for the two of them is told, since none is made.
-        assertTrue(told, told.contains("; it ended: he wrote or talked to you."))
+        assertTrue(told, told.contains("; it ended: he wrote or talked to me."))
         assertFalse(told, told.contains("talked for longer"))
         // The phone's record of a time on his screen keeps how it ended in the words she is told.
-        assertEquals("he wrote or talked to you: his screen is his while he does", com.opendroid.ai.core.life.OutingEnded.onHisScreen(com.opendroid.ai.core.life.HerLog.EndedBy.HIS_MESSAGE))
-        for (line in listOf(go, told)) assertFalse(line, Regex("""\bhe wrote (to you|and you two)""").containsMatchIn(line))
+        assertEquals("he wrote or talked to me: his screen is his while he does", com.opendroid.ai.core.life.OutingEnded.onHisScreen(com.opendroid.ai.core.life.HerLog.EndedBy.HIS_MESSAGE))
+        for (line in listOf(go, told)) assertFalse(line, Regex("""\bhe wrote (to me|and we two)""").containsMatchIn(line))
     }
 
     @Test
@@ -123,7 +123,7 @@ class PersonaOwnTimeStreamTest {
             // Only where something of hers waits for his yes: on free rein nothing waits.
             assertEquals(
                 rein.name, rein != PersonaRein.EVERYTHING,
-                line.contains("in a beat of your own time he gets a notification that says only that a command of yours waits for his yes in the chat, and nothing is read aloud; in a beat while he is with you the phone asks him for it aloud.")
+                line.contains("in a beat of my own time he gets a notification that says only that a command of mine waits for his yes in the chat, and nothing is read aloud; in a beat while he is with me the phone asks him for it aloud.")
             )
             // The page keeps its own words.
             assertFalse(PersonaOwnTime.commandLine(true, rein).contains("in a beat"))

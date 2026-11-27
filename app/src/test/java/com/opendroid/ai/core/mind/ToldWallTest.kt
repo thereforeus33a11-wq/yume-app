@@ -52,7 +52,7 @@ class ToldWallTest {
         "bot" to Regex("""(?i)\bbots?\b"""),
         "persona" to Regex("""(?i)\bpersonas?\b"""),
         "user" to Regex("""(?i)\busers?\b"""),
-        "your body" to Regex("""(?i)\byour body\b"""),
+        "my body" to Regex("""(?i)\byour body\b"""),
         "a model" to Regex("""(?i)\ba model\b"""),
         "model" to Regex("""(?i)\bmodels?\b"""),
         "tool" to Regex("""(?i)\btools?\b"""),
@@ -78,8 +78,8 @@ class ToldWallTest {
         "confirm to" to Regex("""(?i)\bconfirm(s|ed)? to\b"""),
         "tell him that" to Regex("""(?i)\btell him (that|so|what)\b"""),
         // HER_PRINCIPLES, "The app never corrects her": nothing she wrote is sent back to her as asked-for-but-moved, or with where to go instead.
-        "is how you are left alone" to Regex("""(?i)\bis how you are left alone\b"""),
-        "you asked for a gap" to Regex("""(?i)\byou asked for (?:a|no) gap\b"""),
+        "is how i am left alone" to Regex("""(?i)\bis how you are left alone\b"""),
+        "i asked for a gap" to Regex("""(?i)\byou asked for (?:a|no) gap\b"""),
         // her_eyes H36: what she is told is what is so; his settings' manual (a card in capitals, a switch or button to press) stays on his screen.
         // No machine words of his settings screen: what he lets run by itself is said as that.
         "allowlist" to Regex("""(?i)\ballow[- ]?lists?(?:ed)?\b"""),
@@ -107,7 +107,7 @@ class ToldWallTest {
         Regex("""under (the|its) key\b"""),
         Regex("""\bby key\b"""),
         Regex("""kind \| key"""),
-        Regex("""\("she" in it is you"""),
+        Regex("""\("she" in it is me"""),
         Regex(""""Her [^"]*""""),
         Regex("""\bHER OWN LIFE\b"""),
         // The phone's row to him of a step that waits for his answer, quoted to her as his chat holds it: it is his to answer.
@@ -147,7 +147,7 @@ class ToldWallTest {
         return out
     }
 
-    /** Her brain as "you, now" names it, over every route it can run on, as [VeniceMindLink.brainOf] builds it. */
+    /** Her brain as "me, now" names it, over every route it can run on, as [VeniceMindLink.brainOf] builds it. */
     private fun brains(): List<SelfModel.Brain> =
         listOf(SelfModel.Brain(SelfModel.BRAIN_NOT_KNOWN, "", SelfModel.READERS_NOT_KNOWN), VeniceMindLink.brainOf(com.opendroid.ai.data.models.LLMConfig())) +
             com.opendroid.ai.core.llm.RoutePrivacy.entries.map { SelfModel.Brain(VeniceMindLink.CHOSEN_BY_HIM, VeniceMindLink.routeWords(it), VeniceMindLink.whoCanRead(it)) }
@@ -274,7 +274,7 @@ class ToldWallTest {
         val out = ArrayList<String>()
         for (why in PersonaOwnTime.Why.entries) for (sleep in sleeps()) out += PersonaOwnTime.streamTail(moment(why, sleep, null))
         for (life in lives()) for (heldBack in listOf(false, true)) out += PersonaOwnTime.streamTail(moment(PersonaOwnTime.Why.ASKED, sleeps()[1], life, heldBack))
-        return out.distinct().map { "your own time: " + LiveTimeline.clean(it) }
+        return out.distinct().map { "my own time: " + LiveTimeline.clean(it) }
     }
 
     /** How her feelings stand as they move, each way a line about them is made ([StreamChanges.feelingLines]). */
@@ -376,8 +376,8 @@ class ToldWallTest {
             HeardChunk(next(), t + 1_000, "", settled = true, overHerVoice = false, sinceMillis = t, toHer = false, how = listOf("laughing"), noWords = HeardChunk.NoWords.HIS),
             HeardChunk(next(), t + 1_000, "", settled = true, overHerVoice = false, sinceMillis = t, toHer = false, how = emptyList(), noWords = HeardChunk.NoWords.NEAR),
             OtherVoice(next(), t + 1_000), OtherVoice(next(), t),
-            Typed(next(), "you there?"), Seen(next(), "a desk"), ActResult(next(), "flashlight on", ok = true, summary = "done"),
-            ActResult(next(), "call mom", ok = false, summary = "not run: his settings do not let you use the phone"), Clock(next())
+            Typed(next(), "i there?"), Seen(next(), "a desk"), ActResult(next(), "flashlight on", ok = true, summary = "done"),
+            ActResult(next(), "call mom", ok = false, summary = "not run: his settings do not let me use the phone"), Clock(next())
         ).forEach(tl::offer)
         PhoneKinds::class.java.declaredFields.filter { it.type == String::class.java && java.lang.reflect.Modifier.isStatic(it.modifiers) }
             .forEach { field -> field.isAccessible = true; tl.offer(PhoneEvent(next(), field.get(null) as String)) }
@@ -428,7 +428,7 @@ class ToldWallTest {
         ))
         add("HerMind, a fold that gave way", listOf(HerMind.FOLD_FOR_HIS_VOICE, HerMind.FOLD_FOR_TYPED, HerMind.FOLD_FOR_HER_NAME, null).map { HerMind.foldGaveWayLine(it) })
         add("StreamChanges", StreamChanges.Rebuilt.entries.map { StreamChanges.rebuiltLine(it) } + StreamChanges.clockLine(1_700_000_000_000L, utc) + StreamChanges.PAGE_HEADING)
-        add("HerTurn", HerTurn.Holder.entries.map { HerTurn.waitedLine(it, 2_500) } + HerTurn.Why.entries.map { HerTurn.cutLine("your notebook pass", it, "nothing of it was written.") })
+        add("HerTurn", HerTurn.Holder.entries.map { HerTurn.waitedLine(it, 2_500) } + HerTurn.Why.entries.map { HerTurn.cutLine("my notebook pass", it, "nothing of it was written.") })
         add("HisLook", HisLook.Why.entries.map { HisLook.streamNotTaken(it.words) } + HisLook.Why.entries.map { HisLook.streamSight(it, ownLooks = true) } +
             listOf(
                 com.opendroid.ai.core.life.eyes.CameraLook.Result.Blank,
@@ -442,8 +442,8 @@ class ToldWallTest {
         ))
         add("StreamDoor", listOf(
             StreamDoor.HIS_PLANNER, StreamDoor.screenAskedLine("what's on my screen"), StreamDoor.PICTURE_SHOWN, StreamDoor.SCREEN_SHOWN,
-            StreamDoor.pictureDescribed("a cat on a sofa", cutOff = true), StreamDoor.notShown(true, "it did not reach you"),
-            StreamDoor.notShown(false, "kid: the app marks it kid (x), so it does not show it to you"), StreamDoor.SCREEN_NOT_TAKEN, StreamDoor.LOOK_SHOWN,
+            StreamDoor.pictureDescribed("a cat on a sofa", cutOff = true), StreamDoor.notShown(true, "it did not reach me"),
+            StreamDoor.notShown(false, "kid: the app marks it kid (x), so it does not show it to me"), StreamDoor.SCREEN_NOT_TAKEN, StreamDoor.LOOK_SHOWN,
             HerMind.SHOWN_LOST, HerMind.SHOWN_LET_GO, HerMind.thinnedLine(0L, 600_000L, utc), BeatPrompt.STRETCH_THINNED, BeatPrompt.STRETCH_THINNED_HIS_STAY
         ) + StreamDoor.HandsBusy.entries.map { StreamDoor.waitsLine("volume down", it) })
         add("SameMoment, one step done once for both of them", listOf(true, false).map { com.opendroid.ai.core.agent.SameMoment.toldToHer("SET_TIMER", it) })
@@ -458,7 +458,7 @@ class ToldWallTest {
         add("OutingPrompt, his talk while she is out", listOf(com.opendroid.ai.core.life.OutingPrompt.HE_CAME_LINE))
         add("StopsTold, how her last stream stopped", stopLines())
         add("HisScreen, his screen when he called her up", listOf(
-            com.opendroid.ai.core.assistant.HisScreen.textLine("Messages", "Mika / see you at 8?"),
+            com.opendroid.ai.core.assistant.HisScreen.textLine("Messages", "Mika / see me at 8?"),
             com.opendroid.ai.core.assistant.HisScreen.textLine(null, "")
         ) + listOf(
             com.opendroid.ai.core.life.eyes.HerEyes.Seen.Shown("B", com.opendroid.ai.core.life.KidGuard.Ages.Read(setOf(com.opendroid.ai.core.life.KidGuard.Age.ADULT))),
@@ -468,7 +468,7 @@ class ToldWallTest {
             com.opendroid.ai.core.life.eyes.HerEyes.Why.entries.map { com.opendroid.ai.core.assistant.HisScreen.pictureLine(com.opendroid.ai.core.life.eyes.HerEyes.Seen.NotSeen(it), at).first })
         // A notification of another app, as the one gate gives it to her (NotificationSense, HisNotifications), and his side button.
         add("the phone's notifications", listOf(
-            LiveTimeline.notifiedLine(Notified(at, "n1", "WhatsApp", "Mika", "see you", canReply = true)),
+            LiveTimeline.notifiedLine(Notified(at, "n1", "WhatsApp", "Mika", "see me", canReply = true)),
             LiveTimeline.notifiedLine(Notified(at, "n2", "Gmail", withheld = true)),
             LiveTimeline.notifiedLine(Notified(at, "n3", "LINE")),
             PhoneKinds.CALLED_UP, PhoneKinds.CALLED_UP_LOCKED
@@ -493,7 +493,7 @@ class ToldWallTest {
         val window = BeatPrompt.Window()
         window.add(BeatPrompt.Window.Pair(1_000L, "[14:03:01.0] the phone: charger in", emptyList(), "hush", emptyList()))
         window.add(BeatPrompt.Window.Pair(2_000L, "[14:03:05.0] he typed: \"hi\"", emptyList(), "say: hi", emptyList()))
-        val beat = VeniceMindLink.requestFor(BeatPrompt.request("", window, "[14:03:20.0] nothing new since your last beat", emptyList(), 60, own = false), com.opendroid.ai.data.models.LLMConfig())
+        val beat = VeniceMindLink.requestFor(BeatPrompt.request("", window, "[14:03:20.0] nothing new since my last beat", emptyList(), 60, own = false), com.opendroid.ai.data.models.LLMConfig())
         add("the fold of a beat on her encrypted route", listOf(com.opendroid.ai.core.llm.providers.VeniceE2eeMessages.fold(beat.systemPrompt, beat.messages, persona = beat.persona, beat = beat.beat).system))
         add("VeniceMindLink.routeWords and whoCanRead", com.opendroid.ai.core.llm.RoutePrivacy.entries.flatMap { listOf(VeniceMindLink.routeWords(it), VeniceMindLink.whoCanRead(it)) })
         add("HowItSounded.phrases, as the notes on a settled line of his", hows())
@@ -620,19 +620,19 @@ class ToldWallTest {
         // The scan reaches into each place: a line of each, as its source has it, is among what it read.
         val read = sites.flatMap { site -> ToldWall.literals(site, index).texts.map { it.second } }.toSet()
         for (line in listOf(
-            "your line went to him in the chat, not aloud: ",
-            "your thinking while he talks is slowed: ",
-            "your last beat did not go through: ",
-            "while you slept he gave the phone a command (",
-            "you told him, in a line of yours outside your stream (",
-            "you wrote him from your outing, in the chat: ",
-            "he said your name (",
-            "the phone buzzed in your sleep: he wrote to you",
-            ": your notes, your pages, your feel lines and your thoughts in front of you are as they stand now.",
-            "your thinking on your own is slowed: today's budget for your own time is spent. alone you think once an hour, ",
+            "my line went to him in the chat, not aloud: ",
+            "my thinking while he talks is slowed: ",
+            "my last beat did not go through: ",
+            "while i slept he gave the phone a command (",
+            "i told him, in a line of mine outside my stream (",
+            "i wrote him from my outing, in the chat: ",
+            "he said my name (",
+            "the phone buzzed in my sleep: he wrote to me",
+            ": my notes, my pages, my feel lines and my thoughts in front of me are as they stand now.",
+            "my thinking on my own is slowed: today's budget for my own time is spent. alone i think once an hour, ",
             // What only the phone's planner wrote into a plan of hers, and did not run as hers.
-            "the phone's planner pointed a step of the plan for your command at a number or an address your command did not name ",
-            "the phone's planner changed the plan for your command while it ran, after a step had brought back other people's "
+            "the phone's planner pointed a step of the plan for my command at a number or an address my command did not name ",
+            "the phone's planner changed the plan for my command while it ran, after a step had brought back other people's "
         )) assertTrue(line, read.any { it.contains(line) })
     }
 
@@ -642,7 +642,7 @@ class ToldWallTest {
         // A tell planted in a file the scan does not read is named.
         val planted = ToldWall.Scan(
             "src/main/java/com/opendroid/ai/ui/viewmodel/PlantedViewModel.kt",
-            "class PlantedViewModel { fun start() { herTurn.tell(clock(), \"the AI tried 3 models as you\") } }"
+            "class PlantedViewModel { fun start() { herTurn.tell(clock(), \"the AI tried 3 models as i\") } }"
         )
         assertEquals(listOf(planted.path), unlisted(ToldWall.main + planted, told))
         // Once it is read, its words fail the wall.
@@ -658,16 +658,16 @@ class ToldWallTest {
         // Each of these is made where a planted machine word would be made, so the wall reads it there.
         for (line in listOf(
             "the service it runs on can read what is sent", "end to end encrypted to a sealed enclave: Venice cannot read it",
-            "the phone guessed it sounded happy", "with several stops", "a while after your line ended", "music in the background",
-            "2 min ago: the app by itself", "2 min ago: your command in a beat of your stream: \"flashlight on\"", "how it ended is not known",
-            "you have no account of your own and only look", "it ended: he wrote or talked to you: his screen is his while he does"
+            "the phone guessed it sounded happy", "with several stops", "a while after my line ended", "music in the background",
+            "2 min ago: the app by itself", "2 min ago: my command in a beat of my stream: \"flashlight on\"", "how it ended is not known",
+            "i have no account of my own and only look", "it ended: he wrote or talked to me: his screen is his while he does"
         )) assertTrue(line, built.any { it.contains(line) })
         val brains = builtLines().filter { it.first == "SelfModel.block" }.map { it.second }
         for (route in com.opendroid.ai.core.llm.RoutePrivacy.entries) assertTrue(route.name, brains.any { it.contains(VeniceMindLink.whoCanRead(route)) })
         // The wall finds a machine word in them as in any other line: the reviewer's planted words.
         assertTrue(broken("the recogniser heard").contains("recogniser"))
         assertTrue(broken("the agent by itself").contains("agent"))
-        assertTrue(broken("the AI host reads your prompt").containsAll(listOf("ai", "prompt")))
+        assertTrue(broken("the AI host reads my prompt").containsAll(listOf("ai", "prompt")))
     }
 
     @Test
@@ -678,10 +678,10 @@ class ToldWallTest {
             class Planted {
                 private val timeline = Any()
                 fun beat(t: Long) {
-                    timeline.tell(t, "your tokens ran out")
+                    timeline.tell(t, "my tokens ran out")
                     timeline.tell(t, LINE)
                     timeline.tell(t, aLine(t))
-                    timeline.tell(t, "a tool faded your voice")
+                    timeline.tell(t, "a tool faded my voice")
                 }
                 private fun aLine(t: Long): String = "her prompt is " + t
                 companion object { const val LINE = "the assistant went quiet" }
@@ -703,11 +703,11 @@ class ToldWallTest {
             class Planted {
                 private val timeline = Any()
                 fun beat(t: Long) {
-                    timeline.tell(t, "he wrote to you. tell him that you are here")
-                    timeline.tell(t, "he is waiting for your answer: reply to him")
+                    timeline.tell(t, "he wrote to me. tell him that i am here")
+                    timeline.tell(t, "he is waiting for my answer: reply to him")
                     timeline.tell(t, "answer him, and let him know when it is done")
                     timeline.tell(t, "respond to his message, and confirm to him it ran")
-                    timeline.tell(t, "he wrote to you: what you do with it is yours")
+                    timeline.tell(t, "he wrote to me: what i do with it is mine")
                 }
             }
             """.trimIndent()
@@ -727,7 +727,7 @@ class ToldWallTest {
         assertEquals(setOf("tool", "ai"), rendered.flatMap(::broken).toSet())
         // And the tail of a beat of her own time, as her mind tells it.
         val tail = PersonaOwnTime.streamTail(moment(PersonaOwnTime.Why.ASKED, PersonaOwnTime.State(on = true), null).copy(phoneRecord = listOf("the user's tokens are spent")))
-            .map { "your own time: " + LiveTimeline.clean(it) }
+            .map { "my own time: " + LiveTimeline.clean(it) }
         assertEquals(setOf("user", "tokens"), tail.flatMap(::broken).toSet())
     }
 }

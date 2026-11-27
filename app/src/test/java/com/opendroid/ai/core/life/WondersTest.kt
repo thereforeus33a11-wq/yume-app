@@ -101,7 +101,7 @@ class WondersTest {
     fun `the moment line lists them with their ages`() {
         val now = 3 * 24 * hour
         val line = Wonders.momentLine(listOf(Wonders.Wonder("who started ganguro", now - 2 * 24 * hour), Wonders.Wonder("what is a kogal", now - 5 * hour)), now)
-        assertEquals("- things you wondered about, still on your list: \"who started ganguro\" (2 days ago), \"what is a kogal\" (5 h ago).", line)
+        assertEquals("- things i wondered about, still on my list: \"who started ganguro\" (2 days ago), \"what is a kogal\" (5 h ago).", line)
         assertNull(Wonders.momentLine(emptyList(), now))
     }
 }

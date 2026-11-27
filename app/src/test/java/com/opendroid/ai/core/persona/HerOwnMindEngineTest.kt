@@ -55,7 +55,7 @@ class HerOwnMindEngineTest {
         database = Room.inMemoryDatabaseBuilder(context, OpenDroidDatabase::class.java).allowMainThreadQueries().build()
         settings = PersonaEngineTestSetup.settings()
         val store = PersonaStore(context)
-        store.saveCard("You are Yume. {{owner}} built you.")
+        store.saveCard("I am Yume. {{owner}} built me.")
         memory = PersonaMemory(
             MemoryRepository(memoryDao = database.memoryDao(), taskHistoryDao = database.taskHistoryDao(), macroDao = database.macroDao())
         )
@@ -107,10 +107,10 @@ class HerOwnMindEngineTest {
     fun `an opinion moved to her archive for room comes back on her reply page when his words touch it, and not on the next page too`() = runBlocking {
         moveForRoom(zero)
         assertEquals(listOf(zero.storageKey), memory.waitingForRoom().map { it.note.storageKey })
-        val cues = listOf(PersonaLibraryText.Cue("you still drink strong zero grapefruit?", 1.0))
+        val cues = listOf(PersonaLibraryText.Cue("i still drink strong zero grapefruit?", 1.0))
         val page = engine.chatSystemPrompt(config(), "", emptyList(), screenshotAttached = false, cues = cues, nowMillis = now)
         assertTrue(page, page.contains(PersonaNotes.BACK_HEADING + "\n- strong zero grapefruit is the only can worth buying (written "))
-        assertTrue(page, page.contains(", from your archive)"))
+        assertTrue(page, page.contains(", from my archive)"))
         // The very next page does not bring it back again; the one after may.
         val next = engine.chatSystemPrompt(config(), "", emptyList(), screenshotAttached = false, cues = cues, nowMillis = now)
         assertFalse(next.contains(PersonaNotes.BACK_HEADING))
@@ -173,17 +173,17 @@ class HerOwnMindEngineTest {
         val cue = "miku is on tv again"
         val notes = engine.streamNotes(listOf(cue), null, shown = emptySet(), before = emptySet(), nowMillis = now)!!
         assertTrue(notes.text, notes.text.contains("- opinion | miku | ii jan live | because nene took me (written "))
-        assertTrue(notes.text, notes.text.contains(", from your archive)\n  before: dasai ("))
+        assertTrue(notes.text, notes.text.contains(", from my archive)\n  before: dasai ("))
         val page = engine.chatSystemPrompt(config(), "", emptyList(), screenshotAttached = false, cues = listOf(PersonaLibraryText.Cue(cue, 1.0)), nowMillis = now)
         assertTrue(page, page.contains("- ii jan live | because nene took me (written "))
-        assertTrue(page, page.contains(", from your archive)\n  before: dasai ("))
+        assertTrue(page, page.contains(", from my archive)\n  before: dasai ("))
     }
 
     @Test
     fun `her recall reaches what is in her archive, and says so`() = runBlocking {
         moveForRoom(zero)
         val found = engine.recall("strong zero grapefruit", now)
-        assertTrue(found.toString(), found.any { it.startsWith("your note, from your archive (written ") && it.contains("strong zero grapefruit is the only can worth buying") })
+        assertTrue(found.toString(), found.any { it.startsWith("my note, from my archive (written ") && it.contains("strong zero grapefruit is the only can worth buying") })
     }
 
     @Test
@@ -205,7 +205,7 @@ class HerOwnMindEngineTest {
         )
         withLife.clock = { now }
         val found = withLife.recall("momo host club", now)
-        assertTrue(found.toString(), found.any { it.startsWith("your wonder, from your archive (written ") && it.contains("which host club does momo owe") })
+        assertTrue(found.toString(), found.any { it.startsWith("my wonder, from my archive (written ") && it.contains("which host club does momo owe") })
     }
 
     @Test
@@ -214,7 +214,7 @@ class HerOwnMindEngineTest {
         val copy = engine.rehearsalCopy(config())
         assertEquals(com.opendroid.ai.core.persona.measure.PushbackRun.FROZEN_NOTES, copy.opinions.size)
         assertTrue(copy.opinions.all { it.kind == Kind.OPINION })
-        assertEquals("You are Yume. {{owner}} built you.", copy.card.trim())
+        assertEquals("I am Yume. {{owner}} built me.", copy.card.trim())
         // A copy: what she writes after it does not reach it, and nothing of it is written back.
         val before = copy.opinions.toList()
         memory.apply(listOf(Note(Kind.OPINION, "view-1", "changed since")))

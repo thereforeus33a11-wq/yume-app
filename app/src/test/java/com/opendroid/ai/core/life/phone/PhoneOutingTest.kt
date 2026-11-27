@@ -80,7 +80,7 @@ class PhoneOutingTest {
     private val forYou = Screen(
         tiktokPackage, 1080, 2520, listOf(
             ScreenNode(text = "Following", bounds = Box(300, 120, 520, 200), clickable = true),
-            ScreenNode(text = "For You", bounds = Box(560, 120, 780, 200), clickable = true, selected = true),
+            ScreenNode(text = "For Me", bounds = Box(560, 120, 780, 200), clickable = true, selected = true),
             ScreenNode(desc = "Search", bounds = Box(960, 120, 1060, 200), clickable = true),
             ScreenNode(desc = "nene_gal profile", bounds = Box(940, 1100, 1060, 1220), clickable = true),
             ScreenNode(desc = "Follow", bounds = Box(975, 1190, 1025, 1240), clickable = true),
@@ -101,7 +101,7 @@ class PhoneOutingTest {
     private val searchPage = Screen(
         tiktokPackage, 1080, 2520, listOf(
             ScreenNode(hint = "Search", bounds = Box(120, 110, 900, 210), clickable = true, editable = true),
-            ScreenNode(text = "You may like", bounds = Box(40, 300, 600, 360))
+            ScreenNode(text = "I may like", bounds = Box(40, 300, 600, 360))
         )
     )
 
@@ -422,7 +422,7 @@ class PhoneOutingTest {
             "<< THOUGHT_SENTINEL nene again lol\nfeel: amused | some | hours\ndo: scroll down",
             "do: open 1",
             "do: watch 10",
-            "say: tiktok on your phone is so ossan\ndo: back",
+            "say: tiktok on my phone is so ossan\ndo: back",
             "do: done"
         )
         assertEquals(OutingHost.Began.Started, go(host, "scroll tiktok"))
@@ -432,7 +432,7 @@ class PhoneOutingTest {
         // Her library is offered the page about the app she is in, by its name.
         assertTrue(mind.apps.all { it == "TikTok" })
         val first = mind.texts.first()
-        assertTrue(first.contains("you are in tiktok: his tiktok app, on his phone"))
+        assertTrue(first.contains("i am in tiktok: his tiktok app, on his phone"))
         // 1.0.16: what is hers there, and what stays his, as it is (changed on purpose: "you only look").
         assertTrue(first.contains("tap anything on it (a like, a follow, a reply, a post, a message, a setting, a buy, a gift or a sign-in)"))
         assertTrue(first.contains("his finger on the screen does not end this"))
@@ -459,7 +459,7 @@ class PhoneOutingTest {
         assertTrue(time.quietClosed)
         assertTrue(time.watchClosed)
         assertEquals("TikTok", time.barApp)
-        assertEquals(listOf("tiktok on your phone is so ossan"), room.lines)
+        assertEquals(listOf("tiktok on my phone is so ossan"), room.lines)
 
         // Her log: counts, what she opened by its label, how it ended; never her thoughts or the screen.
         val e = entry()
@@ -516,7 +516,7 @@ class PhoneOutingTest {
         // 1.0.16 (changed on purpose): his touch is a tug of war, not an ending. She is told, and goes on as she likes.
         assertEquals(HerLog.EndedBy.DONE, e.endedBy)
         assertEquals(2, e.counts[PhoneOuting.SCROLLS])
-        assertTrue(mind.texts[2], mind.texts[2].contains("his finger was on the screen too since your last step (once)"))
+        assertTrue(mind.texts[2], mind.texts[2].contains("his finger was on the screen too since my last step (once)"))
         assertEquals(listOf<PhoneTime.Before>(PhoneTime.Before.Home), time.gaveBack)
         assertTrue(time.watchClosed)
     }
@@ -540,7 +540,7 @@ class PhoneOutingTest {
         mind.duringStep = { n -> if (n == 1) life.heTalks(now.get()) }
         go(host(), "scroll tiktok")
         assertEquals(HerLog.EndedBy.DONE, entry().endedBy)
-        assertTrue(mind.texts.any { it.contains("he wrote or talked to you since your last step") })
+        assertTrue(mind.texts.any { it.contains("he wrote or talked to me since my last step") })
         life.heTalked(now.get())
     }
 
@@ -555,7 +555,7 @@ class PhoneOutingTest {
         }
         assertEquals(OutingHost.Began.Started, go(host(), "scroll tiktok"))
         assertEquals(HerLog.EndedBy.DONE, entry().endedBy)
-        assertTrue(entry().toString().take(400), mind.texts.any { it.contains("he switched the screen to") && it.contains("you are there now") })
+        assertTrue(entry().toString().take(400), mind.texts.any { it.contains("he switched the screen to") && it.contains("i am there now") })
     }
 
     // ── Look only ───────────────────────────────────────────────────────────────────────
@@ -639,7 +639,7 @@ class PhoneOutingTest {
             time.screen = Screen(xPackage, 1080, 2520, listOf(ScreenNode(desc = "Like", viewId = "$xPackage:id/inline_like", bounds = xRow.bounds, clickable = true)))
         }
         val did = runBlocking { space.run(PhoneVerb.Open(n = n), MotorModel.Body()) }
-        assertTrue(did.line, did.line.startsWith("the screen moved before your tap, so nothing was tapped"))
+        assertTrue(did.line, did.line.startsWith("the screen moved before my tap, so nothing was tapped"))
         assertTrue(time.touches.isEmpty())
         // A post with a control of his account drawn over all of it is not pressed: that control could take the press.
         time.onRead = {}
@@ -690,7 +690,7 @@ class PhoneOutingTest {
         assertEquals(listOf("com.google.android.youtube"), time.opened)
         assertEquals(listOf("eurobeat edits"), time.searched)
         assertEquals(HerLog.Kind.WATCH, entry().kind)
-        assertTrue(mind.texts.first().contains("you are in youtube"))
+        assertTrue(mind.texts.first().contains("i am in youtube"))
     }
 
     // ── Her live sight (1.0.20) ─────────────────────────────────────────────────────────
@@ -713,11 +713,11 @@ class PhoneOutingTest {
         time.frameNow = PhoneTime.Frame.Taken(ByteArray(64) { 7 })
         reply("do: scroll down", "do: scroll down", "do: done")
         go(host(withEyes = true), "scroll tiktok")
-        assertTrue(mind.texts.first().contains("YOUR SIGHT"))
-        assertTrue(mind.texts.last().contains("YOUR SIGHT"))
+        assertTrue(mind.texts.first().contains("MY SIGHT"))
+        assertTrue(mind.texts.last().contains("MY SIGHT"))
         // The screen has plenty of labels of its own: one picture at the first look, none after.
         assertEquals(1, eyes.described.size)
-        assertTrue(mind.texts.last().contains("your sight below is live"))
+        assertTrue(mind.texts.last().contains("my sight below is live"))
         // And the sight is closed with the outing.
         assertNull(time.sightSeen!!.latest())
     }
@@ -751,7 +751,7 @@ class PhoneOutingTest {
         assertEquals(listOf(Describe.Source.SCREEN, Describe.Source.SCREEN), eyes.described.toList())
         // The picture rides on her step as it is, and its bytes are zeroed after.
         assertEquals(listOf("BASE64PICTURE"), mind.pictures.first())
-        assertTrue(mind.texts.first().contains("you are looking at it yourself"))
+        assertTrue(mind.texts.first().contains("i am looking at it myself"))
         assertTrue(eyes.bytes.all { bytes -> bytes.all { it == 0.toByte() } })
         assertEquals(2, entry().counts[PhoneOuting.SCREENS_SEEN])
 

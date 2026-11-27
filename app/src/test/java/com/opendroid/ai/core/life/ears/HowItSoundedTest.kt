@@ -218,11 +218,11 @@ class HowItSoundedTest {
         assertEquals("laughing", p.first())
         assertTrue(p.toString(), p.contains("with a couple of stops"))
         assertTrue(p.toString(), p.contains("after a pause"))
-        assertTrue(p.toString(), p.contains("a moment after your line ended"))
+        assertTrue(p.toString(), p.contains("a moment after my line ended"))
         // Said as a person in the room would notice it: a long wait is long, never so many seconds.
         val later = HowItSounded.judge(m, null, emptyList(), 6, "en", null, pauseBeforeMillis = 9_000, afterHerMillis = 12_000).phrases()
         assertTrue(later.toString(), later.contains("after a long pause"))
-        assertTrue(later.toString(), later.contains("a while after your line ended"))
+        assertTrue(later.toString(), later.contains("a while after my line ended"))
         assertFalse(later.joinToString().contains(" s "))
         // What he said and how it sounded stay out of a log line.
         assertFalse(how.toString().contains("laugh"))

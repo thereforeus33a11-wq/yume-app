@@ -9,10 +9,10 @@ class ReviseTest {
 
     @Test
     fun `the page gives her her own draft and her own reason, and no wording of what to say`() {
-        val page = InnerSpeech.revisePage("  hey. you there  ", "it came out stronger or flatter than you are", answering = false)
-        assertTrue(page.contains("hey. you there"))
-        assertTrue(page.contains("it came out stronger or flatter than you are"))
-        assertTrue(page.contains("on your own, to say to him"))
+        val page = InnerSpeech.revisePage("  hey. i there  ", "it came out stronger or flatter than i am", answering = false)
+        assertTrue(page.contains("hey. i there"))
+        assertTrue(page.contains("it came out stronger or flatter than i am"))
+        assertTrue(page.contains("on my own, to say to him"))
         assertTrue(InnerSpeech.revisePage("x", "y", answering = true).contains("in answer to him"))
         // Nothing in the system text or the page says what the line should be about.
         assertFalse((InnerSpeech.REVISE_SYSTEM + page).contains("polite"))

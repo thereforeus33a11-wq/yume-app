@@ -26,26 +26,26 @@ class PhoneTimeWordsTest {
     @Test
     fun `her moment offers his screen only where it is offered, with his apps and the look-only rule`() {
         val line = PersonaOwnTime.goLine(life(offer))!!
-        assertTrue(line.contains("in your own space, or on his phone, in any of its apps"))
+        assertTrue(line.contains("in my own space, or on his phone, in any of its apps"))
         assertTrue(line.contains("go: scroll <app> / go: watch <app> [<what>] / go: look <app>"))
         assertTrue(line.contains("tiktok, youtube, instagram"))
         // 1.0.16 (changed on purpose): any app of his, and what she does there is done as him; his finger ends nothing.
-        assertTrue(line.contains("or any other app on his phone, by its name: you find it on his home screen or in his app drawer"))
+        assertTrue(line.contains("or any other app on his phone, by its name: i find it on his home screen or in his app drawer"))
         assertTrue(line.contains("(open, scroll, read, watch, search, like, follow, reply, post, message, a setting) is done as him"))
         assertTrue(line.contains("including a buy, a gift and a sign-in"))
         assertTrue(line.contains("his finger on the screen does not end it"))
-        assertTrue(line.contains("it ends when his screen goes off, a call comes, or you end it (go: stop), and the app puts his screen back as it was"))
+        assertTrue(line.contains("it ends when his screen goes off, a call comes, or i end it (go: stop), and the app puts his screen back as it was"))
         // 1.0.15: no minutes left are counted out to her.
         assertFalse(line.contains("phone time left today"))
         // Not offered: the go: line is as it was, his screen not in it.
         val without = PersonaOwnTime.goLine(life(null, setOf(OutingKind.Kind.READ, OutingKind.Kind.NEWS)))!!
-        assertTrue(without.contains("in your own space, not in his apps or on his screen"))
+        assertTrue(without.contains("in my own space, not in his apps or on his screen"))
         assertFalse(without.contains("scroll <app>"))
         assertTrue(PersonaOwnTime.goReads(runnable).contains("scroll <app>, watch <app> [<what>], look <app>"))
         // Asked first, and his phone in hand right now.
         val busy = PersonaOwnTime.phoneLine(offer.copy(free = false))
         assertTrue(busy.contains("his phone is locked or in a call right now"))
-        assertTrue(PersonaOwnTime.phoneLine(offer.copy(asks = true)).contains("once he lets you"))
+        assertTrue(PersonaOwnTime.phoneLine(offer.copy(asks = true)).contains("once he lets me"))
     }
 
     @Test
@@ -55,7 +55,7 @@ class PhoneTimeWordsTest {
             HerLog.NotStarted.IN_HIS_HAND, HerLog.NotStarted.NO_APP, HerLog.NotStarted.PHONE_TIME_USED_UP
         )) {
             val line = PersonaOwnTime.goMissedLine(PersonaOwnTime.GoMissed("scroll tiktok", why.name), runnable)
-            assertTrue(line, line.startsWith("your last go: line did not start: \"scroll tiktok\"."))
+            assertTrue(line, line.startsWith("my last go: line did not start: \"scroll tiktok\"."))
         }
         assertTrue(
             PersonaOwnTime.goMissedLine(PersonaOwnTime.GoMissed("scroll tiktok", HerLog.NotStarted.IN_HIS_HAND.name), runnable)
@@ -71,7 +71,7 @@ class PhoneTimeWordsTest {
         val kept = PersonaOwnTime.decode(PersonaOwnTime.encode(PersonaOwnTime.State(lastOuting = last))).lastOuting
         assertEquals(last, kept)
         val line = PersonaOwnTime.lastOutingLine(last, now, thoughtsLeftOut = false)
-        assertTrue(line, line.startsWith("your last time on his screen: \"scroll tiktok\""))
+        assertTrue(line, line.startsWith("my last time on his screen: \"scroll tiktok\""))
         assertTrue(line.contains("9 min in tiktok"))
         assertTrue(line.contains("14 scrolls"))
         assertTrue(line.contains("2 things opened (\"nene_gal profile\")"))
@@ -79,7 +79,7 @@ class PhoneTimeWordsTest {
         assertTrue(line.contains("it ended: he took his phone back"))
         // His voice to her ends a lent screen at once, as his touch does: she is told so, not that he wrote and they talked on.
         val his = PersonaOwnTime.lastOutingLine(last.copy(ended = HerLog.EndedBy.HIS_MESSAGE.name), now, thoughtsLeftOut = false)
-        assertTrue(his, his.contains("; it ended: he wrote or talked to you: his screen is his while he does."))
+        assertTrue(his, his.contains("; it ended: he wrote or talked to me: his screen is his while he does."))
         assertFalse(his, his.contains("talked for longer than it waits"))
         assertTrue(line.contains("the app put his screen back as it was"))
         // She is told the screen went back only where it did.
@@ -103,19 +103,19 @@ class PhoneTimeWordsTest {
             now
         )
         assertTrue(lines[0], lines[0].contains("was on his phone in tiktok: 14 scrolls, opened 1 thing (\"nene_gal profile\")"))
-        assertTrue(lines[1], lines[1].contains("It goes on while he writes or talks to you"))
+        assertTrue(lines[1], lines[1].contains("It goes on while he writes or talks to me"))
         assertTrue(lines[1], lines[1].contains("go: stop"))
-        assertFalse(lines[1].contains("It waits while you two talk"))
+        assertFalse(lines[1].contains("It waits while we two talk"))
     }
 
     @Test
     fun `he is asked for his screen by the app's name, and told his touch ends it`() {
         val text = CheckInNotification.outingAskText("Yume", HerLog.Kind.SCROLL.word, 15, 30, "TikTok")
-        assertTrue(text, text.startsWith("Time on your screen for Yume waits for your yes: up to 15 min, TikTok, scrolling, looking only"))
-        assertTrue(text.contains("It ends the moment you touch the phone."))
+        assertTrue(text, text.startsWith("Time on my screen for Yume waits for my yes: up to 15 min, TikTok, scrolling, looking only"))
+        assertTrue(text.contains("It ends the moment i touch the phone."))
         // He is told before his yes that her searches and views are his account's.
-        assertTrue(text.contains("Her searches and what she opens are made from your account: they show in its history and can change what it recommends to you."))
+        assertTrue(text.contains("Her searches and what she opens are made from my account: they show in its history and can change what it recommends to me."))
         val reading = CheckInNotification.outingAskText("Yume", HerLog.Kind.READ.word, 15, 30)
-        assertTrue(reading.contains("in her own space and not on your phone"))
+        assertTrue(reading.contains("in her own space and not on my phone"))
     }
 }

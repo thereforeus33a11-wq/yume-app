@@ -24,9 +24,9 @@ class PersonaLiveSpeechTest {
 
     @Test
     fun `finished sentences are said while the rest is still coming`() {
-        val (live, said) = stream("hey. you there?\nwhatever")
-        assertEquals(listOf("hey.", "you there?"), said)
-        assertEquals("whatever", live.rest("hey. you there?\nwhatever"))
+        val (live, said) = stream("hey. i there?\nwhatever")
+        assertEquals(listOf("hey.", "i there?"), said)
+        assertEquals("whatever", live.rest("hey. i there?\nwhatever"))
     }
 
     @Test
@@ -115,7 +115,7 @@ class PersonaLiveSpeechTest {
 
     @Test
     fun `chunks of any size say the same`() {
-        val reply = "hey. you there?\n<< ugh\nfine. whatever\n>> open spotify"
+        val reply = "hey. i there?\n<< ugh\nfine. whatever\n>> open spotify"
         val one = stream(reply, 1).second
         val big = stream(reply, 7).second
         assertEquals(one.joinToString(" "), big.joinToString(" ").let { it })

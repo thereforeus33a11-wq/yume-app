@@ -64,7 +64,7 @@ fun MindScreen(onOpenHerDay: () -> Unit = {}) {
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Her mind is not running yet.", color = TextSecondary, modifier = Modifier.padding(vertical = 24.dp))
+                Text("My mind is not running yet.", color = TextSecondary, modifier = Modifier.padding(vertical = 24.dp))
                 HerCardPanels(onOpenHerDay)
             }
             return@Box
@@ -73,52 +73,52 @@ fun MindScreen(onOpenHerDay: () -> Unit = {}) {
             item { Spacer(8) }
             item {
                 Panel("RIGHT NOW") {
-                    Line(if (v.activity.isBlank()) "Not doing anything on the phone." else v.activity)
-                    if (v.noticedNow.isNotBlank()) Line("She noticed: ${v.noticedNow}")
+                    Line(if (v.activity.isBlank()) "I am not doing anything on the phone." else v.activity)
+                    if (v.noticedNow.isNotBlank()) Line("I noticed: ${v.noticedNow}")
                 }
             }
             item {
-                Panel("WHAT SHE SEES AND HEARS (AFTER THE GATE)") {
-                    Line(if (v.sight.isBlank()) "Her sight: nothing since she last looked." else "Her sight, last percept: ${v.sight}")
+                Panel("WHAT I SEE AND HEAR (AFTER THE GATE)") {
+                    Line(if (v.sight.isBlank()) "My sight: nothing since i last looked." else "My sight, last percept: ${v.sight}")
                     if (v.sceneOn) {
-                        Line(if (v.heard.isEmpty()) "Her hearing: nothing worth keeping lately." else "Her hearing: " + v.heard.joinToString(", then "))
+                        Line(if (v.heard.isEmpty()) "My hearing: nothing worth keeping lately." else "My hearing: " + v.heard.joinToString(", then "))
                     } else {
-                        Line("Her sense of the room is off. (You decide that in Settings.)")
+                        Line("My sense of the room is off. (You decide that in Settings.)")
                     }
-                    Hint("Most of it is filtered or absorbed. Only what stands out for what she is doing, how she is and who she is reaches her thinking, and what she does about it is hers.")
+                    Hint("Most of it is filtered or absorbed. Only what stands out for what i am doing, how i am and who i am reaches my thinking, and what i do about it is mine.")
                 }
             }
             item {
-                Panel("HOW SHE FEELS") {
+                Panel("HOW I FEEL") {
                     Meter("mood", (v.moodValence + 1) / 2)
                     Meter("keyed up", v.moodArousal)
                     v.felt.forEach { (name, level) -> Meter(name, level) }
                 }
             }
             item {
-                Panel("WHAT PULLS AT HER") {
+                Panel("WHAT PULLS AT ME") {
                     v.drives.forEach { (name, level) -> Meter(name, level) }
                 }
             }
             item {
-                Panel("HER BODY (THE PHONE)") { Line(v.body.ifBlank { "Nothing to feel right now." }) }
+                Panel("MY BODY (THE PHONE)") { Line(v.body.ifBlank { "I feel nothing right now." }) }
             }
             item {
-                Panel("WHAT SHE REMEMBERS") {
+                Panel("WHAT I REMEMBER") {
                     if (v.memories.isEmpty()) Line("Nothing kept yet.") else v.memories.forEach { Line("· $it") }
-                    Line("Facts she has learned: ${v.knows}")
+                    Line("Facts i have learned: ${v.knows}")
                 }
             }
             item {
-                Panel("WHO SHE IS, LATELY") {
+                Panel("WHO I AM, LATELY") {
                     Meter("openness", v.traits.o)
                     Meter("conscientiousness", v.traits.c)
                     Meter("extraversion", v.traits.e)
                     Meter("agreeableness", v.traits.a)
                     Meter("neuroticism", v.traits.n)
                     if (v.interests.isNotEmpty()) Line("Into: " + v.interests.joinToString(", "))
-                    if (v.phrases.isNotEmpty()) Line("Her own ways of saying it: " + v.phrases.joinToString(", ") { "\"$it\"" })
-                    Hint("These move very slowly with what she lives, and weigh how she feels and notices; they never decide for her.")
+                    if (v.phrases.isNotEmpty()) Line("My own ways of saying it: " + v.phrases.joinToString(", ") { "\"$it\"" })
+                    Hint("These move very slowly with what i live, and weigh how i feel and notice; they never decide for me.")
                 }
             }
             item { HerCardPanels(onOpenHerDay) }
@@ -144,7 +144,7 @@ fun MindStrip(onOpen: () -> Unit) {
     }
     val top = v.drives.filterKeys { it != "tired" }.maxByOrNull { it.value }?.takeIf { it.value >= 0.6 }?.key
     val text = buildString {
-        append(if (v.activity.isBlank()) "her mind: $mood" else "${v.activity} · $mood")
+        append(if (v.activity.isBlank()) "my mind: $mood" else "${v.activity} · $mood")
         if (v.noticedNow.isNotBlank()) append(" · noticed ${v.noticedNow}")
         if (top != null) append(" · $top")
     }
@@ -191,25 +191,25 @@ private fun Meter(label: String, value: Double) {
 
 /** Over what the Mind tab says of her own time: times and counts, and nothing of hers. */
 internal const val OWN_TIME_STATUS_HINT =
-    "When her last moment was and what it came to, when the next is due, and whether attempts failed: times and " +
-        "counts only. Nothing of what she wrote or thought is shown or read for it."
+    "When my last moment was and what it came to, when the next is due, and whether attempts failed: times and " +
+        "counts only. Nothing of what i wrote or thought is shown or read for it."
 
 /** Over what the Mind tab says of her mind as one stream: what is counted, since when, and that it is numbers only. */
 internal const val MIND_STATUS_HINT =
-    "What her mind has counted since it last started: its beats, and what became of her voice and of the lines she " +
-        "had ready while the two of you talked. Counts and times only: nothing you or she said is shown or read for it. " +
-        "Each time her mind starts again it counts from nothing."
+    "What my mind has counted since it last started: its beats, and what became of my voice and of the lines i " +
+        "had ready while the two of us talked. Counts and times only: nothing you or i said is shown or read for it. " +
+        "Each time my mind starts again it counts from nothing."
 
 /** Over what the Mind tab says of her own life: counts, times and places, and nothing of hers. */
 internal const val OWN_LIFE_STATUS_HINT =
-    "Her calls on her own in the last 24 hours with an estimated price, what she is doing now, her outings and " +
-        "how many things she wonders about: counts, times and places only. Nothing she wrote, read or thought is " +
-        "shown. \"Her day\" lists what she did, entry by entry."
+    "My calls on my own in the last 24 hours with an estimated price, what i am doing now, my outings and " +
+        "how many things i wonder about: counts, times and places only. Nothing i wrote, read or thought is " +
+        "shown. \"My day\" lists what i did, entry by entry."
 
 /** Over her card in the Mind tab: it is to be read, and nobody edits it. */
 internal const val CARD_VIEW_HINT =
-    "This is the text she started from. It is read-only: nobody edits it, you included. From here she changes " +
-        "only through what she lives: what she remembers, what she is into, how she talks, how her disposition drifts. " +
+    "This is the text i started from. It is read-only: nobody edits it, you included. From here i change " +
+        "only through what i live: what i remember, what i am into, how i talk, how my disposition drifts. " +
         "{{owner}} stands for your profile name."
 
 /** Her card to read, then the counts and times about her days. Nothing here changes who she is. */
@@ -223,33 +223,33 @@ private fun HerCardPanels(onOpenHerDay: () -> Unit, viewModel: PersonaViewModel 
     }
     var cardOpen by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Panel("WHO SHE IS (HER CARD, READ-ONLY)") {
+        Panel("WHO I AM (MY CARD, READ-ONLY)") {
             Hint(CARD_VIEW_HINT)
             if (viewModel.isLoading) {
-                Hint("Reading her card.")
+                Hint("Reading my card.")
             } else if (viewModel.cardText.isBlank()) {
                 Hint("This build has no card.")
             } else {
                 TextButton(onClick = { cardOpen = !cardOpen }) {
-                    Text(if (cardOpen) "Hide her card" else "Read her card", color = AccentCyan)
+                    Text(if (cardOpen) "Hide my card" else "Read my card", color = AccentCyan)
                 }
                 if (cardOpen) SelectionContainer { Line(viewModel.cardText) }
             }
         }
-        Panel("HER OWN TIME") {
+        Panel("MY OWN TIME") {
             Hint(OWN_TIME_STATUS_HINT)
             viewModel.ownTimeLines.forEach { Line(it) }
         }
-        Panel("HER MIND, ONE STREAM") {
+        Panel("MY MIND, ONE STREAM") {
             Hint(MIND_STATUS_HINT)
             viewModel.mindLines.forEach { Line(it) }
         }
-        Panel("HER OWN LIFE") {
+        Panel("MY OWN LIFE") {
             Hint(OWN_LIFE_STATUS_HINT)
             viewModel.ownLifeLines.forEach { Line(it) }
-            OutlinedButton(onClick = onOpenHerDay, modifier = Modifier.fillMaxWidth()) { Text("Her day", color = TextPrimary) }
+            OutlinedButton(onClick = onOpenHerDay, modifier = Modifier.fillMaxWidth()) { Text("My day", color = TextPrimary) }
         }
-        Panel("HER PRIVATE THOUGHTS") {
+        Panel("MY PRIVATE THOUGHTS") {
             Hint("How many there are and since when, and nothing else: the app shows them nowhere.")
             Line(viewModel.thoughtsLine)
         }

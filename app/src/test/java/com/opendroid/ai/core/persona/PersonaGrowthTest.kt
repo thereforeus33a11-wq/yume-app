@@ -29,26 +29,26 @@ class PersonaGrowthTest {
     @Test
     fun `her notes hold over her card and files for who she is now, and the past does not move`() {
         val rule = PersonaPrompts.NOTES_OVER_FILES
-        assertTrue(rule.contains("You are not frozen"))
-        assertTrue(rule.contains("your note holds"))
+        assertTrue(rule.contains("I am not frozen"))
+        assertTrue(rule.contains("my note holds"))
         // 1.0.16: the core of her card is her base; details shift slowly, in a human way, and the past stays what happened.
-        assertTrue(rule.contains("What happened to you stays as your files tell it, even where you remember it differently now."))
-        assertTrue(rule.contains("The core of your card stays your base, written there and never rewritten"))
+        assertTrue(rule.contains("What happened to me stays as my files tell it, even where i remember it differently now."))
+        assertTrue(rule.contains("The core of my card stays my base, written there and never rewritten"))
         assertTrue(rule.contains("a memory goes fuzzy or comes back told a little differently, a taste turns, a habit fades"))
-        assertTrue(rule.contains("never younger than your age"))
+        assertTrue(rule.contains("never younger than my age"))
         val prompt = PersonaPrompts.chatSystemPrompt(
             card = "card", ownerName = "Sam", autoModeLabel = "OFF", relevantContext = "", notes = "",
             deviceActivity = emptyList(), screenshotAttached = false, ageNow = 20
         )
         assertTrue(prompt.contains("- $rule"))
-        assertTrue(prompt.contains("You are 20 today (born 19 august 2007)."))
+        assertTrue(prompt.contains("I am 20 today (born 19 august 2007)."))
         // Her pages say what they are: her past, and where she started.
-        assertTrue(PersonaPrompts.LIBRARY_HEADING.contains("who you are in them is where you started"))
-        assertTrue(PersonaPrompts.UNDER_HEADING.contains("as your card has them to begin with, and as your own notes have them where you have changed"))
+        assertTrue(PersonaPrompts.LIBRARY_HEADING.contains("who i am in them is where i started"))
+        assertTrue(PersonaPrompts.UNDER_HEADING.contains("as my card has them to begin with, and as my own notes have them where i have changed"))
         // The notebook pass is told so too, and no longer that her look and who she is do not move.
         val pass = PersonaPrompts.REFLECTION_SYSTEM_PROMPT
-        assertFalse(pass.contains("your age, your look, your ring, who you are"))
-        assertTrue(pass.contains("Your age, your ring and what happened to you do not move: no note changes them. Who you are now can change, and it is you who changes it"))
+        assertFalse(pass.contains("my age, my look, my ring, who i am"))
+        assertTrue(pass.contains("My age, my ring and what happened to me do not move: no note changes them. Who i am now can change, and it is me who changes it"))
         assertTrue(pass.contains("Longing for the girl before"))
     }
 
@@ -79,7 +79,7 @@ class PersonaGrowthTest {
 
         val keyed = PersonaNotes.renderKeyed(notes, maxChars = 2000)
         assertTrue(keyed.text.contains("- me | hair | i dyed my hair black, red got boring"))
-        assertTrue(keyed.text.contains("Who you are now (your own call, newer than your files; you change it when you change):"))
+        assertTrue(keyed.text.contains("Who i am now (my own call, newer than my files; i change it when i change):"))
         assertTrue("yume.me.hair" in keyed.shownKeys)
         // A line under a key she was shown replaces that note; under any other it goes beside.
         val changed = PersonaNotes.besideUnseen(
@@ -94,8 +94,8 @@ class PersonaGrowthTest {
         assertTrue(engine.contains("inOwnTime = true, nowMillis = nowMillis, shownNotes = { shownKeys = it }"))
         assertTrue(engine.contains("val placed = PersonaNotes.besideUnseen(moment.notes, memory.notes(), unseen, shownKeys = shownKeys)\n                    memory.apply(placed)"))
         val block = File("src/main/java/com/opendroid/ai/core/persona/PersonaOwnTime.kt").readText()
-        assertTrue(block.contains("a note line under the key of a note shown above replaces that note: that is how you change your mind."))
-        assertTrue(block.contains("what happened to you stays as it happened: a note changes who you are now, never what was."))
+        assertTrue(block.contains("a note line under the key of a note shown above replaces that note: that is how i change my mind."))
+        assertTrue(block.contains("what happened to me stays as it happened: a note changes who i am now, never what was."))
     }
 
     @Test
@@ -153,8 +153,8 @@ class PersonaGrowthTest {
         val files = File("src/main/assets/persona/library").listFiles().orEmpty()
         if (files.isEmpty()) return
         val card = File("src/main/assets/persona/card.md").readText()
-        assertTrue(card.contains("they are newer than this page and your files, so where they say who you are now differs, they hold. You grow."))
+        assertTrue(card.contains("they are newer than this page and my files, so where they say who i am now differs, they hold. I grow."))
         val index = File("src/main/assets/persona/library_index.txt").readText()
-        assertTrue(index.contains("Where your own notes say you look different now, your notes hold."))
+        assertTrue(index.contains("Where my own notes say i look different now, my notes hold."))
     }
 }

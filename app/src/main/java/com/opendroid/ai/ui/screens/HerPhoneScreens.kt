@@ -151,7 +151,7 @@ fun HerPhoneScreen(viewModel: HerPhoneViewModel, onNavigateBack: () -> Unit, onA
         Text(text = HerPhoneCard.STOP_HINT, fontSize = 11.sp, color = TextSecondary)
         val context = LocalContext.current
         OutlinedButton(onClick = { viewModel.putHerToSleep(context.findActivity()) }, enabled = !viewModel.asleep) {
-            Text(if (viewModel.asleep) "She is asleep until you open the app again" else HerPhoneCard.STOP_TITLE)
+            Text(if (viewModel.asleep) "I am asleep until you open the app again" else HerPhoneCard.STOP_TITLE)
         }
     }
 }
@@ -168,7 +168,7 @@ fun HerAccessScreen(viewModel: HerPhoneViewModel, onNavigateBack: () -> Unit) {
             Fact(
                 grant.title,
                 when (held) {
-                    true -> "She has it"
+                    true -> "I have it"
                     false -> "Not given"
                     null -> "The phone does not say"
                 },

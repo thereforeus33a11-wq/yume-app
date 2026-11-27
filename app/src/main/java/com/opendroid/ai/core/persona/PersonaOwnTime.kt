@@ -1346,9 +1346,9 @@ object PersonaOwnTime {
         val phone = life.phone?.takeIf { OutingKind.Kind.SCROLL in life.runnable }
         return buildString {
             if (phone == null) {
-                append("  go: <what>               i go off on my own for a while, when something grabs i or i am bored: in my own space, not in his apps or on his screen. what i can go do now:\n")
+                append("  go: <what>               i go off on my own for a while, when something grabs me or i am bored: in my own space, not in his apps or on his screen. what i can go do now:\n")
             } else {
-                append("  go: <what>               i go off on my own for a while, when something grabs i or i am bored: in my own space, or on his phone, in any of its apps. what i can go do now:\n")
+                append("  go: <what>               i go off on my own for a while, when something grabs me or i am bored: in my own space, or on his phone, in any of its apps. what i can go do now:\n")
             }
             if (OutingKind.Kind.READ in life.runnable) {
                 val where = if (life.paidSearch) "wikipedia and venice search" else "wikipedia"

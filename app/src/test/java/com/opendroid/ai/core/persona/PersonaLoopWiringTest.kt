@@ -508,7 +508,7 @@ class PersonaLoopWiringTest {
         val replaced = function("private suspend fun resolveStaleProposedPlan(", "private fun abandonWaitingTask(")
         assertEquals(2, Regex("""PersonaActionRows\.LeftGate\.LEFT_WAITING""").findAll(replaced).count())
         // The phone never says "I" about a plan dropped from another chat.
-        assertTrue(replaced.indexOf("if (persona.isActive()) {") < replaced.indexOf("The phone dropped the plan it put to you here"))
+        assertTrue(replaced.indexOf("if (persona.isActive()) {") < replaced.indexOf("The phone dropped the plan it put to me here"))
     }
 
     @Test

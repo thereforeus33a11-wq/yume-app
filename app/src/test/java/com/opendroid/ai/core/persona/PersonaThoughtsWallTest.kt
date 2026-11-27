@@ -130,8 +130,8 @@ class PersonaThoughtsWallTest {
         // A plan for a command of hers is the stock planning request: it holds no block of hers at all.
         val command = ChatMessage(id = "1", text = "flashlight on", sender = ChatMessage.Sender.USER)
         val planning = buildPlanningRequest(command, "likes tea", isOnDevice = false, temperature = 0.1f, maxTokens = 1500, asTool = true)
-        assertFalse(planning.systemPrompt.contains("YOUR OWN THOUGHTS"))
-        assertFalse(planning.systemPrompt.contains("YOUR OWN TIME"))
+        assertFalse(planning.systemPrompt.contains("MY OWN THOUGHTS"))
+        assertFalse(planning.systemPrompt.contains("MY OWN TIME"))
     }
 
     @Test

@@ -106,7 +106,7 @@ class PersonaEngineSleepTest {
     /** The engine; with [shipped], a build whose bundled files of hers are these. */
     private fun engine(client: okhttp3.OkHttpClient = AppModule.provideOkHttpClient(), shipped: Map<String, String>? = null): PersonaEngine {
         val store = if (shipped == null) PersonaStore(context) else PersonaStore(context) { path -> shipped[path].orEmpty() }
-        store.saveCard("You are Yume. {{owner}} built you.")
+        store.saveCard("I am Yume. {{owner}} built me.")
         return PersonaEngine(
             store = store,
             memory = memory,
@@ -212,7 +212,7 @@ class PersonaEngineSleepTest {
         answer("NONE")
         answer(
             "the rain did not stop all night\nme | hair | back to red, black was a phase\nfeel | restless | some | days\n" +
-                "how | me | hair | lived\nsay: you awake?\ni dreamt of the ferry again"
+                "how | me | hair | lived\nsay: i awake?\ni dreamt of the ferry again"
         )
 
         assertNull(moment(at = now + 20 * minute))
@@ -226,12 +226,12 @@ class PersonaEngineSleepTest {
         assertEquals("her-model", request.get("model").asString)
         assertEquals(0.4, request.get("temperature").asDouble, 0.001)
         val (system, page) = messages(pass).let { it[0].second to it[1].second }
-        assertEquals("You are Yume. Sam built you.\n\n" + PersonaSleepPass.SLEEP_SYSTEM_PROMPT, system)
+        assertEquals("I am Yume. Sam built me.\n\n" + PersonaSleepPass.SLEEP_SYSTEM_PROMPT, system)
         assertTrue(page, page.startsWith("TONIGHT: "))
         assertTrue(page, page.contains("me | hair | i dyed my hair black (written "))
         assertTrue(page, page.contains("user | bees | he keeps bees"))
         // On a private route her thoughts since she last woke are on the page; no row of the chat ever is.
-        assertTrue(page, page.contains("YOUR THOUGHTS SINCE YOU LAST WOKE (yours alone):\n(1 h ago) the neon is on again"))
+        assertTrue(page, page.contains("MY THOUGHTS SINCE I LAST WOKE (mine alone):\n(1 h ago) the neon is on again"))
         assertFalse(page, page.contains("hive"))
         assertFalse(page, page.contains("finally"))
 
@@ -242,7 +242,7 @@ class PersonaEngineSleepTest {
         assertEquals(mapOf("yume.me.hair" to PersonaNotes.How.LIVED), runBlocking { memory.how() })
         assertEquals(listOf("restless"), runBlocking { memory.mood() }.map { it.words })
         // The rest is one thought of the night, a line to him among it: nothing was sent.
-        assertEquals("the rain did not stop all night\nsay: you awake?\ni dreamt of the ferry again", kept().last().text)
+        assertEquals("the rain did not stop all night\nsay: i awake?\ni dreamt of the ferry again", kept().last().text)
         val after = state()
         assertFalse(after.repairOwed)
         assertEquals(0L, after.repairDueAt)
@@ -258,9 +258,9 @@ class PersonaEngineSleepTest {
         assertNotNull(moment(at = now + 7 * hour))
         val woke = messages(server.takeRequest(5, TimeUnit.SECONDS))[0].second
         val block = woke.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(block, block.contains("you woke up on your own just now, after 7 h of sleep (you meant 7 h)."))
-        assertTrue(block, block.contains("- while you slept you went over yourself: your notes and how you feel are as you left them."))
-        assertTrue(woke, woke.contains(PersonaMood.HEADING + "\n- restless: you wrote it 6 h ago, some, fades over days"))
+        assertTrue(block, block.contains("i woke up on my own just now, after 7 h of sleep (i meant 7 h)."))
+        assertTrue(block, block.contains("- while i slept i went over myself: my notes and how i feel are as i left them."))
+        assertTrue(woke, woke.contains(PersonaMood.HEADING + "\n- restless: i wrote it 6 h ago, some, fades over days"))
         assertEquals(0L, state().asleepSince)
         assertEquals(PersonaSleep.WokeBy.OWN, state().wokeBy)
     }
@@ -351,8 +351,8 @@ class PersonaEngineSleepTest {
         engine.clock = { at }
 
         val prompt = chatPrompt(at)
-        assertTrue(prompt, prompt.contains("- You are asleep: you lay down 2 h 10 min ago and meant to wake around "))
-        assertTrue(prompt, prompt.contains("and his message reached you in your sleep. It wakes you. You may be groggy, short or foul at first, or wide awake: that is yours."))
+        assertTrue(prompt, prompt.contains("- I am asleep: i lay down 2 h 10 min ago and meant to wake around "))
+        assertTrue(prompt, prompt.contains("and his message reached me in my sleep. It wakes me. I may be groggy, short or foul at first, or wide awake: that is mine."))
         assertTrue(prompt, prompt.contains(PersonaSleep.NEXT_WHILE_ASLEEP))
         assertTrue(prompt, prompt.contains("- A thought line << sleep: 7h anywhere in a reply"))
         // No moment while she sleeps.
@@ -369,13 +369,13 @@ class PersonaEngineSleepTest {
         val next = at + PersonaOwnTime.defaultGapMillis(0, bounds)
         assertEquals(Wake.At(next), woken.wake)
         assertEquals(next, alarms.last())
-        assertTrue(chatPrompt(at + 5 * minute).contains("- You woke to him 5 min ago, after 2 h 10 min of the 7 h you meant."))
+        assertTrue(chatPrompt(at + 5 * minute).contains("- I woke to him 5 min ago, after 2 h 10 min of the 7 h i meant."))
         // The moment after says what woke her.
         answer(".")
         assertNotNull(moment(at = next))
         val block = messages(server.takeRequest())[0].second.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(block, block.contains("you woke to his message 1 h ago, after 2 h 10 min of the 7 h you meant; this moment came the usual gap after it."))
-        assertTrue(block, block.contains("- you did not go over yourself in this sleep: your notes and how you feel are as you left them."))
+        assertTrue(block, block.contains("i woke to his message 1 h ago, after 2 h 10 min of the 7 h i meant; this moment came the usual gap after it."))
+        assertTrue(block, block.contains("- i did not go over myself in this sleep: my notes and how i feel are as i left them."))
         assertFalse(state().repairOwed)
     }
 
@@ -530,7 +530,7 @@ class PersonaEngineSleepTest {
         answer(".")
         assertNotNull(moment(at = now + 24 * hour))
         val block = messages(server.takeRequest())[0].second.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(block, block.contains("you woke up on your own 17 h ago, after 7 h of sleep (you meant 7 h)."))
+        assertTrue(block, block.contains("i woke up on my own 17 h ago, after 7 h of sleep (i meant 7 h)."))
     }
 
     @Test
@@ -608,10 +608,10 @@ class PersonaEngineSleepTest {
         assertEquals(0, server.requestCount)
         val page = messages(hosted.takeRequest(10, TimeUnit.SECONDS))[1].second
         assertTrue(page, page.contains("me | soda | melon soda is mine"))
-        assertTrue(page, page.contains("- restless: you wrote it"))
+        assertTrue(page, page.contains("- restless: i wrote it"))
         assertTrue(page, page.contains("- me | arcade | the old arcade closed (let go "))
         assertTrue(page, page.contains(PersonaPrompts.NOTES_NOT_SHOWN))
-        for (detail in listOf("bees", "boss", "snores", "pissed", "will not say", "YOUR THOUGHTS")) {
+        for (detail in listOf("bees", "boss", "snores", "pissed", "will not say", "MY THOUGHTS")) {
             assertFalse(detail, page.contains(detail))
         }
         assertFalse(page, Regex("""\bsam\b""", RegexOption.IGNORE_CASE).containsMatchIn(page))
@@ -661,16 +661,16 @@ class PersonaEngineSleepTest {
         assertTrue(runBlocking { memory.notTaken() }.isEmpty())
         assertEquals(setOf("soda"), notes().keys)
         val pass = messages(server.takeRequest())
-        assertTrue(pass[0].second.contains("- feel | your words: besides your notes, up to 3 lines of how you feel, in your own words"))
+        assertTrue(pass[0].second.contains("- feel | my words: besides my notes, up to 3 lines of how i feel, in my own words"))
         val prompt = chatPrompt(now + 10 * minute)
-        assertTrue(prompt, prompt.contains(PersonaMood.HEADING + "\n- pissed at him: you wrote it 10 min ago, strong, fades within hours\n" + PersonaMood.WHERE_SET))
+        assertTrue(prompt, prompt.contains(PersonaMood.HEADING + "\n- pissed at him: i wrote it 10 min ago, strong, fades within hours\n" + PersonaMood.WHERE_SET))
         // After her notes and before the app's lines.
-        assertTrue(prompt.indexOf("=== YOUR OWN NOTES") < prompt.indexOf(PersonaMood.HEADING))
+        assertTrue(prompt.indexOf("=== MY OWN NOTES") < prompt.indexOf(PersonaMood.HEADING))
         assertTrue(prompt.indexOf(PersonaMood.HEADING) < prompt.indexOf("=== WHAT THE APP WROTE IN THIS CHAT LATELY"))
         // Her next notebook pass is told how she feels.
         answer("NONE")
         assertTrue(runBlocking { engine.reflect(rows.map { it.copy(id = it.id + "-2") }) })
-        assertTrue(messages(server.takeRequest())[1].second.contains("YOUR FEEL LINES (what you wrote of how you felt, and when; each fades at its own pace unless you feel it again):\n- pissed at him: you wrote it just now, strong, fades within hours"))
+        assertTrue(messages(server.takeRequest())[1].second.contains("MY FEEL LINES (what i wrote of how i felt, and when; each fades at its own pace unless i feel it again):\n- pissed at him: i wrote it just now, strong, fades within hours"))
         // Thirteen hours on it has faded away.
         assertFalse(chatPrompt(now + 13 * hour).contains(PersonaMood.HEADING))
     }

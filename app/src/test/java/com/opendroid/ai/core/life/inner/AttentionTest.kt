@@ -63,7 +63,7 @@ class AttentionTest {
     @Test
     fun `what she is after gets through load and what she cares about is relevant`() {
         val m = Mind(load = 0.9, goalWords = setOf("ramen"), identity = identity)
-        val onTask = Attention().judge(Percept(Sense.SIGHT, "sight:label", 0.4, "best ramen near you"), m, t0)
+        val onTask = Attention().judge(Percept(Sense.SIGHT, "sight:label", 0.4, "best ramen near me"), m, t0)
         val off = Attention().judge(Percept(Sense.SIGHT, "sight:label", 0.4, "weather today"), m, t0)
         assertTrue(onTask.score > off.score * 2)
         val cares = Attention().judge(Percept(Sense.SIGHT, "sight:label", 0.3, "a new guitar lesson"), Mind(identity = identity), t0)
@@ -99,7 +99,7 @@ class AttentionTest {
 
     @Test
     fun `identity words come from her card sections and the owner's name`() {
-        val card = "WHAT YOU ARE\nYou love ramen and ramen shops, and guitar. Ren Mizuno matters. You love guitar too.\n\nHOW YOU TYPE\nlowercase lowercase lowercase."
+        val card = "WHAT I AM\nYou love ramen and ramen shops, and guitar. Ren Mizuno matters. I love guitar too.\n\nHOW I TYPE\nlowercase lowercase lowercase."
         val id = IdentityWords.fromCard(card, com.opendroid.ai.core.persona.PersonaVoice.sections(card), "Ren Mizuno")
         assertTrue("ramen" in id.cares)
         assertTrue("guitar" in id.cares)

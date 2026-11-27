@@ -142,11 +142,11 @@ class BiasTest {
     @Test
     fun `stubborn she says it again and wanting it said now she does not wait, otherwise what she held back stays held`() {
         val appraisal = InnerSpeech.Appraisal(mood = 0.0, goal = 0.0, relationship = 0.0, redundancy = 0.8, intensity = 0.2)
-        val repeat = InnerSpeech.Verdict(InnerSpeech.Act.WITHHOLD, appraisal, 0.2, "you had just said nearly this")
+        val repeat = InnerSpeech.Verdict(InnerSpeech.Act.WITHHOLD, appraisal, 0.2, "i had just said nearly this")
         assertEquals(InnerSpeech.Act.SEND, InnerSpeech.leaned(repeat, calm.copy(fedUp = 0.9)).act)
         assertEquals(InnerSpeech.Act.WITHHOLD, InnerSpeech.leaned(repeat, calm).act)
 
-        val busy = InnerSpeech.Verdict(InnerSpeech.Act.WITHHOLD, appraisal.copy(goal = 0.8, redundancy = 0.0), 0.2, "you are in the middle of something and it can wait")
+        val busy = InnerSpeech.Verdict(InnerSpeech.Act.WITHHOLD, appraisal.copy(goal = 0.8, redundancy = 0.0), 0.2, "i am in the middle of something and it can wait")
         assertEquals(InnerSpeech.Act.SEND, InnerSpeech.leaned(busy, calm.copy(social = 0.8, arousal = 0.7)).act)
         assertEquals(InnerSpeech.Act.WITHHOLD, InnerSpeech.leaned(busy, calm.copy(social = 0.0, arousal = 0.0, big5 = Traits.Big5(0.7, 1.0, 0.7, 0.55, 0.55))).act)
 

@@ -79,7 +79,7 @@ class HerMindTurnTest {
         override suspend fun wokenByHim(nowMillis: Long): String? {
             if (sleepsUntil == null) return null
             sleepsUntil = null
-            return "you were asleep: you woke to his message."
+            return "i was asleep: i woke to his message."
         }
         override suspend fun kidInFront(nowMillis: Long) = false
         override suspend fun standing() = Standing()
@@ -136,14 +136,14 @@ class HerMindTurnTest {
         backgroundScope.launch {
             rig.turn.take(HerTurn.Holder.MOMENT) {
                 delay(8_000)
-                rig.turn.tell(rig.now(), "you had a moment of your own outside your stream: you wrote him: \"oi\"; 1 note written.")
+                rig.turn.tell(rig.now(), "i had a moment of my own outside my stream: i wrote him: \"oi\"; 1 note written.")
             }
         }
         advanceTimeBy(1_000)
         // Her service comes up and her mind is attached; he writes to her at once.
         rig.start()
         advanceTimeBy(1_000)
-        rig.mind.sink.offer(Typed(rig.now(), "you there?"))
+        rig.mind.sink.offer(Typed(rig.now(), "i there?"))
         advanceTimeBy(5_999)
         assertEquals("no beat of her stream beside the moment", 0, rig.link.requests.size)
         assertEquals(HerTurn.Holder.MOMENT, rig.turn.held?.holder)
@@ -152,10 +152,10 @@ class HerMindTurnTest {
         assertEquals(listOf(8_000L), rig.link.startedAt.map { it - base })
         assertEquals(listOf<HerTurn.Holder?>(HerTurn.Holder.BEAT), rig.link.heldAtStart)
         val world = rig.link.worlds().single()
-        assertTrue(world, world.contains("he typed: \"you there?\""))
-        assertTrue(world, world.contains("you had a moment of your own outside your stream: you wrote him: \"oi\"; 1 note written."))
+        assertTrue(world, world.contains("he typed: \"i there?\""))
+        assertTrue(world, world.contains("i had a moment of my own outside my stream: i wrote him: \"oi\"; 1 note written."))
         // She is told that her beat waited, and for what.
-        assertTrue(world, world.contains("this beat waited 6.0 s for a moment of your own to end: it ran outside your stream, and no beat runs beside it."))
+        assertTrue(world, world.contains("this beat waited 6.0 s for a moment of my own to end: it ran outside my stream, and no beat runs beside it."))
     }
 
     @Test
@@ -166,7 +166,7 @@ class HerMindTurnTest {
         advanceTimeBy(1_000)
         rig.start()
         advanceTimeBy(1_000)
-        rig.mind.sink.offer(Typed(rig.now(), "you there?"))
+        rig.mind.sink.offer(Typed(rig.now(), "i there?"))
         advanceTimeBy(3_000)
         assertTrue(rig.link.requests.isNotEmpty())
         assertEquals(HerTurn.Holder.MOMENT, rig.link.heldAtStart.first())
@@ -186,7 +186,7 @@ class HerMindTurnTest {
         advanceTimeBy(1_000)
         rig.start()
         advanceTimeBy(1_000)
-        rig.mind.sink.offer(Typed(rig.now(), "you there?"))
+        rig.mind.sink.offer(Typed(rig.now(), "i there?"))
         advanceTimeBy(200)
         runCurrent()
         assertEquals(HerTurn.Why.HE_SPOKE, cut?.why)
@@ -212,7 +212,7 @@ class HerMindTurnTest {
             runCurrent()
             assertEquals(holder, rig.turn.held?.holder)
             // He writes, talks to her and says her name while it runs.
-            rig.mind.sink.offer(Typed(rig.now(), "you there?"))
+            rig.mind.sink.offer(Typed(rig.now(), "i there?"))
             rig.mind.sink.offer(PhoneEvent(rig.now(), PhoneKinds.SAID_HER_NAME))
             rig.his.value = true
             rig.mind.sink.offer(HeardChunk(rig.now(), rig.now(), "hey yume", settled = false, overHerVoice = false, sinceMillis = rig.now()))
@@ -226,7 +226,7 @@ class HerMindTurnTest {
             assertTrue("$holder", endedAt > 0)
             assertTrue("$holder", rig.link.requests.size > before)
             assertEquals(HerTurn.Holder.BEAT, rig.link.heldAtStart.last())
-            assertTrue(rig.link.worlds().last().contains("he typed: \"you there?\""))
+            assertTrue(rig.link.worlds().last().contains("he typed: \"i there?\""))
             job.cancel()
             rig.mind.stop()
         }
@@ -268,7 +268,7 @@ class HerMindTurnTest {
         assertEquals(replyEnded, rig.link.startedAt.last() - base)
         val world = rig.link.worlds().last()
         assertTrue(world, world.contains("he typed: \"the top one\""))
-        assertTrue(world, world.contains("for a reply of yours to him to end: it ran outside your stream, and no beat runs beside it."))
+        assertTrue(world, world.contains("for a reply of mine to him to end: it ran outside my stream, and no beat runs beside it."))
     }
 
     @Test
@@ -321,15 +321,15 @@ class HerMindTurnTest {
         assertTrue("beats of her own time while she was out: $ownBeats", ownBeats >= 10 * 60 / 45 - 1)
         assertTrue(rig.link.requests.drop(2).all { it.own })
         assertTrue(rig.link.worlds()[2].contains(com.opendroid.ai.core.persona.HerTurn.wentOutLine("read about tide pools")))
-        assertTrue(rig.link.worlds()[2].contains("your stream goes on meanwhile, and the steps of your outing take turns with the rest of your beats, one at a time."))
+        assertTrue(rig.link.worlds()[2].contains("my stream goes on meanwhile, and the steps of my outing take turns with the rest of my beats, one at a time."))
 
         // He talks to her out there: a beat at once, as anywhere.
         val before = rig.link.requests.size
-        rig.mind.sink.offer(Typed(rig.now(), "what are you reading?"))
+        rig.mind.sink.offer(Typed(rig.now(), "what am i reading?"))
         advanceTimeBy(1_000)
         assertEquals(before + 1, rig.link.requests.size)
         assertFalse("a beat with him is his, not her own time", rig.link.requests.last().own)
-        assertTrue(rig.link.worlds().last().contains("he typed: \"what are you reading?\""))
+        assertTrue(rig.link.worlds().last().contains("he typed: \"what am i reading?\""))
 
         // Once his talk is long over she is back: told, in a beat at once.
         advanceTimeBy(Tempo.WITH_HIM_WINDOW_MILLIS + 60_000)
@@ -340,7 +340,7 @@ class HerMindTurnTest {
         advanceTimeBy(100)
         assertEquals(backAt, rig.link.startedAt.last() - base)
         val minutes = (backAt - wentAt + 30_000) / 60_000
-        assertTrue(rig.link.worlds().last(), rig.link.worlds().last().contains("you are back from your outing after $minutes min (go: read about tide pools). what you thought out there is kept among your thoughts."))
+        assertTrue(rig.link.worlds().last(), rig.link.worlds().last().contains("i am back from my outing after $minutes min (go: read about tide pools). what i thought out there is kept among my thoughts."))
     }
 
     @Test
@@ -353,11 +353,11 @@ class HerMindTurnTest {
         advanceTimeBy(10 * 60_000L)
         assertTrue("her stream beats while she is out and he is near and quiet", rig.link.requests.size >= before + 10 * 60 / 45 - 1)
         val beats = rig.link.requests.size
-        rig.mind.sink.offer(Typed(rig.now(), "where did you go"))
+        rig.mind.sink.offer(Typed(rig.now(), "where did i go"))
         advanceTimeBy(1_000)
         runCurrent()
         assertEquals(beats + 1, rig.link.requests.size)
-        assertTrue(rig.link.worlds().last().contains("he typed: \"where did you go\""))
+        assertTrue(rig.link.worlds().last().contains("he typed: \"where did i go\""))
     }
 
     @Test
@@ -370,12 +370,12 @@ class HerMindTurnTest {
         advanceTimeBy(3 * Tempo.ALONE_COLD_DEFAULT_MILLIS + 60_000)
         assertEquals(3, rig.link.requests.size)
         assertTrue(rig.link.requests.all { it.own })
-        assertTrue(rig.link.worlds().first().contains("you went out on your own (go: news)"))
+        assertTrue(rig.link.worlds().first().contains("i went out on my own (go: news)"))
         // The outing is over and nobody said so (its host went away): her mind finds out at its next look, and is told at once.
         out = false
         advanceTimeBy(HerMind.BODY_EVERY_MILLIS + 1_000)
         assertEquals(4, rig.link.requests.size)
-        assertTrue(rig.link.worlds().last(), rig.link.worlds().last().contains("you are back from your outing after"))
+        assertTrue(rig.link.worlds().last(), rig.link.worlds().last().contains("i am back from my outing after"))
     }
 
     @Test
@@ -383,11 +383,11 @@ class HerMindTurnTest {
         val rig = Rig(this, alone).start()
         rig.link.answer = { request ->
             val world = request.messages.last().text
-            if (world.contains("=== YOUR OUTING ===")) "<< tide pools, gross\nsay: oi, found something nasty\n>> send this to nene\ndo: open 2" else "hush"
+            if (world.contains("=== MY OUTING ===")) "<< tide pools, gross\nsay: oi, found something nasty\n>> send this to nene\ndo: open 2" else "hush"
         }
         var answer: HerTurn.StepAnswer? = null
-        rig.mind.sink.offer(Typed(rig.now(), "where are you"))
-        backgroundScope.launch { answer = rig.turn.stepInStream("=== YOUR OUTING ===\nIN FRONT: the tide pools page", emptyList(), kid = false) }
+        rig.mind.sink.offer(Typed(rig.now(), "where are me"))
+        backgroundScope.launch { answer = rig.turn.stepInStream("=== MY OUTING ===\nIN FRONT: the tide pools page", emptyList(), kid = false) }
         advanceTimeBy(5_000)
         runCurrent()
         // The step was answered by her beat with what she wrote in it.
@@ -397,7 +397,7 @@ class HerMindTurnTest {
         // One beat carried both: his message and what is in front of her out there; her turn was a beat's, one call at a time.
         val carried = rig.link.requests.indexOfFirst { it.messages.last().text.contains("IN FRONT: the tide pools page") }
         assertTrue(carried >= 0)
-        assertTrue(rig.link.worlds().subList(0, carried + 1).any { it.contains("he typed: \"where are you\"") })
+        assertTrue(rig.link.worlds().subList(0, carried + 1).any { it.contains("he typed: \"where are me\"") })
         assertTrue(rig.link.heldAtStart.all { it == HerTurn.Holder.BEAT })
         // A >> line out there is carried out as anywhere in her stream, with the words out there as words from outside (I3).
         val act = rig.self.acts.single() as MindAct.Command
@@ -418,7 +418,7 @@ class HerMindTurnTest {
         val rig = Rig(this, alone).start()
         rig.link.answer = { request ->
             val world = request.messages.last().text
-            if (world.contains("=== YOUR OUTING ===")) "say: k\n>> set a timer for 10 minutes" else "hush"
+            if (world.contains("=== MY OUTING ===")) "say: k\n>> set a timer for 10 minutes" else "hush"
         }
         var answer: HerTurn.StepAnswer? = null
         // A beat of hers is on its way when his message and the next step of her outing come: the beat after it carries both.
@@ -426,7 +426,7 @@ class HerMindTurnTest {
         advanceTimeBy(100)
         assertEquals(1, rig.link.inFlight)
         rig.mind.sink.offer(Typed(rig.now(), "set a timer for ten minutes"))
-        backgroundScope.launch { answer = rig.turn.stepInStream("=== YOUR OUTING ===\nIN FRONT: an article on host clubs", emptyList(), kid = false) }
+        backgroundScope.launch { answer = rig.turn.stepInStream("=== MY OUTING ===\nIN FRONT: an article on host clubs", emptyList(), kid = false) }
         advanceTimeBy(5_000)
         runCurrent()
         val carried = rig.link.worlds().indexOfFirst { it.contains("IN FRONT: an article on host clubs") }
@@ -447,7 +447,7 @@ class HerMindTurnTest {
         val rig = Rig(this, alone).start()
         rig.link.firstTokenMillis = 60_000
         var answer: HerTurn.StepAnswer? = null
-        backgroundScope.launch { answer = rig.turn.stepInStream("=== YOUR OUTING ===", emptyList(), kid = false) }
+        backgroundScope.launch { answer = rig.turn.stepInStream("=== MY OUTING ===", emptyList(), kid = false) }
         advanceTimeBy(1_000)
         assertNull(answer)
         rig.mind.stop()
@@ -508,7 +508,7 @@ class HerMindTurnTest {
         rig.start()
         advanceTimeBy(5_000)
         assertEquals(HerTurn.Holder.SLEEP_PASS, rig.turn.held?.holder)
-        rig.mind.sink.offer(Typed(rig.now(), "you up?"))
+        rig.mind.sink.offer(Typed(rig.now(), "i up?"))
         val wroteAt = rig.at
         advanceTimeBy(1_500)
         runCurrent()
@@ -516,7 +516,7 @@ class HerMindTurnTest {
         assertTrue(passCut != null)
         assertEquals(1, rig.link.requests.size)
         assertTrue(rig.link.startedAt.single() - base - wroteAt <= 1_000)
-        assertTrue(rig.link.worlds().single().contains("he typed: \"you up?\""))
+        assertTrue(rig.link.worlds().single().contains("he typed: \"i up?\""))
     }
 
     @Test
@@ -524,7 +524,7 @@ class HerMindTurnTest {
         val hour = 60 * 60_000L
         val rig = Rig(this, withHim)
         rig.self.sleepsUntil = base + 7 * hour
-        val pass = "your sleep pass was cut short: it took too long. nothing of it was written, and it is tried again."
+        val pass = "my sleep pass was cut short: it took too long. nothing of it was written, and it is tried again."
         var passes = 0
         // Her sleep's first look is her sleep pass, as her engine has it: with her turn, then told to her stream once her turn is free.
         rig.self.onSleepRing = {
@@ -551,7 +551,7 @@ class HerMindTurnTest {
         assertTrue(world, world.contains(com.opendroid.ai.core.persona.PersonaSleep.stirredPlain(byVoice = true)))
         assertEquals(world, 1, Regex(Regex.escape(pass)).findAll(world).count())
         // And it is not told again in a later beat.
-        rig.mind.sink.offer(Typed(rig.now(), "you up?"))
+        rig.mind.sink.offer(Typed(rig.now(), "i up?"))
         advanceTimeBy(3_000)
         assertEquals(1, Regex(Regex.escape(pass)).findAll(rig.link.worlds().joinToString("\n")).count())
     }

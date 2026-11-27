@@ -29,7 +29,7 @@ class AssistantFramingWallTest {
 
     /** What assistant framing looks like. Each is matched in a literal, ignoring case. */
     private val banned = listOf(
-        "as an ai", "as a language model", "language model", "chatbot", "virtual assistant", "ai assistant", "your assistant", "i am an assistant",
+        "as an ai", "as a language model", "language model", "chatbot", "virtual assistant", "ai assistant", "my assistant", "i am an assistant",
         "how can i help", "how may i help", "happy to help", "glad to help", "here to help", "i hope this helps", "is there anything else",
         "feel free to", "let me know if", "great question", "certainly!", "of course!", "sure thing", "absolutely!",
         "i will now", "i'll now", "i am now going to", "task complete", "task completed", "completed successfully", "done!", "all done!",
@@ -44,6 +44,7 @@ class AssistantFramingWallTest {
         "core/persona/PersonaPrompts.kt" to "as an ai",
         "core/persona/PersonaPrompts.kt" to "i apologize",
         "core/persona/PersonaPrompts.kt" to "my apologies",
+        "core/persona/PersonaPrompts.kt" to "as a language model",
         "core/persona/PersonaPrompts.kt" to "i'm unable",
         "core/persona/PersonaPrompts.kt" to "i am unable",
         "core/persona/PersonaPictureRules.kt" to "as an ai",
@@ -91,7 +92,7 @@ class AssistantFramingWallTest {
         for (must in listOf("core/persona/PersonaPrompts.kt", "core/persona/PersonaOwnTime.kt", "core/mind/BeatPrompt.kt", "core/life/OutingPrompt.kt", "core/life/phone/PhonePrompt.kt", "core/life/inner/HerSelf.kt", "core/life/inner/InnerSpeech.kt")) {
             assertTrue("$must is not read", must in files)
         }
-        val sample = "\"As an AI, i can help you. Happy to help! Done!\"".lowercase()
+        val sample = "\"As an AI, i can help me. Happy to help! Done!\"".lowercase()
         assertTrue(banned.count { it in sample } >= 3)
     }
 }

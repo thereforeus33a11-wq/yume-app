@@ -165,7 +165,7 @@ class HerMindTest {
             if (sleepsUntil == null) return null
             sleepsUntil = null
             wokeAt = nowMillis
-            return if (byVoice) "you were asleep: you woke to his voice." else "you were asleep: you woke to his message."
+            return if (byVoice) "i was asleep: i woke to his voice." else "i was asleep: i woke to his message."
         }
 
         /** What her own time offers, for the rules of her stream ([MindSelf.ownMarks]). */
@@ -190,7 +190,7 @@ class HerMindTest {
             acts += act
             onAct?.invoke(act)
         }
-        override suspend fun recall(words: String, nowMillis: Long) = listOf("your note: he likes the sea")
+        override suspend fun recall(words: String, nowMillis: Long) = listOf("my note: he likes the sea")
         var failedShown = 0
         var backShown = 0
         override suspend fun beatFailed(failure: MindLinkException) {
@@ -387,21 +387,21 @@ class HerMindTest {
         advanceTimeBy(3_000)
         assertEquals(listOf("sounds good to me"), rig.voice.spoken)
         advanceTimeBy(5_000)
-        assertTrue(rig.link.newestWorlds().any { it.contains("your last line ran out of room in that beat and was not said") })
+        assertTrue(rig.link.newestWorlds().any { it.contains("my last line ran out of room in that beat and was not said") })
 
         // A say: that ran out of room is said as far as its whole clauses go, and she is told the rest was not.
         rig.mind.stop()
         val say = Rig(this, base).start()
         say.link.finishReason = { text -> if (text.endsWith("that the")) "length" else "stop" }
-        say.link.answer = { request -> if (request.messages.last().text.contains("he typed")) "say: Oh, you're back. I was just thinking that the" else "hush" }
+        say.link.answer = { request -> if (request.messages.last().text.contains("he typed")) "say: Oh, i am back. I was just thinking that the" else "hush" }
         say.mind.sink.offer(Typed(say.now(), "hi"))
         advanceTimeBy(8_000)
-        assertEquals(listOf("Oh, you're back."), say.voice.spoken)
-        assertEquals("Oh, you're back.", say.self.herLines.single().text)
-        assertTrue(say.link.newestWorlds().any { it.contains("your last line ran out of room in that beat: it stopped where your room ran out") })
+        assertEquals(listOf("Oh, i am back."), say.voice.spoken)
+        assertEquals("Oh, i am back.", say.self.herLines.single().text)
+        assertTrue(say.link.newestWorlds().any { it.contains("my last line ran out of room in that beat: it stopped where my room ran out") })
         // Her next beat came at once, with the room to speak in, and its world says where her line stopped: carrying on is hers.
-        val cutAt = HerMind.roomOutLine("say: Oh, you're back. I was just thinking that the", partWentOut = true)
-        assertTrue(cutAt, cutAt.contains("at \"…you're back. I was just thinking that the\""))
+        val cutAt = HerMind.roomOutLine("say: Oh, i am back. I was just thinking that the", partWentOut = true)
+        assertTrue(cutAt, cutAt.contains("at \"…i am back. I was just thinking that the\""))
         val next = say.link.requests.indexOfFirst { it.messages.last().text.contains(cutAt) }
         assertEquals(1, next)
         assertTrue(say.link.startedAt[1] - say.link.startedAt[0] < 2_000)
@@ -515,7 +515,7 @@ class HerMindTest {
         advanceTimeBy(Tempo.ALONE_COLD_DEFAULT_MILLIS + 1_000)
         assertEquals(1, rig.link.requests.size)
         assertTrue(rig.link.requests[0].own)
-        rig.mind.sink.offer(Typed(rig.now(), "are you awake?"))
+        rig.mind.sink.offer(Typed(rig.now(), "am i awake?"))
         advanceTimeBy(100)
         // Nothing is cut: the beat in flight goes on, and no second one runs beside it.
         assertEquals(1, rig.link.requests.size)
@@ -524,7 +524,7 @@ class HerMindTest {
         // The next beat starts the moment the first has ended: her brain's own answer is the only gap.
         assertEquals(rig.link.startedAt[0] + 8_000 + FakeLink.PIECE_MILLIS * 5, rig.link.startedAt[1])
         val second = rig.link.requests[1]
-        assertTrue(second.messages.last().text.contains("he typed: \"are you awake?\""))
+        assertTrue(second.messages.last().text.contains("he typed: \"am i awake?\""))
         // Her thought stands whole on her side, as she wrote it, and nothing tells her it was cut.
         assertEquals("<< a long thought of mine", second.messages[1].text)
         assertTrue(second.messages.none { it.text.contains("cut off") })
@@ -535,7 +535,7 @@ class HerMindTest {
     fun `a message that comes while her beat is being made is in front of her in the very next beat`() = runTest {
         val rig = Rig(this, base, body = BodyFacts())
         // While her first beat of her own builds its prompt, he types.
-        rig.self.onPrompt = { rig.mind.sink.offer(Typed(rig.now(), "are you awake?")) }
+        rig.self.onPrompt = { rig.mind.sink.offer(Typed(rig.now(), "am i awake?")) }
         rig.start()
         advanceTimeBy(Tempo.ALONE_COLD_DEFAULT_MILLIS + 1_000)
         rig.self.onPrompt = null
@@ -543,7 +543,7 @@ class HerMindTest {
         // Her beat of her own ran to its end, and the beat for his message came right after it.
         assertEquals(2, rig.link.requests.size)
         assertFalse(rig.link.requests[0].messages.last().text.contains("he typed"))
-        assertTrue(rig.link.requests[1].messages.last().text.contains("he typed: \"are you awake?\""))
+        assertTrue(rig.link.requests[1].messages.last().text.contains("he typed: \"am i awake?\""))
         assertTrue(rig.link.requests[1].messages.none { it.text.contains("cut off") })
     }
 
@@ -552,7 +552,7 @@ class HerMindTest {
         val rig = Rig(this, base, body = BodyFacts()).start()
         rig.link.firstTokenMillis = 100
         rig.link.finishReason = { text -> if (text.endsWith("and then the")) "length" else "stop" }
-        rig.link.answer = { if (rig.link.requests.size == 1) "say: the host club guy came back and you will not believe what momo did, she walked up and then the" else "hush" }
+        rig.link.answer = { if (rig.link.requests.size == 1) "say: the host club guy came back and i will not believe what momo did, she walked up and then the" else "hush" }
         // Alone: her first beat comes at the cold default gap; the next of her own would come minutes later.
         advanceTimeBy(Tempo.ALONE_COLD_DEFAULT_MILLIS + 500)
         assertEquals(1, rig.link.requests.size)
@@ -584,12 +584,12 @@ class HerMindTest {
         // Alone: her first beat comes at the cold default gap, and he types while it is half written.
         advanceTimeBy(Tempo.ALONE_COLD_DEFAULT_MILLIS + 500)
         assertEquals(1, rig.link.requests.size)
-        rig.mind.sink.offer(Typed(rig.now(), "you there?"))
+        rig.mind.sink.offer(Typed(rig.now(), "i there?"))
         advanceTimeBy(5_000)
         // Nothing cut her beat: what she was writing him went out whole, as she wrote it, and her next beat took his message right after.
         assertTrue(rig.self.herLines.any { it.text == "I was reading about the sea, and the waves, and the long light over them in the evening" })
         assertTrue(rig.link.requests.size >= 2)
-        assertTrue(rig.link.requests[1].messages.last().text.contains("he typed: \"you there?\""))
+        assertTrue(rig.link.requests[1].messages.last().text.contains("he typed: \"i there?\""))
         assertTrue(rig.link.startedAt[1] >= rig.link.startedAt[0])
         // Her beat stands on her side as she wrote it, and nothing is told of a cut: there was none.
         val hers = rig.link.requests[1].messages[1]
@@ -682,7 +682,7 @@ class HerMindTest {
         assertEquals(before + 2, rig.link.requests.size)
         val world = rig.link.requests.last().messages.last().text
         assertTrue(world, world.contains("the phone: " + PhoneKinds.SAID_HER_NAME))
-        assertTrue(world, world.contains("your last beat did not go through"))
+        assertTrue(world, world.contains("my last beat did not go through"))
     }
 
     @Test
@@ -721,8 +721,8 @@ class HerMindTest {
         rig.self.kidInFront = true
         rig.link.answer = { request ->
             when {
-                request.maxTokens == BeatPrompt.LISTENING_TOKENS -> "ready: you are so sexy"
-                request.messages.last().text.contains("he typed") -> "say: you look sexy, and naked\nsay: Welcome back, how was it?"
+                request.maxTokens == BeatPrompt.LISTENING_TOKENS -> "ready: i am so sexy"
+                request.messages.last().text.contains("he typed") -> "say: i look sexy, and naked\nsay: Welcome back, how was it?"
                 else -> "hush"
             }
         }
@@ -743,7 +743,7 @@ class HerMindTest {
         // With no kid in front of her lately, her lines are hers, unchecked.
         rig.mind.stop()
         val free = Rig(this, base).start()
-        free.link.answer = { request -> if (request.messages.last().text.contains("he typed")) "say: you look sexy tonight" else "hush" }
+        free.link.answer = { request -> if (request.messages.last().text.contains("he typed")) "say: i look sexy tonight" else "hush" }
         free.mind.sink.offer(Typed(free.now(), "I'm back"))
         advanceTimeBy(5_000)
         assertTrue(free.voice.spoken.joinToString(" ").contains("sexy"))
@@ -758,9 +758,9 @@ class HerMindTest {
         assertTrue(talking.size >= 3)
         talking.zipWithNext().forEach { (a, b) -> assertTrue("gap ${b - a}", b - a >= Governor.SLOW_LISTENING_MILLIS) }
         val told = rig.link.newestWorlds().first()
-        assertTrue(told.contains("your thinking while he talks is slowed: today's talk budget is spent"))
+        assertTrue(told.contains("my thinking while he talks is slowed: today's talk budget is spent"))
         // Told once: the line is the change, so "you, now" does not say it a second time.
-        assertFalse(told, told.contains("you, now: your thinking while he talks: slowed"))
+        assertFalse(told, told.contains("me, now: my thinking while he talks: slowed"))
 
         rig.mind.stop()
         val free = Rig(this, base).start()
@@ -790,14 +790,14 @@ class HerMindTest {
         assertEquals(1, rig.mind.counts.trailOffs.get())
         advanceTimeBy(10_000)
         val told = rig.link.newestWorlds().joinToString("\n")
-        assertTrue(told.contains("your voice faded at a word: he talked over you"))
-        assertTrue(told.contains("your voice trailed off after"))
+        assertTrue(told.contains("my voice faded at a word: he talked over me"))
+        assertTrue(told.contains("my voice trailed off after"))
         // Told as what her voice did, never as a choice the app made or keeps for her (HER_PRINCIPLES, "She is not a program").
         assertFalse(told, Regex("""(?i)first offer|standing choice|reflex""").containsMatchIn(told))
         // Her start says what her voice does when talked over, as a fact, never whose offer it is; what she wrote changed it.
         val start = rig.link.requests.last().systemPrompt
         assertTrue(start, start.contains("- when talked over: "))
-        assertTrue(start, start.contains("when talked over: yield / finish the clause / hold   (what your voice does when he talks over you for more than a second, from this beat on, until you write another; until you write one, nothing is done to your voice)"))
+        assertTrue(start, start.contains("when talked over: yield / finish the clause / hold   (what my voice does when he talks over me for more than a second, from this beat on, until i write another; until i write one, nothing is done to my voice)"))
         assertFalse(start, Regex("""(?i)first offer|standing choice""").containsMatchIn(start))
         assertTrue(rig.self.herLines.any { it.trailedOff })
 
@@ -826,7 +826,7 @@ class HerMindTest {
         assertEquals(TalkedOverChoice.HOLD, rig.self.standing.talkedOver)
         assertEquals(20 * 60_000L, rig.self.standing.chosenGapMillis)
         advanceTimeBy(10_000)
-        assertTrue(rig.link.newestWorlds().any { it.contains("you recall: your note: he likes the sea") })
+        assertTrue(rig.link.newestWorlds().any { it.contains("i recall: my note: he likes the sea") })
     }
 
     @Test
@@ -866,8 +866,8 @@ class HerMindTest {
         rig.run { rig.talk(4) }
         advanceTimeBy(10_000)
         val prompt = rig.link.requests.first().systemPrompt
-        assertTrue(prompt.contains("you get the phone's transcript of his voice, not the sound"))
-        assertFalse(prompt.contains("you hear his voice yourself, as sound"))
+        assertTrue(prompt.contains("i get the phone's transcript of his voice, not the sound"))
+        assertFalse(prompt.contains("i hear his voice myself, as sound"))
         assertFalse(prompt.contains("\"he, aloud\" is his own voice as sound"))
         assertTrue(rig.link.requests.all { request -> request.messages.all { it.audioClips.isEmpty() } })
         assertTrue(rig.link.newestWorlds().any { it.contains("he, the phone's transcript of") })
@@ -907,8 +907,8 @@ class HerMindTest {
         advanceTimeBy(30_000)
         val worlds = rig.link.newestWorlds().joinToString("\n")
         // She hears all of it: the overheard stretch is in her window, said to be not to her.
-        assertTrue(worlds, worlds.contains("he, not to you (overheard), aloud"))
-        assertTrue(rig.link.requests.first().systemPrompt.contains("\"not to you (overheard)\" in such a line means he was not talking to you"))
+        assertTrue(worlds, worlds.contains("he, not to me (overheard), aloud"))
+        assertTrue(rig.link.requests.first().systemPrompt.contains("\"not to me (overheard)\" in such a line means he was not talking to me"))
         // Only his talk to her is a row: neither the transcript of the overheard stretch nor her heard: line of it is kept (§2.11, decision 6).
         assertEquals(1, rig.self.hisRows.size)
         assertFalse(rig.self.hisRows.single().fromTranscript)
@@ -926,7 +926,7 @@ class HerMindTest {
         }
         advanceTimeBy(30_000)
         val read = deaf.link.newestWorlds().joinToString("\n")
-        assertTrue(read, read.contains("he, not to you (overheard), the phone's transcript of"))
+        assertTrue(read, read.contains("he, not to me (overheard), the phone's transcript of"))
         assertTrue(read.contains("\"w0 w1\""))
         assertEquals(listOf("t2 t3"), deaf.self.hisRows.map { it.text })
         deaf.mind.stop()
@@ -946,7 +946,7 @@ class HerMindTest {
         assertFalse(quiet.self.herLines.single().aloud)
         assertEquals(0, quiet.mind.counts.readySaid.get())
         assertEquals(1, quiet.mind.counts.readyNotSaid.get())
-        assertTrue(quiet.link.newestWorlds().any { it.contains("your ready line went to him in the chat, not aloud: he was not talking to you") })
+        assertTrue(quiet.link.newestWorlds().any { it.contains("my ready line went to him in the chat, not aloud: he was not talking to me") })
         quiet.mind.stop()
 
         // The same line after talk to her is an answer: said aloud, whatever his quiet hours.
@@ -965,7 +965,7 @@ class HerMindTest {
                 request.maxTokens == BeatPrompt.LISTENING_TOKENS -> "cut: now | wait, what was that"
                 !asked -> {
                     asked = true
-                    "say: Who are you talking to?"
+                    "say: Who am i talking to?"
                 }
                 else -> "hush"
             }
@@ -974,13 +974,13 @@ class HerMindTest {
         advanceTimeBy(10_000)
         assertTrue(off.voice.spoken.isEmpty())
         assertTrue(off.self.herLines.any { !it.aloud && it.text == "wait, what was that" })
-        assertTrue(off.self.herLines.any { !it.aloud && it.text == "Who are you talking to?" })
-        assertTrue(off.link.newestWorlds().any { it.contains("your cut-in went to him in the chat, not aloud") })
+        assertTrue(off.self.herLines.any { !it.aloud && it.text == "Who am i talking to?" })
+        assertTrue(off.link.newestWorlds().any { it.contains("my cut-in went to him in the chat, not aloud") })
         off.mind.stop()
 
         // Where he lets her and it fits, the same line is said aloud, counted as speaking up on her own.
         val open = Rig(this, base - 180_000, settings = MindSettings(speaksOnOwnPerHour = 1)).start()
-        open.link.answer = { request -> if (request.messages.last().text.contains("settled at his pause")) "say: Who are you talking to?" else "hush" }
+        open.link.answer = { request -> if (request.messages.last().text.contains("settled at his pause")) "say: Who am i talking to?" else "hush" }
         open.run {
             open.talk(2, toHer = false)
             delay(8_000)
@@ -988,8 +988,8 @@ class HerMindTest {
         }
         advanceTimeBy(30_000)
         // His number an hour is one: the second time it goes to the chat.
-        assertEquals(listOf("Who are you talking to?"), open.voice.spoken)
-        assertEquals(1, open.self.herLines.count { !it.aloud && it.text == "Who are you talking to?" })
+        assertEquals(listOf("Who am i talking to?"), open.voice.spoken)
+        assertEquals(1, open.self.herLines.count { !it.aloud && it.text == "Who am i talking to?" })
     }
 
     @Test
@@ -1103,7 +1103,7 @@ class HerMindTest {
     fun `stopped while a beat is in flight, the beat is cut and nothing of it is said`() = runTest {
         val rig = Rig(this, base).start()
         rig.link.firstTokenMillis = 2_000
-        rig.link.answer = { "say: I was going to tell you about the sea." }
+        rig.link.answer = { "say: I was going to tell me about the sea." }
         rig.mind.sink.offer(Typed(rig.now(), "hi"))
         advanceTimeBy(500)
         assertEquals(1, rig.link.inFlight)
@@ -1133,23 +1133,23 @@ class HerMindTest {
         rig.mind.stop()
         mind.start(backgroundScope)
         runCurrent()
-        mind.sink.offer(Typed(rig.now(), "you there?"))
+        mind.sink.offer(Typed(rig.now(), "i there?"))
         advanceTimeBy(3_000)
         mind.sink.offer(Typed(rig.now(), "hello?"))
         advanceTimeBy(5_000)
         assertEquals(1, mind.counts.failed.get())
         val later = rig.link.requests.last()
-        assertTrue(later.messages.any { it.text.contains("he typed: \"you there?\"") })
+        assertTrue(later.messages.any { it.text.contains("he typed: \"i there?\"") })
         // No turn was written for her: nothing reached her brain, so nothing stands on her side for that beat.
         val hers = later.messages.filter { it.sender == com.opendroid.ai.data.models.ChatMessage.Sender.AGENT }.map { it.text }
         assertEquals(rig.link.wrote.dropLast(1).map { it.toString().trim() }, hers)
         assertTrue(hers.none { it.contains("no answer") || it.startsWith("(") })
         // The world of the beat that got no answer is given again as the start of the world after it, with the app's
         // line that says so (what he wrote was still unanswered, so that beat came right after), and it stays in her window.
-        val unanswered = later.messages.first { it.text.contains("he typed: \"you there?\"") }
+        val unanswered = later.messages.first { it.text.contains("he typed: \"i there?\"") }
         assertEquals(com.opendroid.ai.data.models.ChatMessage.Sender.USER, unanswered.sender)
-        assertTrue(unanswered.text.contains("your last beat did not go through: the service your brain runs on said too many beats came too fast"))
-        assertTrue(unanswered.text.indexOf("he typed: \"you there?\"") < unanswered.text.indexOf("your last beat did not go through"))
+        assertTrue(unanswered.text.contains("my last beat did not go through: the service my brain runs on said too many beats came too fast"))
+        assertTrue(unanswered.text.indexOf("he typed: \"i there?\"") < unanswered.text.indexOf("my last beat did not go through"))
         // The two sides still take turns.
         later.messages.forEachIndexed { i, m ->
             assertEquals(if (i % 2 == 0) com.opendroid.ai.data.models.ChatMessage.Sender.USER else com.opendroid.ai.data.models.ChatMessage.Sender.AGENT, m.sender)
@@ -1213,8 +1213,8 @@ class HerMindTest {
         // ...they are all on the world's side.
         val world = last.messages.filter { it.sender != sender }.joinToString("\n") { it.text }
         assertFalse(world.contains("cut off"))
-        assertTrue(world.contains("your last beat did not go through: nothing reached your brain"))
-        assertTrue(world.contains("your last beat broke off partway: the connection to your brain dropped"))
+        assertTrue(world.contains("my last beat did not go through: nothing reached my brain"))
+        assertTrue(world.contains("my last beat broke off partway: the connection to my brain dropped"))
         // The world of the beat with no answer was not lost: what he wrote then is still in front of her, once.
         assertEquals(1, Regex("he typed: \"one\"").findAll(world).count())
         // The two sides take turns, the world first and last.
@@ -1282,16 +1282,16 @@ class HerMindTest {
         // Half a command is not run: it is handed on as not run, the beat cut off in it, and she is told.
         assertTrue(rig.self.acts.none { it is MindAct.Command })
         assertEquals(listOf(MindAct.NotRun("text Mom I'll", com.opendroid.ai.core.persona.PersonaActionRows.NotRun.MOMENT_CUT_OFF)), rig.self.acts)
-        mind.sink.offer(Typed(rig.now(), "you there?"))
+        mind.sink.offer(Typed(rig.now(), "i there?"))
         advanceTimeBy(10_000)
         assertEquals(2, mind.counts.failed.get())
         val later = rig.link.requests.last()
         // Her window keeps what she wrote, the half line with it, and she is told where it broke.
         assertTrue(later.messages.any { it.sender == com.opendroid.ai.data.models.ChatMessage.Sender.AGENT && it.text.contains("his sister's name is Ka") })
-        assertTrue(later.messages.any { it.text.contains("your command \"text Mom I'll\" was not run: your beat ended in the middle of it, so it may be incomplete") })
+        assertTrue(later.messages.any { it.text.contains("my command \"text Mom I'll\" was not run: my beat ended in the middle of it, so it may be incomplete") })
         assertTrue(
             later.messages.any {
-                it.text.contains("your last beat broke off partway: the connection to your brain dropped; every line you finished in it stands, and the line it broke off in went no further and was not acted on")
+                it.text.contains("my last beat broke off partway: the connection to my brain dropped; every line i finished in it stands, and the line it broke off in went no further and was not acted on")
             }
         )
     }
@@ -1318,10 +1318,10 @@ class HerMindTest {
         assertTrue(timeline.offerSound(rig.now(), rig.now() + 1_000, bytes) != null)
         assertTrue(bytes.any { it != 0.toByte() })
         val asked = rig.link.requests.size
-        next.sink.offer(Typed(rig.now(), "are you still you?"))
+        next.sink.offer(Typed(rig.now(), "am i still me?"))
         advanceTimeBy(3_000)
         assertTrue(rig.link.requests.size > asked)
-        assertTrue(rig.link.newestWorlds().last().contains("he typed: \"are you still you?\""))
+        assertTrue(rig.link.newestWorlds().last().contains("he typed: \"am i still me?\""))
         // A mind stopped long ago does not let go of the timeline the new one holds, and the new one does.
         rig.mind.stop()
         assertFalse(timeline.isReleased)
@@ -1339,20 +1339,20 @@ class HerMindTest {
         advanceTimeBy(45 * 60_000L)
         // Nothing comes from her while she sleeps: no beat of her own time, whatever its gap.
         assertEquals(0, rig.link.requests.size)
-        rig.mind.sink.offer(Typed(rig.now(), "are you up?"))
+        rig.mind.sink.offer(Typed(rig.now(), "am i up?"))
         advanceTimeBy(8_000)
         // His message reached her sleep and woke her at once, matching what the app tells him.
         assertTrue(rig.link.requests.size >= 1)
         val world = rig.link.newestWorlds()[0]
         val buzz = com.opendroid.ai.core.persona.PersonaSleep.stirredPlain(byVoice = false)
-        assertTrue(world, "he typed: \"are you up?\"" in world)
+        assertTrue(world, "he typed: \"am i up?\"" in world)
         assertEquals(1, rig.mind.counts.wokenByHim.get())
         assertNull(rig.self.sleepsUntil)
         assertEquals("mm. I'm up", rig.self.herLines.single().text)
         assertTrue(rig.self.herLines.single().aloud)
         // She is told that she woke to it, as a fact, in her next beat.
         advanceTimeBy(20_000)
-        assertTrue(rig.link.newestWorlds().any { it.contains("you woke to his message.") })
+        assertTrue(rig.link.newestWorlds().any { it.contains("i woke to his message.") })
 
         // His voice reaches her sleep the same way, said as his voice; a phone event does not reach it.
         rig.mind.stop()
@@ -1377,12 +1377,12 @@ class HerMindTest {
         deep.self.sleepsThrough = true
         deep.start()
         deep.link.answer = { "say: I'm up" }
-        deep.mind.sink.offer(Typed(deep.now(), "you there?"))
+        deep.mind.sink.offer(Typed(deep.now(), "i there?"))
         advanceTimeBy(8_000)
         assertTrue(deep.link.requests.size >= 1)
         assertEquals(1, deep.mind.counts.wokenByHim.get())
         assertNull(deep.self.sleepsUntil)
-        assertTrue(deep.link.newestWorlds()[0].contains("he typed: \"you there?\""))
+        assertTrue(deep.link.newestWorlds()[0].contains("he typed: \"i there?\""))
     }
 
     @Test
@@ -1503,7 +1503,7 @@ class HerMindTest {
         rig.link.answer = {
             if (answered) "hush" else {
                 answered = true
-                "say: there you are"
+                "say: there i am"
             }
         }
         rig.mind.sink.offer(Typed(rig.now(), "hello?"))
@@ -1519,10 +1519,10 @@ class HerMindTest {
         advanceTimeBy(40_000)
         assertEquals(1, rig.self.backShown)
         assertEquals(1, rig.self.failedShown)
-        assertEquals("there you are", rig.self.herLines.single().text)
+        assertEquals("there i am", rig.self.herLines.single().text)
         val later = rig.link.requests.last()
         assertTrue(later.messages.any { it.text.contains("he typed: \"hello?\"") })
-        assertTrue(later.messages.any { it.text.contains("your last beat did not go through") })
+        assertTrue(later.messages.any { it.text.contains("my last beat did not go through") })
         // A beat of her own time that fails shows him nothing: nobody is waiting on it.
         rig.mind.stop()
         val alone = Rig(this, base, body = BodyFacts()).start()

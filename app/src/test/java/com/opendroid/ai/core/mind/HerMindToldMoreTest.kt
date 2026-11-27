@@ -37,8 +37,8 @@ class HerMindToldMoreTest {
         advanceTimeBy(5_000)
         assertEquals(0, rig.voice.trailOffs)
         val told = rig.link.allWorlds()
-        assertTrue(told, told.contains("he talked over you: you finished the clause you were in and went no further"))
-        assertFalse(told.contains("your voice faded at a word"))
+        assertTrue(told, told.contains("he talked over me: i finished the clause i was in and went no further"))
+        assertFalse(told.contains("my voice faded at a word"))
         assertFalse(told, Regex("""(?i)first offer|standing choice""").containsMatchIn(told))
     }
 
@@ -55,7 +55,7 @@ class HerMindToldMoreTest {
         val slowed = HerMind.slowedLine(Governor.Slowed.LIMITED)
         assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains(slowed))
         // Told once: "you, now" does not say it a second time.
-        assertFalse(rig.link.allWorlds().contains("you, now: your thinking while he talks: slowed"))
+        assertFalse(rig.link.allWorlds().contains("me, now: my thinking while he talks: slowed"))
         // A minute on the turn-down no longer holds her back: she is told her pace is back.
         advanceTimeBy(Governor.LIMITED_FOR_MILLIS + MINUTE)
         rig.mind.sink.offer(Typed(rig.now(), "still there?"))
@@ -64,7 +64,7 @@ class HerMindToldMoreTest {
         assertTrue(all, all.contains(HerMind.slowedLine(null)))
         assertEquals(1, Regex(Regex.escape(slowed)).findAll(all).count())
         assertEquals(1, Regex(Regex.escape(HerMind.slowedLine(null))).findAll(all).count())
-        assertFalse(all.contains("you, now: your thinking while he talks: at its full pace"))
+        assertFalse(all.contains("me, now: my thinking while he talks: at its full pace"))
     }
 
     @Test
@@ -76,7 +76,7 @@ class HerMindToldMoreTest {
         advanceTimeBy(5_000)
         rig.mind.sink.offer(Typed(rig.now(), "ok"))
         advanceTimeBy(5_000)
-        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("your next: line named no gap the app can read; your gap stays as it was"))
+        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("my next: line named no gap the app can read; my gap stays as it was"))
         assertEquals(Standing(), rig.self.standing)
     }
 }

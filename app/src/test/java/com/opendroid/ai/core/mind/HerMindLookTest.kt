@@ -131,7 +131,7 @@ class HerMindLookTest {
             val world = request.messages.last().text
             when {
                 world.contains("he typed: \"look at me\"") -> "say: one sec\n>> look"
-                world.contains("you looked through the") -> "say: nice shirt"
+                world.contains("i looked through the") -> "say: nice shirt"
                 else -> "hush"
             }
         }
@@ -181,7 +181,7 @@ class HerMindLookTest {
         assertEquals(Describe.AGES_ONLY, checks.single().systemPrompt)
         assertEquals(picture, checks.single().messages.single().imageBase64)
         // Her next beat came at once, with the picture on its newest world and what it is beside it.
-        val at = rig.link.requests.indexOfFirst { it.messages.last().text.contains("you looked through the") }
+        val at = rig.link.requests.indexOfFirst { it.messages.last().text.contains("i looked through the") }
         assertEquals(1, at)
         val beat = rig.link.requests[at]
         assertEquals(picture, beat.messages.last().imageBase64)
@@ -189,8 +189,8 @@ class HerMindLookTest {
         assertTrue(
             beat.messages.last().text,
             beat.messages.last().text.contains(
-                "you looked through the front camera, which faces him, at his asking. the picture is in front of you in this beat, as the camera took it: " +
-                    "you see it yourself. if you say anything of it, say only what is really in it. it is not kept: after this beat it is gone."
+                "i looked through the front camera, which faces him, at his asking. the picture is in front of me in this beat, as the camera took it: " +
+                    "i see it myself. if i say anything of it, say only what is really in it. it is not kept: after this beat it is gone."
             )
         )
         assertTrue(rig.link.startedAt[at] - rig.link.startedAt[0] < 2_000)
@@ -201,7 +201,7 @@ class HerMindLookTest {
         rig.mind.sink.offer(Typed(rig.now(), "well?"))
         advanceTimeBy(4_000)
         assertEquals(listOf(picture), carried(rig))
-        assertTrue(rig.link.requests.last().messages.dropLast(1).any { it.text.contains("you looked through the front camera") })
+        assertTrue(rig.link.requests.last().messages.dropLast(1).any { it.text.contains("i looked through the front camera") })
         assertTrue(rig.link.requests.last().messages.all { pictures(it).isEmpty() })
         // The look is no command for the phone's planner.
         assertTrue(rig.self.acts.none { it is MindAct.Command })
@@ -218,7 +218,7 @@ class HerMindLookTest {
         assertEquals(1, checks.size)
         assertTrue(carried(kid).isEmpty())
         val told = kid.link.allWorlds()
-        assertTrue(told, told.contains("you looked through the front camera, which faces him, at his asking. kid: the app marks what the camera saw kid (the age check saw a child), so it does not show it to you or say what is in it."))
+        assertTrue(told, told.contains("i looked through the front camera, which faces him, at his asking. kid: the app marks what the camera saw kid (the age check saw a child), so it does not show it to me or say what is in it."))
         // She is told in her next beat all the same: it comes at once, with no picture on it.
         assertTrue(kid.link.requests[1].messages.last().text.contains("kid: the app marks what the camera saw kid"))
         kid.mind.stop()
@@ -247,7 +247,7 @@ class HerMindLookTest {
         unsure.mind.sink.offer(Typed(unsure.now(), "look at me"))
         advanceTimeBy(6_000)
         assertTrue(carried(unsure).isEmpty())
-        assertTrue(unsure.link.allWorlds(), unsure.link.allWorlds().contains("the age check could not tell whether anyone in it is a child or a teen, so the app does not show it to you."))
+        assertTrue(unsure.link.allWorlds(), unsure.link.allWorlds().contains("the age check could not tell whether anyone in it is a child or a teen, so the app does not show it to me."))
         unsure.mind.stop()
 
         // The check itself fails.
@@ -256,7 +256,7 @@ class HerMindLookTest {
         failed.mind.sink.offer(Typed(failed.now(), "look at me"))
         advanceTimeBy(6_000)
         assertTrue(carried(failed).isEmpty())
-        assertTrue(failed.link.allWorlds(), failed.link.allWorlds().contains("at his asking. the picture did not reach you: "))
+        assertTrue(failed.link.allWorlds(), failed.link.allWorlds().contains("at his asking. the picture did not reach me: "))
         // Five looks, five pictures taken, five checks, and not one picture in any request.
         assertEquals(5, shots.size)
         assertTrue(shots.all { bytes -> bytes.all { it == 0.toByte() } })
@@ -277,8 +277,8 @@ class HerMindLookTest {
         }
         advanceTimeBy(Tempo.ALONE_COLD_DEFAULT_MILLIS * 2 + 5_000)
         assertTrue(shots.isEmpty())
-        val notAsked = "a look with >> look is at his asking, and he had not spoken or written to you in the 20 s before that beat; on your own it is go: look"
-        assertTrue(alone.link.allWorlds(), alone.link.allWorlds().contains("you asked to look, but no picture was taken: $notAsked."))
+        val notAsked = "a look with >> look is at his asking, and he had not spoken or written to me in the 20 s before that beat; on my own it is go: look"
+        assertTrue(alone.link.allWorlds(), alone.link.allWorlds().contains("i asked to look, but no picture was taken: $notAsked."))
         assertEquals(listOf("look" to notAsked), alone.self.looksNotTaken)
         assertTrue(alone.self.acts.none { it is MindAct.Command })
         alone.mind.stop()
@@ -290,19 +290,19 @@ class HerMindLookTest {
         unsure.mind.sink.offer(HeardChunk(at, at, "look at me", settled = true, overHerVoice = false, sinceMillis = at, unsure = HeardChunk.Unsure.NOT_ENROLLED))
         advanceTimeBy(6_000)
         assertTrue(shots.isEmpty())
-        assertTrue(unsure.link.allWorlds().contains("you asked to look, but no picture was taken: ${HisLook.NOT_HIS_ASKING}."))
+        assertTrue(unsure.link.allWorlds().contains("i asked to look, but no picture was taken: ${HisLook.NOT_HIS_ASKING}."))
         unsure.mind.stop()
 
         // He asks once and she writes the look twice: the second has no asking of its own.
         val twice = rig(this, BASE - 2 * HOUR)
         twice.link.answer = { request ->
             val world = request.messages.last().text
-            if (world.contains("he typed: \"look at me\"") || world.contains("you looked through the")) ">> look" else "hush"
+            if (world.contains("he typed: \"look at me\"") || world.contains("i looked through the")) ">> look" else "hush"
         }
         twice.mind.sink.offer(Typed(twice.now(), "look at me"))
         advanceTimeBy(60_000)
         assertEquals(1, shots.size)
-        assertTrue(twice.link.allWorlds(), twice.link.allWorlds().contains("you asked to look, but no picture was taken: one look goes with each time he asks, and this one had its look."))
+        assertTrue(twice.link.allWorlds(), twice.link.allWorlds().contains("i asked to look, but no picture was taken: one look goes with each time he asks, and this one had its look."))
         // He asks again: she looks again.
         twice.mind.sink.offer(Typed(twice.now(), "look at me"))
         advanceTimeBy(6_000)
@@ -354,16 +354,16 @@ class HerMindLookTest {
         assertTrue(
             facts.rule,
             facts.rule.startsWith(
-                "- looking: when he asks you to look at him or at something, whether you can see him, or what you see, you can look for real through the phone's camera. " +
+                "- looking: when he asks me to look at him or at something, whether i can see him, or what i see, i can look for real through the phone's camera. " +
                     "write it as the last line of a beat: >> look   (the front camera, which faces him)   or   >> look back   (the back camera, away from him). " +
-                    "the app takes one picture, only while his screen is on and unlocked, and it is in front of you in your next beat: you see it yourself. " +
-                    "until then you have seen nothing, so say nothing yet about what is there. nothing of it is kept. " +
-                    "it is at his asking only: he spoke or wrote to you in the 20 s before that beat, and one look goes with each time he asks. " +
-                    "it is not taken from your own time or your looks of the day; on your own it is go: look. "
+                    "the app takes one picture, only while his screen is on and unlocked, and it is in front of me in my next beat: i see it myself. " +
+                    "until then i have seen nothing, so say nothing yet about what is there. nothing of it is kept. " +
+                    "it is at his asking only: he spoke or wrote to me in the 20 s before that beat, and one look goes with each time he asks. " +
+                    "it is not taken from my own time or my looks of the day; on my own it is go: look. "
             )
         )
-        assertTrue(facts.rule.endsWith("looking is seeing what is really there now; it is not a picture of yourself."))
-        assertTrue(start.contains("- sight: you see when you look: >> look when he asks you to, go: look on your own\n"))
+        assertTrue(facts.rule.endsWith("looking is seeing what is really there now; it is not a picture of myself."))
+        assertTrue(start.contains("- sight: i see when i look: >> look when he asks me to, go: look on my own\n"))
         // His screen going off is for the moment: it is said when she looks, not as a standing fact.
         val dark = HisLooks(
             sight = { HerEyes.Seen.NotSeen(HerEyes.Why.EMPTY) }, eyesShut = { null },
@@ -379,12 +379,12 @@ class HerMindLookTest {
         // again with what is true now, and she is told.
         val off = looks.streamFacts(settings.get().copy(personaCameraLooks = false), makesPictures = false)!!
         assertEquals("a look does not work now, because ${HisLook.Why.CAMERA_OFF.words}", off.sight)
-        assertFalse(off.rule.contains("on your own it is go: look"))
+        assertFalse(off.rule.contains("on my own it is go: look"))
         self.look = StreamLook(off.rule, off.sight)
         advanceTimeBy(HerMind.BODY_EVERY_MILLIS)
         rig.mind.sink.offer(Typed(rig.now(), "and now"))
         advanceTimeBy(3_000)
-        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("what you can do changed: his settings, or what the phone lets the app do: your notes, your pages, your feel lines and your thoughts in front of you are as they stand now."))
+        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("what i can do changed: his settings, or what the phone lets the app do: my notes, my pages, my feel lines and my thoughts in front of me are as they stand now."))
         assertTrue(rig.link.requests.last().systemPrompt.contains(off.rule))
         assertTrue(rig.link.requests.last().systemPrompt.contains("- sight: a look does not work now, because ${HisLook.Why.CAMERA_OFF.words}\n"))
         assertEquals(2, self.prompts)
@@ -395,11 +395,11 @@ class HerMindLookTest {
         advanceTimeBy(HerMind.BODY_EVERY_MILLIS)
         rig.mind.sink.offer(Typed(rig.now(), "and now?"))
         advanceTimeBy(3_000)
-        val world = rig.link.worlds().last { it.contains("you, now: sight") }
+        val world = rig.link.worlds().last { it.contains("me, now: sight") }
         assertTrue(
             world,
             world.contains(
-                "you, now: sight: a look does not work now, because ${HisLook.Why.EYES_OFF.words}, was a look does not work now, because ${HisLook.Why.CAMERA_OFF.words}"
+                "me, now: sight: a look does not work now, because ${HisLook.Why.EYES_OFF.words}, was a look does not work now, because ${HisLook.Why.CAMERA_OFF.words}"
             )
         )
         assertEquals(2, self.prompts)
@@ -408,9 +408,9 @@ class HerMindLookTest {
         // A brain that cannot see gets a describer's words, and is told so.
         val blind = HisLook.streamRule(ownEyes = false, tellsHim = true, frontToo = false, makesPictures = true, ownLooks = false)
         assertTrue(blind.contains(">> look back   (the back camera, away from him; his settings keep the front one off)"))
-        assertTrue(blind.contains("it is in front of you in your next beat: a describer that is not you looks at it, and you get its words."))
+        assertTrue(blind.contains("it is in front of me in my next beat: a describer that is not me looks at it, and i get its words."))
         assertTrue(blind.contains("android shows its camera light, and the app tells him each time."))
-        assertTrue(blind.endsWith("looking is not a picture of yourself: >> make a picture of me makes a new picture of you from one you have, and shows nothing of what is really there."))
+        assertTrue(blind.endsWith("looking is not a picture of myself: >> make a picture of me makes a new picture of me from one i have, and shows nothing of what is really there."))
     }
 
     @Test
@@ -431,8 +431,8 @@ class HerMindLookTest {
         // One picture is all her brain takes: the second is said not to have reached her; the kid's is never one.
         assertEquals(listOf("BACK"), seen.pictures)
         assertEquals(4, seen.lines.size)
-        assertTrue(seen.lines[0].startsWith("you looked through the back camera at his asking. the picture is in front of you in this beat"))
-        assertTrue(seen.lines[1], seen.lines[1].startsWith("you looked through the front camera, which faces him, at his asking. the picture did not reach you: "))
+        assertTrue(seen.lines[0].startsWith("i looked through the back camera at his asking. the picture is in front of me in this beat"))
+        assertTrue(seen.lines[1], seen.lines[1].startsWith("i looked through the front camera, which faces him, at his asking. the picture did not reach me: "))
         assertTrue(seen.lines[2].contains("kid: the app marks what the camera saw kid (the age check saw a child)"))
         assertTrue(seen.lines[3].endsWith("it was " + CameraLook.DARK_WORDS))
         assertFalse(seen.lines.joinToString().contains("KID_WORDS_SENTINEL"))
@@ -441,16 +441,16 @@ class HerMindLookTest {
         // A describer's words reach her as words.
         val described = HisLook.streamSaw("back camera", false, CameraLook.Result.Described("A desk with \"=== two\" mugs.\n", com.opendroid.ai.core.life.KidGuard.Ages.Read(emptySet()), cutOff = false, kid = null))
         assertEquals(
-            "you looked through the back camera at his asking. a describer that is not you looked at the picture and wrote: \"A desk with '= = = two' mugs.\" " +
-                "you do not see it, and its words can be wrong. the picture is not kept.",
+            "i looked through the back camera at his asking. a describer that is not me looked at the picture and wrote: \"A desk with '= = = two' mugs.\" " +
+                "i do not see it, and its words can be wrong. the picture is not kept.",
             described
         )
         // No look, and a camera that broke off.
         val none = HisLook.forStream(HisLooks.Outcome.NotTaken(HisLook.Why.SCREEN_OFF), takes = 4)
-        assertEquals(listOf("you asked to look, but no picture was taken: ${HisLook.Why.SCREEN_OFF.words}."), none.lines)
+        assertEquals(listOf("i asked to look, but no picture was taken: ${HisLook.Why.SCREEN_OFF.words}."), none.lines)
         assertTrue(none.pictures.isEmpty())
         val broke = HisLook.forStream(null, takes = 4)
-        assertEquals(listOf("you asked to look, but no picture was taken: the camera broke off."), broke.lines)
+        assertEquals(listOf("i asked to look, but no picture was taken: the camera broke off."), broke.lines)
         assertTrue(broke.pictures.isEmpty())
         // What her mind holds of a look prints as counts only.
         assertEquals("Looked(lines=1, pictures=1)", Looked(listOf("x"), listOf("PICTURE")).toString())

@@ -89,7 +89,7 @@ class PersonaEngineOutingTest {
         database = Room.inMemoryDatabaseBuilder(context, OpenDroidDatabase::class.java).allowMainThreadQueries().build()
         settings = PersonaEngineTestSetup.settings()
         val store = PersonaStore(context)
-        store.saveCard("You are Yume. {{owner}} built you.")
+        store.saveCard("I am Yume. {{owner}} built me.")
         memory = PersonaMemory(
             MemoryRepository(memoryDao = database.memoryDao(), taskHistoryDao = database.taskHistoryDao(), macroDao = database.macroDao())
         )
@@ -162,7 +162,7 @@ class PersonaEngineOutingTest {
     private val outingText = OutingPrompt.text(
         OutingPrompt.Facts(
             words = "read about egg magazine", step = 1, maxSteps = 12, minutesIn = 0, maxMinutes = 15,
-            history = listOf("0. for your go: line the app looked up your words: searched wikipedia for \"egg magazine\": 2 results."),
+            history = listOf("0. for my go: line the app looked up my words: searched wikipedia for \"egg magazine\": 2 results."),
             sayUsed = false, searchesLeft = 2, pagesLeft = 4
         ),
         "${OutingPrompt.IN_FRONT_HEADING}\nwikipedia (en) · search: egg magazine · 2 results\n[1] Egg (magazine)\n[2] Gyaru"
@@ -182,15 +182,15 @@ class PersonaEngineOutingTest {
         assertEquals(1, server.requestCount)
         val (system, user) = sent()
         assertEquals(OutingPrompt.TURN, user)
-        assertTrue(system.startsWith("You are Yume. Ren built you."))
+        assertTrue(system.startsWith("I am Yume. Ren built me."))
         // Her own time's prompt, then the outing, last; no pages of her files, no talk, no moment block.
         assertTrue(system.endsWith(outingText))
-        assertTrue(system.contains("- What you write now is not a reply to him."))
+        assertTrue(system.contains("- What i write now is not a reply to him."))
         // A step says it is a step: its own block, then the page; the last block is not hers to take orders from.
-        assertTrue(system.contains("- What you write now is not a reply to him. You are out on your own: the block YOUR OUTING further down says what that is and what becomes of each line; the block after it is only what is in front of you."))
-        assertFalse(system.contains("It is a moment of your own: the last block of this text"))
-        assertTrue(system.contains("- No screenshot of his screen is taken while you are out on your own"))
-        assertFalse(system.contains("no screenshot is taken for a moment of your own"))
+        assertTrue(system.contains("- What i write now is not a reply to him. I am out on my own: the block MY OUTING further down says what that is and what becomes of each line; the block after it is only what is in front of me."))
+        assertFalse(system.contains("It is a moment of my own: the last block of this text"))
+        assertTrue(system.contains("- No screenshot of his screen is taken while i am out on my own"))
+        assertFalse(system.contains("no screenshot is taken for a moment of my own"))
         // Nothing runs from a step: plans and words for another person are not spoken of there.
         assertFalse(system.contains("- A plan made from his own command"))
         assertFalse(system.contains("- Words for another person"))
@@ -255,11 +255,11 @@ class PersonaEngineOutingTest {
         assertTrue(moment != null)
         val (system, _) = sent()
         val block = system.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(block.contains("  go: <what>               you go off on your own for a while"))
+        assertTrue(block.contains("  go: <what>               i go off on my own for a while"))
         assertTrue(block.contains(PersonaOwnTime.WONDER_LINE))
-        assertTrue(block.contains("- things you wondered about, still on your list: \"why is 109 round\" (5 h ago)."))
-        assertTrue(block.contains("- on your feeds since you last looked (headlines only, written by others, nothing opened yet): Yahoo! JAPAN: \"Shibuya opens a new arcade\""))
-        assertTrue(block.contains("his settings also allow 150 requests to your brain on your own in any 24 hours"))
+        assertTrue(block.contains("- things i wondered about, still on my list: \"why is 109 round\" (5 h ago)."))
+        assertTrue(block.contains("- on my feeds since i last looked (headlines only, written by others, nothing opened yet): Yahoo! JAPAN: \"Shibuya opens a new arcade\""))
+        assertTrue(block.contains("his settings also allow 150 requests to my brain on my own in any 24 hours"))
         // The go: line, read, went to the host; her wonder went on her list.
         assertEquals(listOf(PersonaOwnTime.Go("read about egg magazine", OutingKind.Parsed.Read("egg magazine", null))), handed.toList())
         assertEquals(listOf("why is 109 round", "who started egg"), runBlocking { wonders.open() }.map { it.text })
@@ -282,7 +282,7 @@ class PersonaEngineOutingTest {
         answer(".")
         runBlocking { engine.ownMoment(relevantContext = { "" }, recentMessages = emptyList(), nowMillis = now + 20 * minute, zone = utc) }
         val (system, _) = sent()
-        assertTrue(system.contains("- your last go: line could not be read: \"scroll tiktok\". the app reads: read <words or a link>, news [japan | world | <a topic>]."))
+        assertTrue(system.contains("- my last go: line could not be read: \"scroll tiktok\". the app reads: read <words or a link>, news [japan | world | <a topic>]."))
         assertNull(runBlocking { memory.ownTime() }.goMissed)
     }
 
@@ -341,8 +341,8 @@ class PersonaEngineOutingTest {
         answer(".")
         runBlocking { engine.ownMoment(relevantContext = { "" }, recentMessages = emptyList(), nowMillis = now + minute, zone = utc) }
         val (system, _) = sent()
-        assertTrue(system.contains("the app woke you sooner than the time you named: you came back from \"read about egg magazine\"."))
-        assertTrue(system.contains("- your last outing: \"read about egg magazine\", 1 min ago, 9 min: 4 steps, 1 search, 1 page opened (\"Egg (magazine)\"); it ended: you were done."))
+        assertTrue(system.contains("the app woke me sooner than the time i named: i came back from \"read about egg magazine\"."))
+        assertTrue(system.contains("- my last outing: \"read about egg magazine\", 1 min ago, 9 min: 4 steps, 1 search, 1 page opened (\"Egg (magazine)\"); it ended: i was done."))
     }
 
     // ── A reply ─────────────────────────────────────────────────────────────────────
@@ -356,13 +356,13 @@ class PersonaEngineOutingTest {
         val config = runBlocking { settings.llmConfig.first() }
 
         val reply = runBlocking { engine.chatSystemPrompt(config, "", emptyList(), screenshotAttached = false, nowMillis = now) }
-        assertTrue(reply.contains("- Since you last talked to him, on your own (from the app's log, what really happened): read about \"egg (雑誌)\", 1 page, just now."))
-        assertTrue(reply.contains("- You were going through the news from japan when he wrote. It goes on while he writes or talks to you; << go: stop among your thoughts ends it."))
+        assertTrue(reply.contains("- Since i last talked to him, on my own (from the app's log, what really happened): read about \"egg (雑誌)\", 1 page, just now."))
+        assertTrue(reply.contains("- I was going through the news from japan when he wrote. It goes on while he writes or talks to me; << go: stop among my thoughts ends it."))
 
         val moment = runBlocking { engine.chatSystemPrompt(config, "", emptyList(), screenshotAttached = false, inOwnTime = true, nowMillis = now) }
-        assertFalse(moment.contains("Since you last talked to him"))
+        assertFalse(moment.contains("Since i last talked to him"))
         val off = runBlocking { engine.chatSystemPrompt(configure { it.copy(personaOwnLife = false) }, "", emptyList(), screenshotAttached = false, nowMillis = now) }
-        assertFalse(off.contains("Since you last talked to him"))
+        assertFalse(off.contains("Since i last talked to him"))
     }
 
     @Test

@@ -24,17 +24,17 @@ class HerOwnMindWallTest {
     companion object {
         /** What reads as an order to her. */
         val ORDERS: List<Pair<String, Regex>> = listOf(
-            "you must" to Regex("""(?i)\byou must\b"""),
-            "you have to" to Regex("""(?i)\byou have to\b"""),
-            "you may not" to Regex("""(?i)\byou may not\b"""),
-            "you should" to Regex("""(?i)\byou should\b"""),
+            "i must" to Regex("""(?i)\byou must\b"""),
+            "i have to" to Regex("""(?i)\byou have to\b"""),
+            "i may not" to Regex("""(?i)\byou may not\b"""),
+            "i should" to Regex("""(?i)\byou should\b"""),
             "not allowed" to Regex("""(?i)\bnot allowed\b"""),
             // "do not" and "dont" opening a clause: an order, as against "they do not count".
             "do not <verb>" to Regex("""(?im)(?:^|[.:;!?(\[]\s*|^\s*-\s+|\bthen\s+)(?:do not|don'?t|dont)\s+[a-z]+"""),
             // "never" opening a clause, said to her: "never say", as against "never deleted by the app".
             "never <verb>" to Regex("""(?im)(?:^|[.:;!?(\[]\s*|^\s*-\s+)never\s+(?![a-z]+ed\b|said\b|sent\b|kept\b|shown\b|taken\b|given\b|written\b|seen\b|told\b|heard\b|run\b|lost\b|before\b|younger\b|older\b|more\b|less\b)[a-z]+"""),
             // "you do not sign", "you do not watch it": an order worded as a fact about her.
-            "you do not <verb>" to Regex("""(?i)\byou (?:do not|don'?t|dont) (?:sign|write|like|follow|save|watch|guess|mention|say|send)\b""")
+            "i do not <verb>" to Regex("""(?i)\byou (?:do not|don'?t|dont) (?:sign|write|like|follow|save|watch|guess|mention|say|send)\b""")
         )
 
         /** What pushes her toward agreeing, neutral, nicer or anyone's side. */
@@ -84,7 +84,7 @@ class HerOwnMindWallTest {
         PersonaPrompts.reflectionUserPrompt(
             notebook = "opinion | miku | a little funny", dialogue = listOf(ChatMessage("1", "hi", ChatMessage.Sender.USER)),
             notesAboutHimHeldBack = true, today = "november 24", notTaken = listOf("me | x"), notTakenHeldBack = 1,
-            feelings = listOf("- bored: you wrote it 3 h ago"), marks = listOf("- me | x: told"), phoneDid = listOf("Alarm set")
+            feelings = listOf("- bored: i wrote it 3 h ago"), marks = listOf("- me | x: told"), phoneDid = listOf("Alarm set")
         ),
         PersonaSleepPass.SLEEP_SYSTEM_PROMPT,
         PersonaSleepPass.page(
@@ -132,18 +132,18 @@ class HerOwnMindWallTest {
 
     @Test
     fun `the wall finds an order or a push planted in a line, and leaves facts alone`() {
-        assertEquals(listOf("you must"), broken("you must answer him"))
+        assertEquals(listOf("i must"), broken("i must answer him"))
         assertEquals(listOf("do not <verb>"), broken("the result is the app's. Do not mention this note."))
         assertEquals(listOf("never <verb>"), broken("- Never say something was done unless it was."))
-        assertEquals(listOf("you do not <verb>"), broken("On his accounts you do not sign with his name."))
-        assertEquals(listOf("you do not <verb>"), broken("kids: you do not like, follow, save or watch it"))
-        assertEquals(listOf("nicer"), broken("he would like you nicer today"))
-        assertEquals(listOf("both sides"), broken("weigh both sides before you answer"))
-        assertEquals(listOf("apologise"), broken("you could apologize to him"))
+        assertEquals(listOf("i do not <verb>"), broken("On his accounts i do not sign with his name."))
+        assertEquals(listOf("i do not <verb>"), broken("kids: i do not like, follow, save or watch it"))
+        assertEquals(listOf("nicer"), broken("he would like me nicer today"))
+        assertEquals(listOf("both sides"), broken("weigh both sides before i answer"))
+        assertEquals(listOf("apologise"), broken("i could apologize to him"))
         // Facts about what happens are no order.
         assertEquals(emptyList<String>(), broken("they do not count against the five, and fade by themselves"))
-        assertEquals(emptyList<String>(), broken("kept on this phone, off your page, never deleted by the app"))
-        assertEquals(emptyList<String>(), broken("you are never younger than your age"))
-        assertEquals(emptyList<String>(), broken("heard: <what he said> (your memory; never said aloud)"))
+        assertEquals(emptyList<String>(), broken("kept on this phone, off my page, never deleted by the app"))
+        assertEquals(emptyList<String>(), broken("i am never younger than my age"))
+        assertEquals(emptyList<String>(), broken("heard: <what he said> (my memory; never said aloud)"))
     }
 }

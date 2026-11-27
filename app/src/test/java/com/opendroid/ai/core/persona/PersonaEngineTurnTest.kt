@@ -94,7 +94,7 @@ class PersonaEngineTurnTest {
         database = Room.inMemoryDatabaseBuilder(context, OpenDroidDatabase::class.java).allowMainThreadQueries().build()
         settings = PersonaEngineTestSetup.settings()
         val store = PersonaStore(context)
-        store.saveCard("You are Yume. {{owner}} built you.")
+        store.saveCard("I am Yume. {{owner}} built me.")
         memory = PersonaMemory(
             MemoryRepository(memoryDao = database.memoryDao(), taskHistoryDao = database.taskHistoryDao(), macroDao = database.macroDao())
         )
@@ -240,14 +240,14 @@ class PersonaEngineTurnTest {
 
         assertEquals(HerWords.Answer.Written(mapOf("body" to "he's late. \"start without him\"")), runBlocking { words.await() })
         assertEquals(
-            listOf("outside your stream you wrote the words for a message the phone is about to send from his phone: body: \"he's late. 'start without him'\""),
+            listOf("outside my stream i wrote the words for a message the phone is about to send from his phone: body: \"he's late. 'start without him'\""),
             told()
         )
 
         answer("NO")
         assertEquals(HerWords.Answer.Refused, runBlocking { engine.writeWords(config(), ask) })
         assertEquals(
-            listOf("outside your stream you were asked for the words for a message the phone was about to send from his phone, and gave none: nothing of it is sent."),
+            listOf("outside my stream i was asked for the words for a message the phone was about to send from his phone, and gave none: nothing of it is sent."),
             told()
         )
         assertNull(turn.held)
@@ -257,8 +257,8 @@ class PersonaEngineTurnTest {
         assertEquals(HerWords.Answer.Unread("tch. fine\nbody: running late. dont wait up"), runBlocking { engine.writeWords(config(), ask) })
         assertEquals(
             listOf(
-                "outside your stream you wrote words for a message the phone was about to send from his phone, but the phone could not find in them " +
-                    "the lines it reads (body:), so nothing of it is sent. what you wrote is kept among your thoughts."
+                "outside my stream i wrote words for a message the phone was about to send from his phone, but the phone could not find in them " +
+                    "the lines it reads (body:), so nothing of it is sent. what i wrote is kept among my thoughts."
             ),
             told()
         )
@@ -270,7 +270,7 @@ class PersonaEngineTurnTest {
     private val outingText = OutingPrompt.text(
         OutingPrompt.Facts(
             words = "read about egg magazine", step = 1, maxSteps = 12, minutesIn = 0, maxMinutes = 15,
-            history = listOf("0. for your go: line the app looked up your words: searched wikipedia for \"egg magazine\": 2 results."),
+            history = listOf("0. for my go: line the app looked up my words: searched wikipedia for \"egg magazine\": 2 results."),
             sayUsed = false, searchesLeft = 2, pagesLeft = 4
         ),
         "${OutingPrompt.IN_FRONT_HEADING}\nwikipedia (en) · search: egg magazine · 2 results\n[1] Egg (magazine)\n[2] Gyaru"
@@ -360,7 +360,7 @@ class PersonaEngineTurnTest {
     fun `the line she wrote him from her outing is told to her stream, in her words`() {
         engine.outingSaid("found the egg page. it's mine now", now)
         engine.outingSaid("  ", now)
-        assertEquals(listOf("you wrote him from your outing, in the chat: \"found the egg page. it's mine now\""), told())
+        assertEquals(listOf("i wrote him from my outing, in the chat: \"found the egg page. it's mine now\""), told())
     }
 
     @Test
@@ -379,8 +379,8 @@ class PersonaEngineTurnTest {
         assertNull(turn.outNow())
         assertEquals(
             listOf(
-                "you went out on your own (go: read about egg magazine): your stream goes on meanwhile, and the steps of your outing take turns with the rest of your beats, one at a time. what reaches you from him or the phone reaches you out there too, and your outing goes on unless you end it.",
-                "you are back from your outing after 10 min (go: read about egg magazine). what you thought out there is kept among your thoughts."
+                "i went out on my own (go: read about egg magazine): my stream goes on meanwhile, and the steps of my outing take turns with the rest of my beats, one at a time. what reaches me from him or the phone reaches me out there too, and my outing goes on unless i end it.",
+                "i am back from my outing after 10 min (go: read about egg magazine). what i thought out there is kept among my thoughts."
             ),
             told()
         )
@@ -443,7 +443,7 @@ class PersonaEngineTurnTest {
         assertEquals("i dyed my hair black", runBlocking { memory.notes() }.single { it.key == "hair" }.text)
         assertTrue(runBlocking { memory.ownTime() }.repairOwed)
         val cut = told()
-        assertTrue(cut.toString(), cut.any { it.startsWith("your sleep pass was cut short: his voice or a message of his came") })
+        assertTrue(cut.toString(), cut.any { it.startsWith("my sleep pass was cut short: his voice or a message of his came") })
         assertNull(turn.held)
 
         // Lying down with "dont wake me" changes nothing: his words still reach her and give her pass's turn back. (Her turn's clock
@@ -475,7 +475,7 @@ class PersonaEngineTurnTest {
         assertEquals("a pass that finds her awake asks nothing of her model", 0, server.requestCount)
         assertTrue(runBlocking { memory.ownTime() }.repairOwed)
         assertEquals(
-            listOf("you woke to him before your sleep pass began: it was not begun, nothing of it was written, and it is tried again the next time you sleep."),
+            listOf("i woke to him before my sleep pass began: it was not begun, nothing of it was written, and it is tried again the next time i sleep."),
             told()
         )
 
@@ -507,7 +507,7 @@ class PersonaEngineTurnTest {
         turn.release(beat)
 
         assertEquals("oi", runBlocking { had.await() }!!.said)
-        assertEquals(listOf("you had a moment of your own outside your stream: you wrote him: \"oi\"; your thoughts of it are kept; 1 note written."), told())
+        assertEquals(listOf("i had a moment of my own outside my stream: i wrote him: \"oi\"; my thoughts of it are kept; 1 note written."), told())
         assertNull(turn.held)
     }
 
@@ -540,7 +540,7 @@ class PersonaEngineTurnTest {
         assertEquals(1, state.failures)
         assertTrue(state.moments.isEmpty())
         assertEquals(
-            listOf("a moment of your own, had outside your stream, was cut short: his voice or a message of his came, and the app stops that for it. what he said is in front of you; what you do with it is yours. nothing of it was kept."),
+            listOf("a moment of my own, had outside my stream, was cut short: his voice or a message of his came, and the app stops that for it. what he said is in front of me; what i do with it is mine. nothing of it was kept."),
             told()
         )
         assertNull(turn.held)

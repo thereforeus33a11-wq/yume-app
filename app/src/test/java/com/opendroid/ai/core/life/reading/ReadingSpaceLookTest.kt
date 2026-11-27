@@ -91,7 +91,7 @@ class ReadingSpaceLookTest {
         eyes.seen.addLast(described("A magazine cover with three women in bright makeup.", "ages: adult"))
         val did = space.run(OutingStep.Verb.Look(1))
         assertTrue(did.looked)
-        assertEquals("looked at picture 1: what the describer wrote is in front of you", did.line)
+        assertEquals("looked at picture 1: what the describer wrote is in front of me", did.line)
         assertEquals(listOf(Describe.Source.PAGE_IMAGE), eyes.described.map { it.second })
         assertEquals(listOf("https://site.example/lead.jpg"), sources.images.toList())
         // The bytes reached the describer, and are zeroed once it is done.
@@ -99,11 +99,11 @@ class ReadingSpaceLookTest {
         assertTrue(sources.given.single().all { it == 0.toByte() })
         assertEquals(5, space.looksLeft)
         val front = OutingPrompt.inFront(space.view)
-        assertTrue(front, front.contains("picture 1 (described for you by the app's describer; you do not see it, and it can be wrong): A magazine cover with three women in bright makeup."))
+        assertTrue(front, front.contains("picture 1 (described for me by the app's describer; i do not see it, and it can be wrong): A magazine cover with three women in bright makeup."))
         // A second look at the same picture costs nothing.
-        assertEquals("you looked at picture 1 already: what came of it is in front of you", space.run(OutingStep.Verb.Look(1)).line)
+        assertEquals("i looked at picture 1 already: what came of it is in front of me", space.run(OutingStep.Verb.Look(1)).line)
         assertEquals(1, eyes.described.size)
-        assertEquals("there is no picture 2 in front of you", space.run(OutingStep.Verb.Look(2)).line)
+        assertEquals("there is no picture 2 in front of me", space.run(OutingStep.Verb.Look(2)).line)
     }
 
     @Test
@@ -131,9 +131,9 @@ class ReadingSpaceLookTest {
         space.begin(OutingKind.Parsed.Read("https://site.example/egg", "https://site.example/egg"))
         assertFalse(space.hasEyes)
         assertEquals(0, space.looksLeft)
-        assertEquals("you have no eyes on this outing, so nothing was looked at", space.run(OutingStep.Verb.Look(1)).line)
+        assertEquals("i have no eyes on this outing, so nothing was looked at", space.run(OutingStep.Verb.Look(1)).line)
         assertTrue(sources.images.isEmpty())
-        assertEquals("you have no eyes on this outing, so nothing was looked at", space(looks = 0).run(OutingStep.Verb.Look(1)).line)
+        assertEquals("i have no eyes on this outing, so nothing was looked at", space(looks = 0).run(OutingStep.Verb.Look(1)).line)
     }
 
     @Test
@@ -196,7 +196,7 @@ class ReadingSpaceLookTest {
         assertFalse(space.canFollow)
         val front = OutingPrompt.inFront(space.view)
         // The mark and why only: the describer's words about a kid are withheld.
-        assertTrue(front, front.contains("picture 1: kid: the app marks this picture kid (the describer saw a child), so it does not show you the describer's words."))
+        assertTrue(front, front.contains("picture 1: kid: the app marks this picture kid (the describer saw a child), so it does not show me the describer's words."))
         assertFalse(front.contains("A playground with a slide"))
         assertTrue(front.contains("kid: the app marks this page as by or about a child or a teen (the describer saw a child). it is not followed."))
         assertEquals("skipped: a kid (the describer saw a child)", space.run(OutingStep.Verb.Follow(null)).line)

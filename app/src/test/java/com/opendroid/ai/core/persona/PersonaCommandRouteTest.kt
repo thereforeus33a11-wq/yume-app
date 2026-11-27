@@ -31,7 +31,7 @@ class PersonaCommandRouteTest {
         i think he works too late
     """.trimIndent()
 
-    private val ownWords = "text nene: where are you"
+    private val ownWords = "text nene: where are me"
     private val fromHerNotes = "text nene: he keeps bees and sells honey at the saturday market"
 
     private fun route(config: LLMConfig, command: String = ownWords) =

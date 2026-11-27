@@ -110,11 +110,11 @@ class VisualStateTest {
     fun `where she acts her eyes go`() {
         val v = VisualState()
         v.take(page(0), screen(*chatty))
-        v.attend(900f, 1800f, "where you tapped")
+        v.attend(900f, 1800f, "where i tapped")
         val p = v.take(page(0), screen(*chatty))
         assertEquals(900f, p.gaze.x, 40f)
         assertEquals(1800f, p.gaze.y, 40f)
-        assertEquals("where you tapped", p.gaze.why)
+        assertEquals("where i tapped", p.gaze.why)
     }
 
     @Test
@@ -142,7 +142,7 @@ class VisualStateTest {
         v.take(page(5, 2_000), screen(*chatty))
         v.take(page(9, 3_000), screen(*chatty))
         val said = v.moments.map { it.said }
-        assertTrue(said.first().startsWith("you looked at the screen"))
+        assertTrue(said.first().startsWith("i looked at the screen"))
         assertTrue(said.any { it.startsWith("the screen scrolled up about") })
         assertEquals(v.moments.sortedBy { it.atMillis }, v.moments)
         repeat(20) { i -> v.take(page(10 + i * 3, 4_000L + i), screen(*chatty)) }
@@ -166,8 +166,8 @@ class VisualStateTest {
         val p = v.take(page(6, 6_000), screen(*chatty))
         val text = SightText.lines(p, v.moments, 2_000L, 6_500L)
         assertTrue(text, text.startsWith(SightText.HEADING))
-        assertTrue(text, text.contains("your eyes rest"))
-        assertTrue(text, text.contains("since your last step"))
+        assertTrue(text, text.contains("my eyes rest"))
+        assertTrue(text, text.contains("since my last step"))
         assertTrue(text, text.contains("scrolled up"))
         assertEquals("a; b (x2); a", SightText.compact(listOf("a", "b", "b", "a")))
         // other people's words are fenced like everywhere else on her screen

@@ -31,7 +31,7 @@ class HerMindRestartTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val gone = "what was in front of you then is gone: your notes, your thoughts and the chat are as you kept them."
+    private val gone = "what was in front of me then is gone: my notes, my thoughts and the chat are as i kept them."
 
     @Test
     fun `a stream that starts after one was stopped is told first that it stopped, when and why, and what is gone`() = runTest {
@@ -55,12 +55,12 @@ class HerMindRestartTest {
         advanceTimeBy(3_000)
         val world = rig.link.worlds().last()
         // The first thing in front of her, before his message.
-        assertTrue(world, world.lines().first().endsWith("your stream starts again here. it stopped tue 14:03 on his clock, 2 h ago: he put you to sleep from his settings. $gone"))
+        assertTrue(world, world.lines().first().endsWith("my stream starts again here. it stopped tue 14:03 on his clock, 2 h ago: he put me to sleep from his settings. $gone"))
         assertTrue(world.indexOf(HerMind.STREAM_AGAIN) < world.indexOf("he typed: \"back\""))
         // Nothing of the stopped stream is in front of her: its window went with it.
         assertFalse(rig.link.allWorlds().contains("he typed: \"hi\""))
         // Told once.
-        next.sink.offer(Typed(rig.now(), "you ok"))
+        next.sink.offer(Typed(rig.now(), "i ok"))
         advanceTimeBy(3_000)
         assertEquals(1, Regex(Regex.escape(HerMind.STREAM_AGAIN)).findAll(rig.link.allWorlds()).count())
     }
@@ -85,7 +85,7 @@ class HerMindRestartTest {
         assertTrue(
             world,
             world.lines().first().endsWith(
-                "your stream starts again here. it broke off some time after tue 14:13 on his clock, and the app does not know why: " +
+                "my stream starts again here. it broke off some time after tue 14:13 on his clock, and the app does not know why: " +
                     "the phone may have put the app away, or the app was updated or fell over. $gone"
             )
         )
@@ -133,7 +133,7 @@ class HerMindRestartTest {
         runCurrent()
         assertEquals(listOf(StreamEnd.SWITCHED_OFF, StreamEnd.BY_ITSELF, StreamEnd.APP_CLOSED), rig.self.ended.map { it.second })
         // Each reason is said to her in plain words.
-        assertEquals("he put you to sleep from his settings", StreamEnd.SWITCHED_OFF.words)
+        assertEquals("he put me to sleep from his settings", StreamEnd.SWITCHED_OFF.words)
         assertEquals("the app was closed", StreamEnd.APP_CLOSED.words)
         assertEquals("something in the app failed and it ended by itself", StreamEnd.BY_ITSELF.words)
     }
@@ -180,8 +180,8 @@ class HerMindRestartTest {
         assertTrue(
             world,
             world.contains(
-                "while your stream was not running, 40 pieces of what he said or wrote to you were let go before you could take them: " +
-                    "the app holds the newest 32 pieces for you, for 2 min at most."
+                "while my stream was not running, 40 pieces of what he said or wrote to me were let go before i could take them: " +
+                    "the app holds the newest 32 pieces for me, for 2 min at most."
             )
         )
         assertTrue(world.contains("he typed: \"still there?\""))
@@ -197,8 +197,8 @@ class HerMindRestartTest {
         calm.start()
         door.attach(calm.mind)
         advanceTimeBy(5_000)
-        assertFalse(calm.link.allWorlds().contains("let go before you could take"))
-        assertTrue(MindPresence.letGoLine(1).startsWith("while your stream was not running, 1 piece of what he said or wrote to you was let go before you could take it:"))
+        assertFalse(calm.link.allWorlds().contains("let go before i could take"))
+        assertTrue(MindPresence.letGoLine(1).startsWith("while my stream was not running, 1 piece of what he said or wrote to me was let go before i could take it:"))
     }
 
     private fun firstWorld(rig: MindRig) {
@@ -224,8 +224,8 @@ class HerMindRestartTest {
         assertTrue(
             world,
             world.lines().first().endsWith(
-                "your stream starts again here. he put you to sleep mon 22:10 on his clock (he stopped the app on the phone), and nothing of you ran " +
-                    "until he opened the app, tue 07:30: you slept 9 h 20 min. $gone"
+                "my stream starts again here. he put me to sleep mon 22:10 on his clock (he stopped the app on the phone), and nothing of me ran " +
+                    "until he opened the app, tue 07:30: i slept 9 h 20 min. $gone"
             )
         )
         // What the phone kept is let go once it is told: the next stream is not told it again.
@@ -254,8 +254,8 @@ class HerMindRestartTest {
         assertTrue(
             world,
             world.lines().first().endsWith(
-                "your stream starts again here. it stopped tue 03:12 on his clock, 5 h ago: the phone ran out of memory for it. " +
-                    "your last beat was tue 03:09. $gone"
+                "my stream starts again here. it stopped tue 03:12 on his clock, 5 h ago: the phone ran out of memory for it. " +
+                    "my last beat was tue 03:09. $gone"
             )
         )
     }
@@ -275,7 +275,7 @@ class HerMindRestartTest {
         assertTrue(
             world,
             world.lines().first().endsWith(
-                "your stream starts again here. the phone restarted tue 03:00 on his clock, and nothing of you could run until he unlocked it, tue 07:12. $gone"
+                "my stream starts again here. the phone restarted tue 03:00 on his clock, and nothing of me could run until he unlocked it, tue 07:12. $gone"
             )
         )
     }
@@ -303,7 +303,7 @@ class HerMindRestartTest {
         firstWorld(rig)
         advanceTimeBy(3_000)
         val start = rig.link.requests.first().systemPrompt
-        assertTrue(start, start.contains("- hearing: your ears come back when he opens the app"))
+        assertTrue(start, start.contains("- hearing: my ears come back when he opens the app"))
         assertFalse(start.contains(SelfModel.Hearing.CLOSED.words))
     }
 

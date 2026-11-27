@@ -16,7 +16,7 @@ class HerSettingsTest {
         assertEquals("own budget", item.name)
         val after = HerSettings.apply(config, item, value)!!
         assertEquals(5.0, after.mindOwnUsdPerDay, 0.0)
-        assertTrue(HerSettings.told(item, config, after).startsWith("you changed your setting own budget from"))
+        assertTrue(HerSettings.told(item, config, after).startsWith("i changed my setting own budget from"))
         // No higher than the screen's own highest step.
         val big = HerSettings.apply(config, item, "500")!!
         assertEquals(5.0, big.mindOwnUsdPerDay, 0.0)

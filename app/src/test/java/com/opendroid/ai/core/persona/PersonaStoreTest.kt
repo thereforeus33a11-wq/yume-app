@@ -39,8 +39,8 @@ class PersonaStoreTest {
 
     @Test
     fun `without an edit she runs on the built-in card and there is nothing to say`() {
-        val store = store("You are Yume.\n")
-        assertEquals("You are Yume.\n", store.card())
+        val store = store("I am Yume.\n")
+        assertEquals("I am Yume.\n", store.card())
         assertFalse(store.hasOverride())
         assertEquals(EditBase.NONE, store.editBase())
         // A build that ships no card has no persona.
@@ -49,66 +49,66 @@ class PersonaStoreTest {
 
     @Test
     fun `a saved edit is what she runs on, and it knows which built-in card it was made on`() {
-        val store = store("You are Yume.\n")
-        store.saveCard("  You are Yume, and you keep bees.  ")
+        val store = store("I am Yume.\n")
+        store.saveCard("  I am Yume, and i keep bees.  ")
 
-        assertEquals("You are Yume, and you keep bees.\n", store.card())
+        assertEquals("I am Yume, and i keep bees.\n", store.card())
         assertTrue(store.hasOverride())
         assertEquals(EditBase.CURRENT, store.editBase())
         // The same version, started again: still nothing to say.
-        assertEquals(EditBase.CURRENT, store("You are Yume.\n").editBase())
+        assertEquals(EditBase.CURRENT, store("I am Yume.\n").editBase())
     }
 
     @Test
     fun `a newer built-in card is noticed instead of being shadowed in silence`() {
-        store("You are Yume.\n").saveCard("You are Yume, and you keep bees.")
+        store("I am Yume.\n").saveCard("I am Yume, and i keep bees.")
 
         // The app is updated and ships another card.
-        val updated = store("You are Yume. You say what you want.\n")
-        assertEquals("You are Yume, and you keep bees.\n", updated.card())
+        val updated = store("I am Yume. I say what i want.\n")
+        assertEquals("I am Yume, and i keep bees.\n", updated.card())
         assertEquals(EditBase.CHANGED, updated.editBase())
 
         // Saving the edit again does not settle it: it still stands on the old card.
-        updated.saveCard("You are Yume, and you keep bees and chickens.")
+        updated.saveCard("I am Yume, and i keep bees and chickens.")
         assertEquals(EditBase.CHANGED, updated.editBase())
     }
 
     @Test
     fun `keep mine records the new built-in card, until it changes once more`() {
-        store("You are Yume.\n").saveCard("You are Yume, and you keep bees.")
-        val updated = store("You are Yume. You say what you want.\n")
+        store("I am Yume.\n").saveCard("I am Yume, and i keep bees.")
+        val updated = store("I am Yume. I say what i want.\n")
 
         updated.keepEdit()
 
         assertEquals(EditBase.CURRENT, updated.editBase())
-        assertEquals("You are Yume, and you keep bees.\n", updated.card())
-        assertEquals(EditBase.CURRENT, store("You are Yume. You say what you want.\n").editBase())
-        assertEquals(EditBase.CHANGED, store("You are Yume. Third version.\n").editBase())
+        assertEquals("I am Yume, and i keep bees.\n", updated.card())
+        assertEquals(EditBase.CURRENT, store("I am Yume. I say what i want.\n").editBase())
+        assertEquals(EditBase.CHANGED, store("I am Yume. Third version.\n").editBase())
     }
 
     @Test
     fun `use the new one removes the edit and its record`() {
-        store("You are Yume.\n").saveCard("You are Yume, and you keep bees.")
-        val updated = store("You are Yume. You say what you want.\n")
+        store("I am Yume.\n").saveCard("I am Yume, and i keep bees.")
+        val updated = store("I am Yume. I say what i want.\n")
 
         updated.saveCard("")
 
-        assertEquals("You are Yume. You say what you want.\n", updated.card())
+        assertEquals("I am Yume. I say what i want.\n", updated.card())
         assertFalse(updated.hasOverride())
         assertEquals(EditBase.NONE, updated.editBase())
         assertEquals(emptyList<String>(), directory.list().orEmpty().toList())
         // An edit made now is made on the card of this version.
-        updated.saveCard("You are Yume. You say what you want, loudly.")
+        updated.saveCard("I am Yume. I say what i want, loudly.")
         assertEquals(EditBase.CURRENT, updated.editBase())
     }
 
     @Test
     fun `an edit saved before the record existed is said to be unknown, not unchanged`() {
         directory.mkdirs()
-        File(directory, "card.md").writeText("You are Yume, and you keep bees.\n")
+        File(directory, "card.md").writeText("I am Yume, and i keep bees.\n")
 
-        val store = store("You are Yume. You say what you want.\n")
-        assertEquals("You are Yume, and you keep bees.\n", store.card())
+        val store = store("I am Yume. I say what i want.\n")
+        assertEquals("I am Yume, and i keep bees.\n", store.card())
         assertEquals(EditBase.UNKNOWN, store.editBase())
 
         store.keepEdit()
@@ -118,21 +118,21 @@ class PersonaStoreTest {
     @Test
     fun `an edit that says what the built-in card says shadows nothing`() {
         directory.mkdirs()
-        File(directory, "card.md").writeText("You are Yume.\n\n")
-        assertEquals(EditBase.CURRENT, store("You are Yume.\n").editBase())
+        File(directory, "card.md").writeText("I am Yume.\n\n")
+        assertEquals(EditBase.CURRENT, store("I am Yume.\n").editBase())
     }
 
     @Test
     fun `a card saved into a build that ships none is hers, with nothing to hold it against`() {
         val store = store("")
-        store.saveCard("You are Yume.")
-        assertEquals("You are Yume.\n", store.card())
+        store.saveCard("I am Yume.")
+        assertEquals("I am Yume.\n", store.card())
         assertEquals(EditBase.NONE, store.editBase())
     }
 
     @Test
     fun `the card on disk is always whole, and nothing is left beside it`() {
-        val store = store("You are Yume.\n")
+        val store = store("I am Yume.\n")
         store.saveCard("first edit")
         store.saveCard("second edit")
 
@@ -142,7 +142,7 @@ class PersonaStoreTest {
 
     @Test
     fun `every change to the saved card is counted, so a screen can ask again who talks`() {
-        val store = store("You are Yume.\n")
+        val store = store("I am Yume.\n")
         val start = store.changes.value
         store.saveCard("an edit")
         assertEquals(start + 1, store.changes.value)
@@ -154,8 +154,8 @@ class PersonaStoreTest {
 
     @Test
     fun `a write that fails is reported and leaves the card she runs on as it was`() {
-        val store = store("You are Yume.\n")
-        assertEquals("You are Yume.\n", store.card())
+        val store = store("I am Yume.\n")
+        assertEquals("I am Yume.\n", store.card())
         // Nothing can be written below a file that stands where the directory should be.
         directory.parentFile!!.mkdirs()
         directory.writeText("in the way")
@@ -168,7 +168,7 @@ class PersonaStoreTest {
             // Reported to the caller, which shows it on the screen.
         }
 
-        assertEquals("You are Yume.\n", store.card())
+        assertEquals("I am Yume.\n", store.card())
         assertFalse(store.hasOverride())
         assertEquals(before, store.changes.value)
     }
@@ -177,7 +177,7 @@ class PersonaStoreTest {
 
     @Test
     fun `his wording of what lies under her is whole on disk, and nothing is left beside it`() {
-        val store = store("You are Yume.\n")
+        val store = store("I am Yume.\n")
         assertEquals(null, store.savedUnderText())
 
         store.saveUnderText("  She grew up above a harbour.  ")
@@ -193,7 +193,7 @@ class PersonaStoreTest {
 
     @Test
     fun `a wording that cannot be written leaves the one saved before as it was`() {
-        val store = store("You are Yume.\n")
+        val store = store("I am Yume.\n")
         store.saveUnderText("She grew up above a harbour.")
         // A new text is written beside the saved one before it takes its place. The
         // storage does not take it: a folder stands where it would be written.

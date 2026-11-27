@@ -10,16 +10,16 @@ import kotlin.math.abs
  */
 object SightText {
 
-    const val HEADING = "=== YOUR SIGHT (live from his screen, looked at about once a second while you are on it) ==="
+    const val HEADING = "=== MY SIGHT (live from his screen, looked at about once a second while i am on it) ==="
 
     /** The lines for [percept], with the [moments] since her last step and the older ones before them. */
     fun lines(percept: Percept, moments: List<Moment>, lastStepAt: Long, nowMillis: Long): String = buildString {
         append(HEADING).append('\n')
         val at = VisualState.zoneOf(percept.gaze.x, percept.gaze.y, percept.width, percept.height)
         if (percept.fovea.isEmpty()) {
-            append("your eyes rest ").append(at).append(": nothing with words on it there.\n")
+            append("my eyes rest ").append(at).append(": nothing with words on it there.\n")
         } else {
-            append("your eyes rest ").append(at).append(" (").append(percept.gaze.why).append("); sharp there: ")
+            append("my eyes rest ").append(at).append(" (").append(percept.gaze.why).append("); sharp there: ")
             append(percept.fovea.joinToString(" · ") { OutingPrompt.fenced(it.shownLabel.lineSequence().first().take(40)) })
             append('\n')
         }
@@ -30,7 +30,7 @@ object SightText {
         val since = moments.filter { it.atMillis > lastStepAt }
         val before = moments.filter { it.atMillis <= lastStepAt }.takeLast(3)
         if (since.isNotEmpty()) {
-            append("since your last step (").append(((nowMillis - lastStepAt).coerceAtLeast(0) / 1_000)).append(" s): ")
+            append("since my last step (").append(((nowMillis - lastStepAt).coerceAtLeast(0) / 1_000)).append(" s): ")
             append(compact(since.map { it.said })).append('\n')
         }
         if (before.isNotEmpty()) {

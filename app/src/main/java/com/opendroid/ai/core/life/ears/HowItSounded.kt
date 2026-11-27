@@ -86,7 +86,7 @@ class HowItSounded(
         }
         if (m != null && m.pauses >= HESITANT_PAUSES) out += if (m.pauses == HESITANT_PAUSES) "with a couple of stops" else "with several stops"
         pauseBeforeMillis?.let { if (it >= LONG_PAUSE_MILLIS) out += if (it >= VERY_LONG_PAUSE_MILLIS) "after a long pause" else "after a pause" }
-        afterHerMillis?.let { if (it >= LONG_PAUSE_MILLIS) out += if (it >= VERY_LONG_PAUSE_MILLIS) "a while after your line ended" else "a moment after your line ended" }
+        afterHerMillis?.let { if (it >= LONG_PAUSE_MILLIS) out += if (it >= VERY_LONG_PAUSE_MILLIS) "a while after my line ended" else "a moment after my line ended" }
         return out
     }
 

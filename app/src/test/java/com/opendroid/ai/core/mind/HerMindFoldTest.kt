@@ -19,7 +19,7 @@ import org.junit.Test
  */
 class HerMindFoldTest {
 
-    private val wholeAsk = Compaction.wholeAsk("SINCE").substringBefore(" what you write")
+    private val wholeAsk = Compaction.wholeAsk("SINCE").substringBefore(" what i write")
     private val pieceAsk = Compaction.pieceAsk("FROM", "TO").substringBefore(" FROM")
 
     /** A line of the app's long enough that a few of them fill her window: about 2,000 tokens. */
@@ -53,7 +53,7 @@ class HerMindFoldTest {
         assertTrue("fillers: $n", n in 5..25)
         // The fold: one beat, asked with the app's line, with the room of a whole fold, in her own time.
         val fold = folds(rig).single()
-        assertTrue(fold.messages.last().text.contains("$wholeAsk what you write in this beat, if anything, takes the place of everything since"))
+        assertTrue(fold.messages.last().text.contains("$wholeAsk what i write in this beat, if anything, takes the place of everything since"))
         assertEquals(BeatPrompt.WHOLE_TOKENS, fold.maxTokens)
         assertTrue(fold.own)
         // She was given everything to fold: every pair of her window rides in the request.
@@ -121,7 +121,7 @@ class HerMindFoldTest {
 
     @Test
     fun `a note of hers a beat brought up comes up again with its subject once a piece fold has folded that beat, and not in the beat right after`() = runTest {
-        val miku = HerNotes(com.opendroid.ai.core.persona.PersonaNotes.BEAT_HEADING + "\n- opinion | miku | dasai (written 3 weeks ago, from your archive)", setOf("yume.opinion.miku"))
+        val miku = HerNotes(com.opendroid.ai.core.persona.PersonaNotes.BEAT_HEADING + "\n- opinion | miku | dasai (written 3 weeks ago, from my archive)", setOf("yume.opinion.miku"))
         val self = RigSelf().apply { notesBy = mapOf("miku" to miku) }
         val rig = MindRig(this, BASE, self = self)
         cold(rig)
@@ -160,7 +160,7 @@ class HerMindFoldTest {
         rig.link.answer = { request -> if (request.messages.last().text.contains(wholeAsk)) { asked++; "" } else "<< reading on" }
         rig.start()
         // He wrote to her earlier, and she left it on read.
-        rig.mind.sink.offer(Typed(rig.now(), "oi you remember what nene said"))
+        rig.mind.sink.offer(Typed(rig.now(), "oi i remember what nene said"))
         advanceTimeBy(5 * MINUTE)
         var n = 0
         while (asked == 0 && n < 40) {
@@ -175,9 +175,9 @@ class HerMindFoldTest {
         assertFalse(after.messages.any { it.text.contains("filler 0 ") })
         assertTrue(after.messages.any { it.text.contains(BeatPrompt.STRETCH_THINNED) || it.text.contains(BeatPrompt.STRETCH_THINNED_HIS_STAY) })
         assertTrue(after.messages.any { it.sender == ChatMessage.Sender.AGENT && it.text.contains("<< reading on") })
-        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("was past what fits: no words of yours came to keep it, so it is no longer in front of you as it was. what he typed to you there"))
+        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("was past what fits: no words of mine came to keep it, so it is no longer in front of me as it was. what he typed to me there"))
         // What he typed to her is still in front of her: his words are not let go because her window was full.
-        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("he typed: \"oi you remember what nene said\""))
+        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("he typed: \"oi i remember what nene said\""))
         // Only as far as makes room: the newest of it is in front of her as it came.
         assertTrue(rig.link.allWorlds().contains("filler ${n - 1} "))
         // The same ask does not come again for that stretch: not after two minutes, not after ten.
@@ -202,9 +202,9 @@ class HerMindFoldTest {
         advanceTimeBy(MINUTE + 5_000)
         // All of her window is in front of her as it was, and nothing tells her it was thinned or that the words were hers to give.
         assertTrue(rig.link.requests.last().messages.any { it.text.contains("filler 0 ") })
-        assertFalse(rig.link.allWorlds().contains("no words of yours came to keep it"))
+        assertFalse(rig.link.allWorlds().contains("no words of mine came to keep it"))
         assertFalse(rig.link.allWorlds().contains(BeatPrompt.STRETCH_THINNED))
-        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("your last beat did not go through"))
+        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("my last beat did not go through"))
         // The ask never reached her: it goes again after the wait, as any beat that did not go through.
         advanceTimeBy(5 * MINUTE)
         assertTrue("tries: $tries", tries >= 2)
@@ -228,13 +228,13 @@ class HerMindFoldTest {
         val after = rig.link.requests.last().messages
         assertTrue(after[0].text, after[0].text.contains(HerMind.WHOLE_FOLDED))
         assertEquals(kept, after[1].text)
-        assertFalse(rig.link.allWorlds().contains("no words of yours came to keep it"))
+        assertFalse(rig.link.allWorlds().contains("no words of mine came to keep it"))
     }
 
     @Test
     fun `on the clock alone, under the limit, a fold that gets nothing leaves every pair as it was, tells her nothing was thinned, and comes again in its hour`() = runTest {
         val rig = MindRig(this, BASE, body = BodyFacts(), self = RigSelf().apply { standing = Standing(chosenGapMillis = 10 * MINUTE) })
-        val clock = "is in front of you as it came, and it still fits"
+        val clock = "is in front of me as it came, and it still fits"
         var asked = 0
         rig.link.answer = { request -> if (request.messages.last().text.contains(clock)) { asked++; "" } else "<< reading on" }
         rig.start()
@@ -243,13 +243,13 @@ class HerMindFoldTest {
         assertEquals(1, asked)
         // Worded as what is so: it fits, and nothing from her leaves it as it is.
         val ask = folds(rig).single().messages.last().text
-        assertTrue(ask, ask.contains("if you write nothing, it stays in front of you as it is."))
+        assertTrue(ask, ask.contains("if i write nothing, it stays in front of me as it is."))
         assertFalse(ask.contains("past what fits"))
         advanceTimeBy(11 * MINUTE)
         assertEquals(0, rig.mind.counts.compactions.get())
         assertTrue(rig.link.requests.last().messages.any { it.text.contains("filler 0 ") })
         assertFalse(rig.link.allWorlds().contains(BeatPrompt.STRETCH_THINNED))
-        assertFalse(rig.link.allWorlds().contains("no words of yours came to keep it"))
+        assertFalse(rig.link.allWorlds().contains("no words of mine came to keep it"))
         // Its hour comes round again.
         advanceTimeBy(65 * MINUTE)
         assertEquals(2, asked)
@@ -286,7 +286,7 @@ class HerMindFoldTest {
 
     @Test
     fun `a note of hers a beat brought up comes up again with its subject once that beat was thinned, and not in the beat right after`() = runTest {
-        val miku = HerNotes(com.opendroid.ai.core.persona.PersonaNotes.BEAT_HEADING + "\n- opinion | miku | dasai (written 3 weeks ago, from your archive)", setOf("yume.opinion.miku"))
+        val miku = HerNotes(com.opendroid.ai.core.persona.PersonaNotes.BEAT_HEADING + "\n- opinion | miku | dasai (written 3 weeks ago, from my archive)", setOf("yume.opinion.miku"))
         val self = RigSelf().apply { notesBy = mapOf("miku" to miku) }
         val rig = MindRig(this, BASE, self = self)
         cold(rig)
@@ -339,7 +339,7 @@ class HerMindFoldTest {
         val world = rig.link.requests.last().messages.last().text
         assertTrue(world.contains("he typed: \"hey\""))
         assertTrue(world, world.contains(HerMind.foldGaveWayLine(HerMind.FOLD_FOR_TYPED)))
-        assertTrue(world.contains("your folding of your stream into your own words gave way before it was done (he wrote): nothing was folded"))
+        assertTrue(world.contains("my folding of my stream into my own words gave way before it was done (he wrote): nothing was folded"))
         // All of her window is still in front of her as it was.
         assertTrue(rig.link.requests.last().messages.any { it.text.contains("filler 0 ") })
     }

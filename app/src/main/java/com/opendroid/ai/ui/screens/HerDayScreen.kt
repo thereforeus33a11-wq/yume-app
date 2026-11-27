@@ -41,17 +41,17 @@ import com.opendroid.ai.ui.viewmodel.HerDayViewModel
 
 /** Over the list: what it is made of, and what it never holds. */
 internal const val HER_DAY_HINT =
-    "What she did on her own, from the app's log: when, where, the titles of the pages she opened, her search " +
-        "words, the commands she gave the phone, counts and model calls, and how each ended. What she thought, " +
+    "What i did on my own, from the app's log: when, where, the titles of the pages i opened, my search " +
+        "words, the commands i gave the phone, counts and requests to my brain, and how each ended. What i thought, " +
         "noted or felt is never in it. Entries older than 90 days go by themselves."
 
 /** Asked before the log is cleared: what goes, and what stays. */
 internal const val HER_DAY_CLEAR_CONFIRM =
-    "Every entry of her day is deleted from this phone, except an outing still running. Her notes, her thoughts, " +
-        "her wonders and the count of her calls on her own stay as they are."
+    "Every entry of my day is deleted from this phone, except an outing still running. My notes, my thoughts, " +
+        "my wonders and the count of my calls on my own stay as they are."
 
 /** What the list says while there is nothing in it. */
-internal const val HER_DAY_EMPTY = "Nothing yet: she has done nothing on her own that the log keeps."
+internal const val HER_DAY_EMPTY = "Nothing yet: i have done nothing on my own that the log keeps."
 
 /**
  * "Her day": what she did on her own, day by day, newest first, with a Clear button that
@@ -66,7 +66,7 @@ fun HerDayScreen(viewModel: HerDayViewModel, onNavigateBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Text(
-                        text = "HER DAY",
+                        text = "MY DAY",
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary,
@@ -103,7 +103,7 @@ fun HerDayScreen(viewModel: HerDayViewModel, onNavigateBack: () -> Unit) {
                 onClick = { confirmClear = true },
                 enabled = days.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Clear her day", color = AccentRed) }
+            ) { Text("Clear my day", color = AccentRed) }
             if (days.isEmpty()) {
                 Text(text = HER_DAY_EMPTY, fontSize = 12.sp, color = TextSecondary)
                 return@Column
@@ -134,7 +134,7 @@ fun HerDayScreen(viewModel: HerDayViewModel, onNavigateBack: () -> Unit) {
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("Clear her day?") },
+            title = { Text("Clear my day?") },
             text = { Text(HER_DAY_CLEAR_CONFIRM) },
             confirmButton = {
                 TextButton(onClick = {

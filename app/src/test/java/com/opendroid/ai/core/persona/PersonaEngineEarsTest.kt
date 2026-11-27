@@ -76,7 +76,7 @@ class PersonaEngineEarsTest {
         database = Room.inMemoryDatabaseBuilder(context, OpenDroidDatabase::class.java).allowMainThreadQueries().build()
         settings = PersonaEngineTestSetup.settings()
         val store = PersonaStore(context)
-        store.saveCard("You are Yume. {{owner}} built you.")
+        store.saveCard("I am Yume. {{owner}} built me.")
         memory = PersonaMemory(
             MemoryRepository(memoryDao = database.memoryDao(), taskHistoryDao = database.taskHistoryDao(), macroDao = database.macroDao())
         )
@@ -137,10 +137,10 @@ class PersonaEngineEarsTest {
         val config = runBlocking { settings.llmConfig.first() }
         overhear("where did I leave the charger")
         val first = replyPrompt(config)
-        assertTrue(first.contains("- What you overheard near the phone since you were last told, not said to you, through the phone's microphone"))
+        assertTrue(first.contains("- What i overheard near the phone since i was last told, not said to me, through the phone's microphone"))
         // With what is true of him now, not among the plain facts of the app.
-        assertTrue(first.indexOf("What you overheard") > first.indexOf("=== ABOUT HIM AND THE PHONE RIGHT NOW ==="))
-        assertTrue(first.indexOf("What you overheard") < first.indexOf("=== YOUR OWN NOTES"))
+        assertTrue(first.indexOf("What i overheard") > first.indexOf("=== ABOUT HIM AND THE PHONE RIGHT NOW ==="))
+        assertTrue(first.indexOf("What i overheard") < first.indexOf("=== MY OWN NOTES"))
         assertTrue(first.contains("he said \"where did I leave the charger\" (quietly)"))
         now += Overheard.REBUILD_MILLIS + 1
         assertFalse(replyPrompt(config).contains("where did I leave the charger"))
@@ -170,7 +170,7 @@ class PersonaEngineEarsTest {
         runBlocking { engine.ownMoment(relevantContext = { "" }, recentMessages = emptyList(), nowMillis = now, zone = utc) }
         val system = sentSystem()
         val about = system.substringAfter("about this moment:\n")
-        assertTrue(about.contains("- what you overheard near the phone since you were last told, not said to you,"))
+        assertTrue(about.contains("- what i overheard near the phone since i was last told, not said to me,"))
         assertTrue(about.contains("he said \"the train was late again\" (quietly)"))
         assertEquals(0, overheard.size())
     }
@@ -198,13 +198,13 @@ class PersonaEngineEarsTest {
         )
         assertTrue(
             PersonaOwnTime.momentBlock(facts).contains(
-                "the app woke you sooner than the time you named: you heard his voice near the phone again, after " +
+                "the app woke me sooner than the time i named: i heard his voice near the phone again, after " +
                     "${PersonaOwnTime.span(HerEars.HEARD_HIM_QUIET_MILLIS)} or more without it."
             )
         )
         // Where his details are held back, only that it came sooner.
         val held = PersonaOwnTime.momentBlock(facts.copy(thoughtsLeftOut = true, hostCanRead = true))
-        assertTrue(held.contains("the app woke you sooner than the time you named."))
+        assertTrue(held.contains("the app woke me sooner than the time i named."))
         assertFalse(held.contains("heard his voice"))
         // A stored HEARD_HIM reads back.
         assertEquals(state, PersonaOwnTime.decode(PersonaOwnTime.encode(state)))

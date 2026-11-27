@@ -57,12 +57,12 @@ class BrainChoiceTest {
         val any = his.copy(routePolicy = RoutePolicy.ANY)
         assertNull(BrainChoice.whyNot(any, seeing))
         assertTrue(BrainChoice.holdsBack(any, seeing))
-        assertTrue(BrainChoice.routeWords(any, seeing).contains("your details held back"))
+        assertTrue(BrainChoice.routeWords(any, seeing).contains("my details held back"))
 
         // Only his own hardware: Venice is never asked.
         val own = his.copy(routePolicy = RoutePolicy.OWN_HARDWARE, trustVenicePrivate = true)
-        assertTrue(BrainChoice.whyNot(own, encrypted)!!.contains("only this phone and your own network"))
-        assertTrue(BrainChoice.whyNot(own, seeing)!!.contains("only this phone and your own network"))
+        assertTrue(BrainChoice.whyNot(own, encrypted)!!.contains("only this phone and my own network"))
+        assertTrue(BrainChoice.whyNot(own, seeing)!!.contains("only this phone and my own network"))
     }
 
     @Test

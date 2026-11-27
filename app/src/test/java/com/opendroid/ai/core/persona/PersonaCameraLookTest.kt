@@ -45,13 +45,13 @@ class PersonaCameraLookTest {
         assertFalse(backOnly.contains("[back | front | around]"))
         assertTrue(backOnly.contains("one look through the phone's back camera, which faces away from him; his settings keep the front one off."))
         assertTrue(backOnly.contains("only while his screen is on and unlocked: android shows its camera light, and the app tells him each time."))
-        assertTrue(backOnly.contains("a describer that is not you looks at the picture, and you get its words in a moment of looking right after; the picture is not kept."))
+        assertTrue(backOnly.contains("a describer that is not me looks at the picture, and i get its words in a moment of looking right after; the picture is not kept."))
         // Back only, folded: the look is refused, and she is told so before she asks.
         assertTrue(backOnly.contains("folded, no camera faces away from him, so it does not start."))
-        assertTrue(backOnly.contains("his message or his voice to you, a call, or his screen going off calls it off."))
+        assertTrue(backOnly.contains("his message or his voice to me, a call, or his screen going off calls it off."))
         assertTrue(backOnly.contains("6 looks left today."))
         // The outing's own sentences are said of the outings to read, not of the look.
-        assertTrue(backOnly, backOnly.contains("  an outing to read or for the news starts right after this moment and runs by itself, step by step. it ends when you are done"))
+        assertTrue(backOnly, backOnly.contains("  an outing to read or for the news starts right after this moment and runs by itself, step by step. it ends when i am done"))
         assertFalse(backOnly.contains("  it starts right after this moment"))
 
         val both = PersonaOwnTime.goLine(life(reads + OutingKind.Kind.LOOK, offer(frontToo = true, left = 1, tells = false, screenOff = true)))!!
@@ -66,13 +66,13 @@ class PersonaCameraLookTest {
         // Not runnable: no look line, whatever the offer says, and the reading outing reads as before.
         val readOnly = PersonaOwnTime.goLine(life(reads, offer()))!!
         assertFalse(readOnly.contains("go: look"))
-        assertTrue(readOnly.contains("it ends when you are done"))
+        assertTrue(readOnly.contains("it ends when i am done"))
 
         // A look alone: nothing about minutes and steps of an outing.
         val lookOnly = PersonaOwnTime.goLine(life(setOf(OutingKind.Kind.LOOK), offer()))!!
         assertTrue(lookOnly.contains("go: look back"))
         assertFalse(lookOnly.contains("steps run out"))
-        assertTrue(lookOnly.endsWith("a go: line the app cannot read stays a thought, and you are told at your next moment."))
+        assertTrue(lookOnly.endsWith("a go: line the app cannot read stays a thought, and i am told at my next moment."))
         assertEquals("read <words or a link>, news [japan | world | <a topic>], look [back | front | around]", PersonaOwnTime.goReads(reads + OutingKind.Kind.LOOK))
         assertEquals("read <words or a link>, news [japan | world | <a topic>], look back", PersonaOwnTime.goReads(reads + OutingKind.Kind.LOOK, frontToo = false))
         // A go: line not read, with back only: she is told the look she has.
@@ -99,20 +99,20 @@ class PersonaCameraLookTest {
         fun missed(why: HerLog.NotStarted) = PersonaOwnTime.goMissedLine(PersonaOwnTime.GoMissed("look back", why.name), reads)
         assertTrue(missed(HerLog.NotStarted.SCREEN_OFF).contains("his screen was off or locked: a look happens only while his screen is on"))
         assertTrue(missed(HerLog.NotStarted.CALL).contains("a phone call was going on."))
-        assertTrue(missed(HerLog.NotStarted.TALKING).contains("he was talking to you just then."))
+        assertTrue(missed(HerLog.NotStarted.TALKING).contains("he was talking to me just then."))
         assertTrue(missed(HerLog.NotStarted.LOOKS_USED_UP).contains("no more looks through the camera today."))
         assertTrue(missed(HerLog.NotStarted.CAMERA_BUSY).contains("another app was using the camera."))
         assertTrue(missed(HerLog.NotStarted.FRONT_OFF).contains("the back camera only."))
         assertTrue(missed(HerLog.NotStarted.FOLDED).contains("the phone was folded"))
         assertTrue(missed(HerLog.NotStarted.FOLD_UNKNOWN).contains("could not tell how the phone was folded"))
         // A look's own bounds: 10 calls left, the battery at 20%; an outing's stay as they were.
-        assertTrue(missed(HerLog.NotStarted.BUDGET).endsWith("fewer than 10 of his calls on your own were left."))
+        assertTrue(missed(HerLog.NotStarted.BUDGET).endsWith("fewer than 10 of his calls on my own were left."))
         assertTrue(missed(HerLog.NotStarted.POWER).endsWith("the phone's battery was under 20% or it was too hot."))
         assertTrue(
             PersonaOwnTime.goMissedLine(PersonaOwnTime.GoMissed("read about gyaru", HerLog.NotStarted.BUDGET.name), reads)
-                .endsWith("fewer than 20 of his calls on your own were left.")
+                .endsWith("fewer than 20 of his calls on my own were left.")
         )
-        for (why in HerLog.NotStarted.entries) assertTrue(why.name, missed(why).startsWith("your last go: line"))
+        for (why in HerLog.NotStarted.entries) assertTrue(why.name, missed(why).startsWith("my last go: line"))
     }
 
     private val look = PersonaOwnTime.LastOuting(
@@ -125,12 +125,12 @@ class PersonaCameraLookTest {
     fun `after a look she is told what came of it, never what the describer wrote`() {
         val had = PersonaOwnTime.lastOutingLine(look, now, thoughtsLeftOut = false)
         assertEquals(
-            "your last look: \"look back\", 19 min ago, through the back camera: 1 picture described, and you had a moment of looking. " +
-                "what you thought then is among your thoughts above. what you saw is gone, except what you noted.",
+            "my last look: \"look back\", 19 min ago, through the back camera: 1 picture described, and i had a moment of looking. " +
+                "what i thought then is among my thoughts above. what i saw is gone, except what i noted.",
             had
         )
         val off = PersonaOwnTime.lastOutingLine(look.copy(steps = 0, looked = 0, ended = HerLog.EndedBy.HIS_MESSAGE.name), now, false)
-        assertTrue(off, off.endsWith("it was called off: he wrote or talked to you."))
+        assertTrue(off, off.endsWith("it was called off: he wrote or talked to me."))
         val dark = PersonaOwnTime.lastOutingLine(look.copy(steps = 0, looked = 0, unseen = CameraLook.unseen(CameraLook.Looked(
             listOf(CameraLook.Frame(com.opendroid.ai.core.life.eyes.FoldState.Pick.Use(
                 com.opendroid.ai.core.life.eyes.FoldState.Side.BACK, com.opendroid.ai.core.life.eyes.FoldState.Lens.BACK, "back camera"
@@ -143,7 +143,7 @@ class PersonaCameraLookTest {
         // What a reply of hers is told of it.
         val entry = HerLog.Entry("l", now - 19 * minute, now - 19 * minute, HerLog.Kind.LOOK, where = "back camera", endedBy = HerLog.EndedBy.DONE)
         val reply = PersonaOwnTime.lifeReplyLines(com.opendroid.ai.core.life.OwnLifeLink.ForReply(listOf(entry), null), now)
-        assertEquals(listOf("Since you last talked to him, on your own (from the app's log, what really happened): looked through the back camera, 19 min ago."), reply)
+        assertEquals(listOf("Since i last talked to him, on my own (from the app's log, what really happened): looked through the back camera, 19 min ago."), reply)
     }
 
     @Test
@@ -185,8 +185,8 @@ class PersonaCameraLookTest {
         val back = PersonaOwnTime.lifeReplyLines(com.opendroid.ai.core.life.OwnLifeLink.ForReply(emptyList(), null, camera = offer()), now)
         assertEquals(
             listOf(
-                "In a moment of your own you can take one look through the phone's camera while his screen is on (go: look back). " +
-                    "A describer that is not you puts it into words for you, and the picture is not kept. You cannot look from a reply."
+                "In a moment of my own i can take one look through the phone's camera while his screen is on (go: look back). " +
+                    "A describer that is not me puts it into words for me, and the picture is not kept. I cannot look from a reply."
             ),
             back
         )
@@ -199,10 +199,10 @@ class PersonaCameraLookTest {
             deviceActivity = emptyList(), screenshotAttached = false, inOwnTime = true, onOuting = true, onLook = onLook
         )
         val look = prompt(onLook = true)
-        assertTrue(look, look.contains("You had a look of your own: the block YOUR OUTING further down says what that is and what becomes of each line; the block after it is what you saw."))
-        assertFalse(look.contains("the block after it is only what is in front of you"))
-        assertTrue(prompt(onLook = false).contains("the block after it is only what is in front of you"))
-        assertTrue(com.opendroid.ai.core.life.OutingPrompt.LOOK_TURN.contains("the last two blocks of the text above say what it was and what you saw."))
+        assertTrue(look, look.contains("I had a look of my own: the block MY OUTING further down says what that is and what becomes of each line; the block after it is what i saw."))
+        assertFalse(look.contains("the block after it is only what is in front of me"))
+        assertTrue(prompt(onLook = false).contains("the block after it is only what is in front of me"))
+        assertTrue(com.opendroid.ai.core.life.OutingPrompt.LOOK_TURN.contains("the last two blocks of the text above say what it was and what i saw."))
         assertTrue(PersonaEngine.outingRequest("system", look = true).messages.single().text == com.opendroid.ai.core.life.OutingPrompt.LOOK_TURN)
         assertTrue(PersonaEngine.outingRequest("system").messages.single().text == com.opendroid.ai.core.life.OutingPrompt.TURN)
     }

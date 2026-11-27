@@ -74,7 +74,7 @@ internal fun memoryWipeQuestion(tab: MemoryScreenTab): MemoryWipeQuestion = when
         title = "Delete all saved facts and the growth graph?",
         text = "Everything on LONG-TERM is deleted, and the whole growth graph with it: the facts you saved, the " +
             "patterns it learned, the entries of your secrets, and what the app learned from your contacts and " +
-            "notifications. Her own notebook stays. This cannot be undone.",
+            "notifications. My own notebook stays. This cannot be undone.",
         confirm = "Delete all facts"
     )
     MemoryScreenTab.WORKING -> MemoryWipeQuestion(
@@ -95,8 +95,8 @@ internal fun memoryWipeQuestion(tab: MemoryScreenTab): MemoryWipeQuestion = when
  * notebook has not read of it is kept for her next notebook pass (PersonaEngine.keepUnread).
  */
 internal const val CHAT_HISTORY_WIPED_NOTICE =
-    "Chat history wiped. If she is switched on, what the two of you said that her notebook has not read yet " +
-        "is kept on this phone until a notebook pass of hers has read it."
+    "Chat history wiped. If i am switched on, what the two of us said that my notebook has not read yet " +
+        "is kept on this phone until a notebook pass of mine has read it."
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

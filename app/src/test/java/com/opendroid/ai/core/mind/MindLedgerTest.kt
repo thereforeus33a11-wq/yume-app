@@ -43,9 +43,9 @@ class MindLedgerTest {
         ledger.record(MindLedger.Beat(now - 500, own = true, usd = 1.75))
         val spent = ledger.spentUsd(own = false, now = now)
         assertEquals(0.84, spent, 1e-9)
-        assertEquals("Talk with her in 24 h: about $0.84 of your $3.00 a day.", MindLedger.talkLine(spent, Governor.DEFAULT_TALK_USD))
-        assertEquals("Talk with her in 24 h: about $0.84 of your $5.00 a day.", MindLedger.talkLine(spent, 5.0))
-        assertEquals("Talk with her in 24 h: about $0.00 of your $3.00 a day.", MindLedger.talkLine(MindLedger { now }.spentUsd(own = false, now = now), 3.0))
+        assertEquals("Talk with her in 24 h: about $0.84 of my $3.00 a day.", MindLedger.talkLine(spent, Governor.DEFAULT_TALK_USD))
+        assertEquals("Talk with her in 24 h: about $0.84 of my $5.00 a day.", MindLedger.talkLine(spent, 5.0))
+        assertEquals("Talk with her in 24 h: about $0.00 of my $3.00 a day.", MindLedger.talkLine(MindLedger { now }.spentUsd(own = false, now = now), 3.0))
 
         // It is the number her governor is given, and what is left by its count is the cap less the number shown.
         fun decided(talk: Double, cap: Double) = Governor.decide(
@@ -66,7 +66,7 @@ class MindLedgerTest {
             assertEquals("$talk of $cap", slowed, MindLedger.talkLine(talk, cap).endsWith(spentWords))
             assertEquals("$talk of $cap", !slowed, MindLedger.talkLine(talk, cap).endsWith(" a day."))
         }
-        assertEquals("Talk with her in 24 h: about $3.01 of your $3.00 a day.$spentWords", MindLedger.talkLine(3.01, 3.0))
+        assertEquals("Talk with her in 24 h: about $3.01 of my $3.00 a day.$spentWords", MindLedger.talkLine(3.01, 3.0))
         // "every 3-4 seconds": spent, her listening beats come every 3.5 s.
         assertEquals(3_500L, decided(3.01, 3.0).pace.listeningEveryMillis)
         assertEquals(Tempo.FULL_PACE_MILLIS, decided(0.84, 3.0).pace.listeningEveryMillis)

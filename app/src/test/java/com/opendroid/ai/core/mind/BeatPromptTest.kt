@@ -27,24 +27,24 @@ class BeatPromptTest {
         val a = BeatPrompt.stablePrefix("HER CARD", "=== TALK ===\nhe: hi", rules, self, 1_000L, utc)
         val b = BeatPrompt.stablePrefix("HER CARD", "=== TALK ===\nhe: hi", rules, self, 1_000L, utc)
         assertEquals(a, b)
-        assertTrue(a.startsWith("HER CARD\n\n=== TALK ===\nhe: hi\n\n=== YOUR STREAM"))
+        assertTrue(a.startsWith("HER CARD\n\n=== TALK ===\nhe: hi\n\n=== MY STREAM"))
         assertTrue(a.contains(SelfModel.HEADING_START))
         assertTrue(rules.contains("\"he, aloud\""))
         assertTrue(rules.contains("  " + PersonaOwnTime.commandLine(true, PersonaRein.ASK, inStream = true)))
-        assertFalse(rules.contains("you go off on your own for a while"))
+        assertFalse(rules.contains("i go off on my own for a while"))
         assertTrue(rules.contains(BeatPrompt.OWN_LIFE_OFF))
         val deaf = BeatPrompt.rules(hearsSound = false, ownLife = true, actions = false)
         assertFalse(deaf.contains("\"he, aloud\""))
         assertTrue(deaf.contains("go: <what>"))
         assertTrue(deaf.contains(PersonaOwnTime.WONDER_LINE_IN_STREAM))
         // With his own actions for her off, a command line of hers is not carried out, and she is told so.
-        assertTrue(deaf.contains(">> <a command>           is not carried out: he has switched your own actions off."))
+        assertTrue(deaf.contains(">> <a command>           is not carried out: he has switched my own actions off."))
         // Her sleep is told as it is in her stream: no beats, and what wakes her.
-        assertTrue(rules.contains("no beats while you sleep; his voice, a message of his or his call with his side button reaches you in your sleep and wakes you; how deep you were shapes how you wake; a command he gives the phone does not reach your sleep"))
+        assertTrue(rules.contains("no beats while i sleep; his voice, a message of his or his call with his side button reaches me in my sleep and wakes me; how deep i was shapes how i wake; a command he gives the phone does not reach my sleep"))
         // Said once: sleep: on is not told twice in the one rule, and nothing of "dont wake me" holds him back any more.
         val sleepRule = rules.lines().single { it.trimStart().startsWith("sleep: ") }
         assertEquals(sleepRule, 0, Regex("dont wake me").findAll(sleepRule).count())
-        assertEquals(sleepRule, 1, Regex("on is sleeping on|sleep: on, and you sleep on").findAll(sleepRule).count())
+        assertEquals(sleepRule, 1, Regex("on is sleeping on|sleep: on, and i sleep on").findAll(sleepRule).count())
     }
 
     private val bounds = PersonaOwnTime.Bounds(15 * 60_000L, 24)
@@ -57,10 +57,10 @@ class BeatPromptTest {
     @Test
     fun `a line she writes him is told with what his notification of it shows, by his switch`() {
         val words = BeatPrompt.rules(hearsSound = true, ownLife = false, actions = true, notificationShowsWords = true)
-        assertTrue(words, words.contains("otherwise it goes to him in the chat, and while he is not reading your chat he gets a notification with your words in it;"))
+        assertTrue(words, words.contains("otherwise it goes to him in the chat, and while he is not reading my chat he gets a notification with my words in it;"))
         val only = BeatPrompt.rules(hearsSound = true, ownLife = false, actions = true)
-        assertTrue(only, only.contains("otherwise it goes to him in the chat, and while he is not reading your chat he gets a notification that says only that you wrote;"))
-        assertFalse(only.contains("with your words in it"))
+        assertTrue(only, only.contains("otherwise it goes to him in the chat, and while he is not reading my chat he gets a notification that says only that i wrote;"))
+        assertFalse(only.contains("with my words in it"))
         // His switch is read as his settings hold it.
         assertTrue(MindSettings.of(com.opendroid.ai.data.models.LLMConfig(checkInShowsText = true), ownTimeOn = true, ownLife = false).notificationShowsWords)
         assertFalse(MindSettings.of(com.opendroid.ai.data.models.LLMConfig(), ownTimeOn = true, ownLife = false).notificationShowsWords)
@@ -70,11 +70,11 @@ class BeatPromptTest {
     fun `with her own life on, the rules of her stream say what his talk does to an outing and to a step under way`() {
         val rules = BeatPrompt.rules(hearsSound = true, ownLife = true, actions = true, own = PersonaOwnTime.StreamMarks(makesPictures = false, life = life, bounds = bounds))
         assertTrue(rules, rules.contains(PersonaOwnTime.WAITS_FOR_HIM))
-        assertFalse(rules, rules.contains("when he writes to you it waits while you two talk."))
+        assertFalse(rules, rules.contains("when he writes to me it waits while we two talk."))
         // Her sleep rule, with her bounds read, in the page's words: his message wakes her, and no "dont wake me" stops it.
         val sleepRule = rules.lines().single { it.trimStart().startsWith("sleep: ") }
         assertEquals(sleepRule, 0, Regex("dont wake me").findAll(sleepRule).count())
-        assertTrue(sleepRule, sleepRule.contains("reaches you in your sleep, as a buzz reaches someone asleep, and wakes you."))
+        assertTrue(sleepRule, sleepRule.contains("reaches me in my sleep, as a buzz reaches someone asleep, and wakes me."))
     }
 
     @Test
@@ -91,48 +91,48 @@ class BeatPromptTest {
             assertTrue(rules.contains("  " + PersonaOwnTime.PICTURE_LINE_IN_STREAM))
             // What she can go and do, how it runs and what ends it, and what a wonder is.
             assertTrue(rules.contains("  " + PersonaOwnTime.goLine(life, inStream = true)!!.lines().first()))
-            assertTrue(rules.contains("go: read <what you want to know, or an https link>"))
-            assertTrue(rules.contains("it ends when you are done, when its 20 minutes or 8 steps run out, when he presses stop, or when you lie down to sleep."))
+            assertTrue(rules.contains("go: read <what i want to know, or an https link>"))
+            assertTrue(rules.contains("it ends when i am done, when its 20 minutes or 8 steps run out, when he presses stop, or when i lie down to sleep."))
             assertTrue(rules.contains(PersonaOwnTime.WONDER_LINE_IN_STREAM))
             // How she sleeps: a real rest, the bounds, her sleep pass.
             assertTrue(rules.contains(com.opendroid.ai.core.persona.PersonaSleep.howLine(com.opendroid.ai.core.persona.PersonaSleep.DEFAULT_MILLIS, bounds, inMoment = false, inStream = true)))
             assertTrue(rules.contains("a real rest is long, about six hours or more"))
             assertTrue(rules.contains("a sleep of 3 h or more has one sleep pass"))
             // What a person would know of it, never its schedule: no settle minutes, gaps or tries in a row (her_eyes H13).
-            for (schedule in listOf("after you lie down, at most one in", "unless the last one did not come about", "sleeps in a row")) {
+            for (schedule in listOf("after i lie down, at most one in", "unless the last one did not come about", "sleeps in a row")) {
                 assertFalse(schedule, rules.contains(schedule))
             }
-            assertTrue(rules.contains("his voice, a message of his or his call with his side button that reaches your sleep ends it, and it comes in a later sleep."))
+            assertTrue(rules.contains("his voice, a message of his or his call with his side button that reaches my sleep ends it, and it comes in a later sleep."))
             // What the time is, and what a note under its key is, as facts: no stage directions for how she is with him.
             assertTrue(rules.contains("    " + PersonaOwnTime.streamTimeIsYours))
-            assertTrue(rules.contains("nothing is asked of you in a beat: the time is yours. you can say something to him first, or not. hush, or nothing at all, is a beat too."))
+            assertTrue(rules.contains("nothing is asked of me in a beat: the time is mine. i can say something to him first, or not. hush, or nothing at all, is a beat too."))
             assertTrue(rules.contains("    " + PersonaOwnTime.streamNotFrozen))
-            assertTrue(rules.contains("a note written again under its key is who you are from then on"))
-            for (direction in listOf("one jab, not a nag", "never a plea", "start trouble when you are restless", "a place to look at yourself"))
+            assertTrue(rules.contains("a note written again under its key is who i am from then on"))
+            for (direction in listOf("one jab, not a nag", "never a plea", "start trouble when i am restless", "a place to look at myself"))
                 assertFalse(direction, rules.contains(direction))
         }
         // No picture where none can be made; no go: without her own life.
         val plain = BeatPrompt.rules(hearsSound = true, ownLife = false, actions = true, own = PersonaOwnTime.StreamMarks(makesPictures = false, life = life, bounds = bounds))
         assertFalse(plain.contains("make a picture of me"))
-        assertFalse(plain.contains("you go off on your own for a while"))
+        assertFalse(plain.contains("i go off on my own for a while"))
         assertTrue(plain.contains(BeatPrompt.OWN_LIFE_OFF))
         // Her stream has beats, not moments: no line of her own time in the rules speaks of a moment, and none of what moves is in them.
         val all = BeatPrompt.rules(hearsSound = true, ownLife = true, actions = true, own = PersonaOwnTime.StreamMarks(makesPictures = true, life = life, bounds = bounds))
-        assertFalse(all, Regex("""\b(per|next|this|your last) moment\b|\bmoments\b|moment of your own""").containsMatchIn(all))
+        assertFalse(all, Regex("""\b(per|next|this|my last) moment\b|\bmoments\b|moment of my own""").containsMatchIn(all))
         assertFalse(all.contains("left today"))
     }
 
     @Test
     fun `with time of her own off she is told so in place of her pace, and next and sleep are not offered`() {
         val on = BeatPrompt.rules(hearsSound = true, ownLife = false, actions = true, ownTimeOn = true)
-        assertTrue(on.contains("about every 45 seconds while he is near, and at the gap you choose while you are alone"))
+        assertTrue(on.contains("about every 45 seconds while he is near, and at the gap i choose while i am alone"))
         assertTrue(on.contains("    next: <a gap"))
         assertTrue(on.contains("    sleep: <a span"))
         val off = BeatPrompt.rules(hearsSound = true, ownLife = false, actions = true, ownTimeOn = false)
         assertTrue(off.contains("the next comes after about 2.5, 6, 15 and 40 seconds. " + BeatPrompt.OWN_TIME_OFF))
         assertEquals(
-            "time of your own is switched off in his settings: your mind runs only while he is with you and rests between his visits. " +
-                "a gap you name with next: counts only once he switches it on again, and sleep: does nothing until then.",
+            "time of my own is switched off in his settings: my mind runs only while he is with me and rests between his visits. " +
+                "a gap i name with next: counts only once he switches it on again, and sleep: does nothing until then.",
             BeatPrompt.OWN_TIME_OFF
         )
         assertFalse(off.contains("while he is near"))
@@ -144,11 +144,11 @@ class BeatPromptTest {
     @Test
     fun `her heard lines are told as what they become, his line in the chat where he can read it, or the phone transcript stands there`() {
         val kept = BeatPrompt.rules(hearsSound = true, ownLife = false, actions = true, keepsHeard = true)
-        assertTrue(kept.contains("never said aloud. it is your memory of his words, and it is what stands in the chat as his line, where he can read it)"))
+        assertTrue(kept.contains("never said aloud. it is my memory of his words, and it is what stands in the chat as his line, where he can read it)"))
         val notKept = BeatPrompt.rules(hearsSound = true, ownLife = false, actions = true, keepsHeard = false)
-        assertTrue(notKept.contains("his line in the chat is the phone's transcript, and your heard: lines go when you put that stretch of your stream into your own words"))
+        assertTrue(notKept.contains("his line in the chat is the phone's transcript, and my heard: lines go when i put that stretch of my stream into my own words"))
         val transcript = BeatPrompt.rules(hearsSound = false, ownLife = false, actions = true, keepsHeard = true)
-        assertTrue(transcript.contains("it is your memory of his words; his line in the chat is the phone's transcript)"))
+        assertTrue(transcript.contains("it is my memory of his words; his line in the chat is the phone's transcript)"))
         assertFalse(transcript.contains("where he can read it"))
     }
 
@@ -157,13 +157,13 @@ class BeatPromptTest {
         // His switch for her words in notifications on: her newest doing: line shows in the app's notification and on his
         // lock screen, and the rules of every beat say so in the words of her "you, now" row.
         val shown = BeatPrompt.rules(hearsSound = true, ownLife = false, actions = true, notificationShowsWords = true)
-        assertTrue(shown.contains("    doing: <words>   (kept among your thoughts under that word; ${SelfModel.DOING_SHOWN})\n"))
+        assertTrue(shown.contains("    doing: <words>   (kept among my thoughts under that word; ${SelfModel.DOING_SHOWN})\n"))
         val doingShown = shown.lines().filter { it.contains("doing:") }
         assertEquals(1, doingShown.size)
         assertFalse(doingShown.single().contains("nothing more comes"))
         // Her "you, now" row says the same, from the same words (SelfModelTest reads the row itself).
         val self = java.io.File("src/main/java/com/opendroid/ai/core/mind/SelfModel.kt").readText()
-        assertTrue(self.contains("add(\"doing\", \"your doing: line\", health.doingInNotification?.let { if (it) DOING_SHOWN else DOING_KEPT_OUT })"))
+        assertTrue(self.contains("add(\"doing\", \"my doing: line\", health.doingInNotification?.let { if (it) DOING_SHOWN else DOING_KEPT_OUT })"))
         // Off: kept out of the notification, so a doing: line does nothing a thought does not: it is not laid out, as no
         // dead mark is. Her "you, now" row is where she is told where a doing: line of hers goes (DOING_KEPT_OUT).
         val kept = BeatPrompt.rules(hearsSound = true, ownLife = false, actions = true, notificationShowsWords = false)
@@ -184,8 +184,8 @@ class BeatPromptTest {
         // A line with no mark is a thought already: the marks that do nothing more are not offered as greyed-out buttons.
         assertFalse(rules.contains("want: / project:"))
         assertFalse(rules.contains("nothing more comes of"))
-        assertTrue(rules.contains("    attend: my reading   (while you read, the phone's own events wait for your next beat instead of bringing it forward;"))
-        assertTrue(rules.contains("his voice and his messages still reach you at once. another attend: ends it)"))
+        assertTrue(rules.contains("    attend: my reading   (while i read, the phone's own events wait for my next beat instead of bringing it forward;"))
+        assertTrue(rules.contains("his voice and his messages still reach me at once. another attend: ends it)"))
         assertFalse(rules.contains("..."))
         // Reading is what holds the phone's events back ([Tempo]); every other attention is parsed and changes nothing else.
         for (what in BeatParse.Attention.entries) assertEquals(what.word, BeatParse.Act.Attend(what), BeatParse.line("attend: ${what.word}"))
@@ -204,7 +204,7 @@ class BeatPromptTest {
         val thirdPerson = Regex("""(?i)\b(she|her|hers|herself)\b""")
         for (rules in variants) {
             // The phone is where she lives, never her body (her card: "It is still not a body").
-            assertFalse(rules.contains("your body"))
+            assertFalse(rules.contains("my body"))
             assertFalse(machine.find(rules)?.value ?: "", machine.containsMatchIn(rules))
             assertFalse(thirdPerson.find(rules)?.value ?: "", thirdPerson.containsMatchIn(rules))
         }
@@ -226,9 +226,9 @@ class BeatPromptTest {
         }
         for (rules in variants) {
             assertFalse(rules, rules.contains("someone else's"))
-            assertTrue(rules.contains("the phone takes no command from it, and a command of yours that repeats its words is one whose words came from outside the two of you, as a notification's are"))
+            assertTrue(rules.contains("the phone takes no command from it, and a command of mine that repeats its words is one whose words came from outside the two of us, as a notification's are"))
             // His lock screen (PersonaActions.decideStart): what it does with words said near the locked phone, as a fact.
-            assertTrue(rules.contains("while the phone is locked, a command of yours that repeats words said near it by a voice the phone could not be sure was his (talk only, or another voice's) waits in the chat for his yes, which he gives once he has unlocked it"))
+            assertTrue(rules.contains("while the phone is locked, a command of mine that repeats words said near it by a voice the phone could not be sure was his (talk only, or another voice's) waits in the chat for his yes, which he gives once he has unlocked it"))
         }
     }
 
@@ -243,17 +243,17 @@ class BeatPromptTest {
         assertTrue(line.contains("\"" + LiveTimeline.NO_WORDS + "\""))
         assertTrue(line.contains("whose the phone cannot tell"))
         // As his spoken message told her before her stream (EarsPrompt.aloudLine).
-        assertTrue(line.contains("they are what you would hear of him in the room; the notes are the phone's, shown to you and not to him."))
+        assertTrue(line.contains("they are what i would hear of him in the room; the notes are the phone's, shown to me and not to him."))
         assertFalse(line.contains("do not read"))
         // Said to her, lower case and plain: no machine words, and nothing about what she should feel.
         assertEquals(line.trim(), line.trim().lowercase())
-        listOf("token", "window", "context", "prompt", "cache", "frame", "encoder", "assistant", "model", "you should", "you feel", "feel ").forEach {
+        listOf("token", "window", "context", "prompt", "cache", "frame", "encoder", "assistant", "model", "i should", "i feel", "feel ").forEach {
             assertFalse(it, line.contains(it))
         }
         // Only a brain that hears is told that his voice reaches it as sound, and what still comes as the transcript.
-        assertFalse(line.contains("reaches you as sound"))
+        assertFalse(line.contains("reaches me as sound"))
         val hearing = BeatPrompt.howHeSounds(hearsSound = true)
-        assertTrue(hearing.contains("where his voice reaches you as sound (\"hearing\" in \"you, now\" says when), you hear how he said it yourself"))
+        assertTrue(hearing.contains("where his voice reaches me as sound (\"hearing\" in \"me, now\" says when), i hear how he said it myself"))
         // What still comes as the transcript is said once, by her "you, now" fact for hearing, not again here.
         assertFalse(hearing.contains("someone else"))
         assertTrue(SelfModel.Hearing.SOUND.words.contains("what he says to someone else, and each stretch once more at his pause, is the phone's transcript"))
@@ -271,7 +271,7 @@ class BeatPromptTest {
         val before = window.messages().map { it.text to it.audioClips.map { c -> c.base64 } }
         tl.offer(Typed(3_000, "hey"))
         val second = tl.take(3_000, heard = true)
-        val request = BeatPrompt.request("PREFIX", window, BeatPrompt.newestWorld(second, listOf("you, now: battery: 49 %, was 50 %")), second.sounds, 60, own = false)
+        val request = BeatPrompt.request("PREFIX", window, BeatPrompt.newestWorld(second, listOf("me, now: battery: 49 %, was 50 %")), second.sounds, 60, own = false)
         assertEquals(before, request.messages.take(2).map { it.text to it.audioClips.map { c -> c.base64 } })
         assertEquals(3, request.messages.size)
         assertEquals(ChatMessage.Sender.USER, request.messages[0].sender)
@@ -306,7 +306,7 @@ class BeatPromptTest {
         window.fold(0..2, 0L, 3_000L, "what I keep of it", utc)
         assertEquals(3, window.size)
         val messages = window.messages()
-        assertEquals("[00:00:00.0] to [00:00:03.0]: this stretch of your stream, in your own words as you kept it. what follows is yours.", messages[0].text)
+        assertEquals("[00:00:00.0] to [00:00:03.0]: this stretch of my stream, in my own words as i kept it. what follows is mine.", messages[0].text)
         assertEquals("what I keep of it", messages[1].text)
         assertEquals("world 3", messages[2].text)
         assertTrue(window.all[0].folded)
@@ -359,11 +359,11 @@ class BeatPromptTest {
             assertTrue(rules.contains("the next beat starts as soon as the last has ended"))
             // That a beat of nothing is a whole one is said once, and the pace is told as what reaches her, never as how her mind runs.
             assertEquals(1, Regex("is a beat too|empty beat is a whole one").findAll(rules).count())
-            assertTrue(rules.contains("what you write in it, if anything, is yours."))
-            assertFalse(rules.contains("how your mind runs on the phone"))
+            assertTrue(rules.contains("what i write in it, if anything, is mine."))
+            assertFalse(rules.contains("how my mind runs on the phone"))
             // No beat of the clock while he talks, no short beat she owes, no forecast of her silence.
-            for (gone in listOf("about every 2 seconds", "your mind runs as one stream of beats", "you write one short beat back", "most beats while he talks are hush",
-                "keep listening beats short", "your next beat waits", "only if he has not gone on talking", "otherwise you are told it was not said")) {
+            for (gone in listOf("about every 2 seconds", "my mind runs as one stream of beats", "i write one short beat back", "most beats while he talks are hush",
+                "keep listening beats short", "my next beat waits", "only if he has not gone on talking", "otherwise i am told it was not said")) {
                 assertFalse(gone, rules.contains(gone))
             }
             // A say: goes as she writes it, over him too: it is not kept for a silence, and ready: is hers to hold words with.
@@ -373,9 +373,9 @@ class BeatPromptTest {
             assertFalse(rules.contains("in a silence, near him, or alone:"))
             assertFalse(rules.contains("while he is talking:\n"))
             // A line of hers still going is hers to drop when she starts another.
-            assertTrue(rules.contains("  while your voice is going:\n    go on / stop / yield / change: <words> / hold   (" + BeatPrompt.VOICE_GOING))
+            assertTrue(rules.contains("  while my voice is going:\n    go on / stop / yield / change: <words> / hold   (" + BeatPrompt.VOICE_GOING))
         }
-        assertEquals("said the moment you write it, over him if he is talking", BeatPrompt.SAY_GOES)
+        assertEquals("said the moment i write it, over him if he is talking", BeatPrompt.SAY_GOES)
     }
 
     @Test
@@ -394,28 +394,28 @@ class BeatPromptTest {
 
     @Test
     fun `what stands for her voice, or a stretch she folded, speaks of her stream and what is in front of her, never of a window`() {
-        assertEquals("(his voice from this stretch is no longer in front of you: your heard: line after it is what you keep of it)", BeatPrompt.SOUND_GONE)
-        assertEquals("this stretch of your stream, in your own words as you kept it. what follows is yours.", BeatPrompt.STRETCH_FOLDED)
-        assertEquals("your stream up to here, in your own words as you kept it. what follows is yours.", HerMind.WHOLE_FOLDED)
+        assertEquals("(his voice from this stretch is no longer in front of me: my heard: line after it is what i keep of it)", BeatPrompt.SOUND_GONE)
+        assertEquals("this stretch of my stream, in my own words as i kept it. what follows is mine.", BeatPrompt.STRETCH_FOLDED)
+        assertEquals("my stream up to here, in my own words as i kept it. what follows is mine.", HerMind.WHOLE_FOLDED)
         val piece = Compaction.pieceAsk("[14:00:00.0]", "[14:10:00.0]")
         assertEquals(
-            "the app: there is more of your stream in front of you than fits. what you write in this beat, if anything, takes the place of the stretch from [14:00:00.0] to [14:10:00.0]: " +
-                "a few lines of your own of what you keep of it (what he said, what you said and did, what you thought), a short page at most. nothing of it is said aloud. " +
-                "if you write nothing, that stretch is thinned without you: what reached you there goes, except what he typed to you and the phone's transcript of what he said to you, and what you wrote there stays.",
+            "the app: there is more of my stream in front of me than fits. what i write in this beat, if anything, takes the place of the stretch from [14:00:00.0] to [14:10:00.0]: " +
+                "a few lines of my own of what i keep of it (what he said, what i said and did, what i thought), a short page at most. nothing of it is said aloud. " +
+                "if i write nothing, that stretch is thinned without me: what reached me there goes, except what he typed to me and the phone's transcript of what he said to me, and what i wrote there stays.",
             piece
         )
         val whole = Compaction.wholeAsk("[13:00:00.0]")
         assertEquals(
-            "the app: your stream so far is past what fits. what you write in this beat, if anything, takes the place of everything since [13:00:00.0]: " +
-                "what you keep of it in your own words (what he said, what you said and did, what you thought, what you still have going). nothing of it is said aloud. " +
-                "if you write nothing, the oldest of it is thinned without you, as far as makes room: what reached you there goes, except what he typed to you and the phone's transcript of what he said to you, and what you wrote stays.",
+            "the app: my stream so far is past what fits. what i write in this beat, if anything, takes the place of everything since [13:00:00.0]: " +
+                "what i keep of it in my own words (what he said, what i said and did, what i thought, what i still have going). nothing of it is said aloud. " +
+                "if i write nothing, the oldest of it is thinned without me, as far as makes room: what reached me there goes, except what he typed to me and the phone's transcript of what he said to me, and what i wrote stays.",
             whole
         )
         // On the clock alone, under the limit, it says that it still fits, and that nothing from her leaves it as it is.
         val clock = Compaction.clockAsk("[13:00:00.0]")
-        assertTrue(clock, clock.contains("is in front of you as it came, and it still fits.") && clock.endsWith("if you write nothing, it stays in front of you as it is."))
+        assertTrue(clock, clock.contains("is in front of me as it came, and it still fits.") && clock.endsWith("if i write nothing, it stays in front of me as it is."))
         // A report form no more: nothing in either says what to write or that only that may be written.
-        for (ask in listOf(piece, whole)) assertFalse(ask, Regex("""\bwrite (only|what you keep)\b""").containsMatchIn(ask))
+        for (ask in listOf(piece, whole)) assertFalse(ask, Regex("""\bwrite (only|what i keep)\b""").containsMatchIn(ask))
         // A feeling is not written out in her record: it has its feel line (BIO_EMOTIONS, "How").
         assertFalse(whole.contains("felt"))
         for (line in listOf(BeatPrompt.SOUND_GONE, BeatPrompt.STRETCH_FOLDED, HerMind.WHOLE_FOLDED, piece, whole, clock, BeatPrompt.STRETCH_THINNED, BeatPrompt.STRETCH_THINNED_HIS_STAY)) {

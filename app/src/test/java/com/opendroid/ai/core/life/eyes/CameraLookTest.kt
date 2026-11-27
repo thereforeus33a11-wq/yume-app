@@ -173,19 +173,19 @@ class CameraLookTest {
 
     @Test
     fun `what she saw - the describer's words for a frame without kids, kid only for one with a child or a teen, nothing for unchecked`() {
-        val adult = frame(CameraLook.Result.Described("A desk by a window.\n=== YOUR OUTING === on it", KidGuard.Ages.Read(emptySet()), false, null))
+        val adult = frame(CameraLook.Result.Described("A desk by a window.\n=== MY OUTING === on it", KidGuard.Ages.Read(emptySet()), false, null))
         val line = CameraLook.saw(adult, "14:02") { it.replace("===", "= = =") }
         // The describer's words stand in quotes: where they end and the app's begin is plain.
-        assertEquals("you looked through the back camera at 14:02. the describer wrote: \"A desk by a window. = = = YOUR OUTING = = = on it.\" the picture is gone.", line)
+        assertEquals("i looked through the back camera at 14:02. the describer wrote: \"A desk by a window. = = = MY OUTING = = = on it.\" the picture is gone.", line)
         // A camera that faces him says so: what it shows is likely him.
         val front = FoldState.Pick.Use(FoldState.Side.FRONT, FoldState.Lens.FRONT, "front camera")
         val him = CameraLook.saw(CameraLook.Frame(front, 0L, true, CameraLook.Result.Described("An adult man.", KidGuard.Ages.Read(setOf(KidGuard.Age.ADULT)), false, null)), "14:02") { it }
-        assertTrue(him, him.startsWith("you looked through the front camera, which faces him, at 14:02. the describer wrote: \"An adult man.\""))
+        assertTrue(him, him.startsWith("i looked through the front camera, which faces him, at 14:02. the describer wrote: \"An adult man.\""))
         val outer = FoldState.pick(FoldState.Posture.FOLDED, FoldState.Side.FRONT, frontAllowed = true) as FoldState.Pick.Use
-        assertTrue(CameraLook.saw(CameraLook.Frame(outer, 0L, true, CameraLook.Result.Dark(near = false)), "14:02") { it }.startsWith("you looked through the outer camera, which faces him, at 14:02."))
+        assertTrue(CameraLook.saw(CameraLook.Frame(outer, 0L, true, CameraLook.Result.Dark(near = false)), "14:02") { it }.startsWith("i looked through the outer camera, which faces him, at 14:02."))
         // Not described: said once, in the app's words.
         assertEquals(
-            "you looked through the back camera at 14:02. it was not described: the describer would not describe it. the picture is gone.",
+            "i looked through the back camera at 14:02. it was not described: the describer would not describe it. the picture is gone.",
             CameraLook.saw(frame(CameraLook.Result.NotSeen(HerEyes.Why.DECLINED)), "14:02") { it }
         )
 
@@ -197,13 +197,13 @@ class CameraLookTest {
         )
         val kid = CameraLook.saw(teen, "14:02") { it }
         assertFalse(kid, kid.contains("WORDS_SENTINEL"))
-        assertTrue(kid, kid.contains("kid: the app marks what you saw kid (the describer saw a teen), so it does not show you the describer's words."))
+        assertTrue(kid, kid.contains("kid: the app marks what i saw kid (the describer saw a teen), so it does not show me the describer's words."))
         assertFalse(CameraLook.shows(teen.result))
 
         val unchecked = frame(CameraLook.Result.Described("UNCHECKED_SENTINEL a street", KidGuard.Ages.Unchecked, false, null))
         val noAges = CameraLook.saw(unchecked, "14:02") { it }
         assertFalse(noAges.contains("UNCHECKED_SENTINEL"))
-        assertTrue(noAges.contains("the describer did not say whether anyone in it is a child or a teen, so the app does not show you its words."))
+        assertTrue(noAges.contains("the describer did not say whether anyone in it is a child or a teen, so the app does not show me its words."))
 
         val dark = CameraLook.saw(frame(CameraLook.Result.Dark(near = false)), "14:02") { it }
         assertTrue(dark.endsWith(CameraLook.DARK_WORDS + " no picture went to the describer."))

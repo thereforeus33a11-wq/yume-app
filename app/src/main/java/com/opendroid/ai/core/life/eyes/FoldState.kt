@@ -61,7 +61,7 @@ class FoldState @Inject constructor(@ApplicationContext private val context: Con
 
     /** Why no camera faces the way a look asked for. */
     enum class Refusal(val words: String) {
-        FRONT_OFF("his settings let you look through the back camera only"),
+        FRONT_OFF("his settings let me look through the back camera only"),
         FOLDED_NO_BACK("the phone was folded: its inner camera is shut inside the fold and the outer one faces him, so no camera faced away from him"),
         UNKNOWN("the app could not tell how the phone was folded, so it could not tell which way a camera faced")
     }
