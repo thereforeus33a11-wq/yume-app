@@ -120,6 +120,66 @@ class PersonaEngine @Inject constructor(
         }
     )
     private val reflecting = AtomicBoolean(false)
+
+    // 1.0.19: how she is (AffectModel), kept in memory for her prompts, which read it without waiting, and stored after each change.
+    private val affectState = java.util.concurrent.atomic.AtomicReference(AffectModel.State())
+
+    init {
+        scope.launch {
+            try {
+                affectState.compareAndSet(AffectModel.State(), AffectModel.decode(memory.affectRaw()))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "How she was was not read: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    /** Something happened to her that matters, appraised as [appraisal] ([AffectModel.appraise]); how she is is kept. Never fails the caller. */
+    fun happened(appraisal: AffectModel.Appraisal, nowMillis: Long = clock()) {
+        val next = affectState.updateAndGet { AffectModel.appraise(it, appraisal, nowMillis) }
+        keepAffect(next)
+    }
+
+    /** He spoke to her at [nowMillis] ([AffectModel.heSpoke]). */
+    fun heSpoke(nowMillis: Long = clock()) {
+        val next = affectState.updateAndGet { AffectModel.heSpoke(it, nowMillis) }
+        keepAffect(next)
+    }
+
+    private fun keepAffect(state: AffectModel.State) {
+        scope.launch {
+            try {
+                memory.saveAffectRaw(AffectModel.encode(state))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "How she is was not kept: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    /** How she is at [nowMillis] ([AffectModel.read]), with [fatigue] pulling her mood down. */
+    fun affectReading(nowMillis: Long = clock(), fatigue: Double = 0.0): AffectModel.Reading = AffectModel.read(affectState.get(), nowMillis, fatigue)
+
+    /** Her prompt's lines of how she is, or empty at rest. Reads what is held; waits for nothing. */
+    private fun affectBlock(nowMillis: Long): String = AffectModel.lines(AffectModel.read(affectState.get(), nowMillis))
+
+    /**
+     * Her body for her hands on his screen at [nowMillis] (1.0.19): her sleep pressure from how long she has been awake and how
+     * long she slept ([MotorModel.fatigue]; rested where nothing is known of her sleep), and how keyed up or low she is
+     * from how she is ([AffectModel.bodyOf]).
+     */
+    suspend fun motorBody(nowMillis: Long = clock()): com.opendroid.ai.core.life.phone.MotorModel.Body {
+        val state = memory.ownTime()
+        val need = (com.opendroid.ai.core.life.phone.MotorModel.SLEEP_NEED_HOURS * 3_600_000).toLong()
+        val awake = if (state.lastWokeAt in 1..nowMillis) nowMillis - state.lastWokeAt else 0L
+        val slept = if (state.lastWokeAt > 0 && state.lastSleptMillis > 0) state.lastSleptMillis else need
+        val fatigue = com.opendroid.ai.core.life.phone.MotorModel.fatigue(awake, slept)
+        val base = com.opendroid.ai.core.life.phone.MotorModel.Body(fatigue = fatigue)
+        return AffectModel.bodyOf(AffectModel.read(affectState.get(), nowMillis, fatigue), base)
+    }
     private val seedLock = Mutex()
     @Volatile private var seeded = false
 
@@ -412,7 +472,10 @@ class PersonaEngine @Inject constructor(
             onOuting = onOuting,
             onLook = onLook,
             // How she feels follows her notes about him: where those are held back, so is a feeling that can be about him.
-            feelings = PersonaMood.block(memory.mood(), nowMillis, leaveOut = if (heldBack) PersonaMood.aboutHim(owner) else null, inStream = inOwnTime && inStream),
+            feelings = listOf(
+                PersonaMood.block(memory.mood(), nowMillis, leaveOut = if (heldBack) PersonaMood.aboutHim(owner) else null, inStream = inOwnTime && inStream),
+                affectBlock(nowMillis)
+            ).filter { it.isNotBlank() }.joinToString("\n"),
             // Read off what the phone holds, never assumed: a moment of her own is not asked it.
             firstTalk = !inOwnTime && firstTalk(),
             attachedLine = attachedLine,
@@ -1041,6 +1104,8 @@ class PersonaEngine @Inject constructor(
         wrote: Boolean = true
     ) {
         try {
+            // He wrote and she answered: how that lands is kept before anything else (it needs no own time).
+            heSpoke(nowMillis)
             val config = settingsRepository.llmConfig.first()
             if (!ownTimeIsOn(config)) return
             val bounds = PersonaOwnTime.Bounds.of(config)

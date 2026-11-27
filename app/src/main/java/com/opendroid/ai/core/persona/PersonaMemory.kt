@@ -543,6 +543,14 @@ class PersonaMemory @Inject constructor(
     /** How she feels, as her feel lines left it ([PersonaMood]). */
     suspend fun mood(): List<PersonaMood.Feeling> = PersonaMood.decode(memoryRepository.getMemory(MOOD_KEY)?.value)
 
+    /** How she is, as [AffectModel] keeps it (1.0.19): one line, or null before there is any. */
+    suspend fun affectRaw(): String? = memoryRepository.getMemory(AFFECT_KEY)?.value
+
+    /** Keeps [line] ([AffectModel.encode]) as how she is. */
+    suspend fun saveAffectRaw(line: String) {
+        moodLock.withLock { memoryRepository.saveMemory(Memory(AFFECT_KEY, line, MemoryType.SEMANTIC)) }
+    }
+
     /** Changes how she feels by [change], one change at a time. */
     suspend fun updateMood(change: (List<PersonaMood.Feeling>) -> List<PersonaMood.Feeling>) {
         moodLock.withLock {
@@ -804,6 +812,7 @@ class PersonaMemory @Inject constructor(
         /** How she feels ([PersonaMood]), and her marks of how she knows a thing. */
         private const val MOOD_KEY = "${META_PREFIX}mood"
         private const val HOW_KEY = "${META_PREFIX}how"
+        private const val AFFECT_KEY = "${META_PREFIX}affect"
 
         /** Her archive: one row for each version of a note that left her page, under its key and the time it was written. */
         internal const val ARCHIVE_PREFIX = "${META_PREFIX}archive."

@@ -32,9 +32,14 @@ object PhonePrompt {
         val history: List<String>,
         val sayUsed: Boolean,
         val searchesLeft: Int,
-        /** How her clock has her now, and the time on it ("23:40"). */
-        val energy: HumanMotion.Energy,
-        val tokyo: String,
+        /** Her body as it moves her hand now (1.0.19): sleep pressure, hurry, practice, how keyed up or low she is. */
+        val body: MotorModel.Body = MotorModel.Body(),
+        /** What she has really done in this app, over all her outings (taps, scrolls, searches). */
+        val actionsInApp: Int = 0,
+        /** The size of the screen, for her thumb's reach, or null where it could not be read. */
+        val area: HumanMotion.Area? = null,
+        /** What she is after and whether she is getting anywhere (1.0.19), or null. */
+        val goal: PhoneGoal? = null,
         /** Pictures of the screen she may still have on this outing, or null when she has no eyes now. */
         val framesLeft: Int? = null,
         /** She sees the screen herself: her brain sees, so a picture of it rides on her step. */
@@ -80,6 +85,10 @@ object PhonePrompt {
         append("he can be on the phone at the same time: his finger on the screen does not end this. you are told when it was, and what you do about it is yours. ")
         append("his words to you and his switching apps do not end it: when he switches, you are in the app he switched to. it ends when his screen goes off, a call or a notification comes up, he taps Stop, or you end it, and the app puts his screen back as it was. the sound is off. ")
         append("he does not see your thoughts: the app lists for him what you opened and searched and for how long, with times and counts.\n")
+        append(PhoneGoal.HOW_APPS_WORK)
+        append(PhoneGoal.WHAT_PEOPLE_DO)
+        append(PhoneAwareness.bodyLines(facts.body, facts.area, facts.minutesIn, facts.actionsInApp))
+        facts.goal?.lines()?.let { append(it) }
         append("what you did so far on this outing:\n")
         val shown = facts.history.takeLast(OutingPrompt.HISTORY_LINES)
         if (shown.isEmpty()) append("(nothing yet)\n") else shown.forEach { append(OutingPrompt.fenced(it)).append('\n') }
@@ -106,8 +115,7 @@ object PhonePrompt {
         append("      like / follow / reply / post / send / save ...   taps the control that reads so.\n")
         append("      watch <seconds>  stay on what is in front of you, ${PhoneVerb.WATCH_MIN_SECONDS} to ${PhoneVerb.WATCH_MAX_SECONDS} seconds (${PhoneVerb.WATCH_DEFAULT_SECONDS} if you name none).\n")
         append("      done             you are done, or bored of it.\n")
-        append("  add quick or slow at the end of a do: line to move that way this once. without it you move the way your clock has you: ")
-        append("tokyo ${facts.tokyo}, ${energyWords(facts.energy)}.\n")
+        append("  add quick or slow at the end of a do: line to move that way this once; it is a change of how hurried your hand is.\n")
         facts.framesLeft?.let { left ->
             if (facts.ownEyes) {
                 append("  you see his screen yourself: each step a picture of $name's window comes with it, after the app checks it for kids. ")
@@ -121,15 +129,6 @@ object PhonePrompt {
         append("the app does exactly what your do: line says and nothing else, ")
         append("and what you see next is what really happened.\n")
         append(OutingPrompt.KIDS_LINE)
-    }
-
-    /** How her clock has her, said to her. */
-    fun energyWords(energy: HumanMotion.Energy): String = when (energy) {
-        HumanMotion.Energy.GROGGY -> "groggy and slow"
-        HumanMotion.Energy.LAZY -> "the dip before dawn: sluggish"
-        HumanMotion.Energy.EASY -> "easy"
-        HumanMotion.Energy.SHARP -> "sharp"
-        HumanMotion.Energy.HYPED -> "loud and quick"
     }
 
     /**
@@ -167,6 +166,7 @@ object PhonePrompt {
             }
         }
         val items = space.items
+        val area = screen.takeIf { it.width > 0 && it.height > 0 }?.let { HumanMotion.Area(it.width, it.height, it.density) }
         if (items.isEmpty()) {
             append("nothing on the screen to open.\n")
         } else {
@@ -177,10 +177,13 @@ object PhonePrompt {
                 if (flag != null) {
                     append(OutingPrompt.kidLine(n, name, flag)).append('\n')
                 } else {
-                    append("[$n] ").append(OutingPrompt.fenced(itemLabel(item, screen))).append('\n')
+                    append("[$n] ").append(OutingPrompt.fenced(itemLabel(item, screen)))
+                    if (area != null) append(" — ").append(PhoneAwareness.zone(item.bounds, area))
+                    append('\n')
                 }
             }
         }
+        append(PhoneAwareness.layoutLines(space, screen, items, area))
         append("a permission, an install, his screen lock, or wiping or uninstalling something is not listed.\n")
         val tabs = space.tabs
         if (tabs.isNotEmpty()) {

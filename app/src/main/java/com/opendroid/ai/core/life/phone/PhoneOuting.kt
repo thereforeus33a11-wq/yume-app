@@ -17,6 +17,7 @@ import com.opendroid.ai.core.life.eyes.Eyes
 import com.opendroid.ai.core.life.eyes.HerEyes
 import com.opendroid.ai.core.record.OutingEntries
 import com.opendroid.ai.core.record.PhoneRecorder
+import com.opendroid.ai.core.persona.AffectModel
 import com.opendroid.ai.data.models.LLMConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -86,6 +87,15 @@ class PhoneOuting(
 
         /** Each step of hers is a beat of her one stream ([OutingHost.Mind.inStream]). */
         fun inStream(): Boolean = false
+
+        /**
+         * Her body at [nowMillis] as it moves her hand (1.0.19): sleep pressure from her sleep, and how keyed up or low
+         * she is from her emotions. The outing adds what it knows itself: practice in the app and time pressure.
+         */
+        suspend fun body(nowMillis: Long): MotorModel.Body = MotorModel.Body(fatigue = MotorModel.fatigue(0L, MotorModel.SLEEP_NEED_HOURS.toLong() * 3_600_000L))
+
+        /** Something on his screen mattered to her (1.0.19): a real miss, something found, a scroll refused, an outing that went nowhere. */
+        fun happened(appraisal: AffectModel.Appraisal, nowMillis: Long) {}
     }
 
     /** What the outing came to, for her next moment. Labels are other people's words. */
@@ -139,6 +149,11 @@ class PhoneOuting(
         herNow.doing(logKind, app.name, startedAt, "on his phone in ${app.name.lowercase()} (${OutingPrompt.fenced(words)})")
         tally.at(app.name)
         val motion = HumanMotion(random)
+        val goal = PhoneGoal(words, kind)
+        // What her hands know of this app: everything she has really done in it, in every outing before this one.
+        val knownBefore = log.entries().filter { it.where == app.name }.sumOf { entry ->
+            KNOWN_COUNTS.sumOf { key -> entry.counts[key] ?: 0 }
+        }
         val watch = LendWatch(startedAt, tug = true)
         var endedBy = HerLog.EndedBy.DONE
         var steps = 0
@@ -186,7 +201,7 @@ class PhoneOuting(
             val ownEyes = frames > 0 && eyes?.ownEyes(config) == true
             val here = PhoneSpace(app, packageName, time.hands, motion, his(), watch, clock, wait)
             space = here
-            val first = here.begin(parsed, HumanMotion.Energy.at(clock()))
+            val first = here.begin(parsed, mind.body(clock()).let { it.copy(familiarity = MotorModel.familiarity(knownBefore)) })
             arrived = !first.left
             took(first, tally, app)
             first.searched?.let { searches += it }
@@ -289,7 +304,13 @@ class PhoneOuting(
                     metKid = true
                     tally.refused(KidGuard.category(kid))
                 }
-                val energy = HumanMotion.Energy.at(clock())
+                val pressure = maxOf(steps.toDouble() / maxSteps.coerceAtLeast(1), activeMillis.toDouble() / maxMillis.coerceAtLeast(1))
+                val body = mind.body(clock()).let {
+                    it.copy(
+                        familiarity = MotorModel.familiarity(knownBefore + taps + scrolls + tabs + backs + searches.size),
+                        hurry = MotorModel.hurry(pressure)
+                    )
+                }
                 val facts = PhonePrompt.Facts(
                     words = words,
                     app = app,
@@ -301,8 +322,10 @@ class PhoneOuting(
                     history = history,
                     sayUsed = sayUsed,
                     searchesLeft = here.searchesLeft,
-                    energy = energy,
-                    tokyo = tokyo(clock()),
+                    body = body,
+                    actionsInApp = knownBefore + taps + scrolls + tabs + backs + searches.size,
+                    area = here.screen?.takeIf { it.width > 0 && it.height > 0 }?.let { HumanMotion.Area(it.width, it.height, it.density) },
+                    goal = goal,
                     framesLeft = if (frames > 0) framesLeft else null,
                     ownEyes = ownEyes,
                     inStream = mind.inStream()
@@ -356,10 +379,23 @@ class PhoneOuting(
                     is PhoneVerb.Reading.Verb -> {
                         // She reads what was on the screen before she moves: the time it takes, less the time she took to answer.
                         val (chars, japanese) = PhonePrompt.readingSize(here.screen)
-                        val readFor = motion.reading(chars, japanese, energy)
+                        val readFor = motion.reading(chars, japanese, body)
                         val spent = clock() - lookedAt
                         if (readFor > spent && reading.verb !is PhoneVerb.Refused) wait(readFor - spent)
-                        val did = here.run(reading.verb, HumanMotion.Energy.at(clock()))
+                        // A scroll after scrolls that brought nothing is not made: she has to choose something else (PhoneGoal).
+                        val did = if (goal.blocks(reading.verb)) PhoneSpace.Did(goal.told()) else here.run(reading.verb, body)
+                        val gainsBefore = goal.gains
+                        val wasBlocked = goal.blocks(reading.verb)
+                        goal.after(did, here.screen)
+                        // What this was to her: appraised as it is (a miss hinders, a gain helps, a refused scroll is an obstacle, a long fruitless scroll is dull).
+                        val felt = when {
+                            wasBlocked -> AffectModel.Appraisal(0.4, -0.4, 0.2, 0.6, agency = true)
+                            did.misses > 0 -> AffectModel.Appraisal(0.3, -0.25 * minOf(did.misses, 3), 0.1, 0.8, agency = true)
+                            goal.gains > gainsBefore -> AffectModel.Appraisal(0.4, 0.4, 0.1, 0.8, novelty = 0.5, agency = true)
+                            goal.aimless == 2 && did.scrolled -> AffectModel.Appraisal(0.3, 0.0, 0.0, 0.5, novelty = 0.0)
+                            else -> null
+                        }
+                        felt?.let { mind.happened(it, clock()) }
                         took(did, tally, app)
                         if (did.opened != null && did.tab == null) {
                             taps++
@@ -614,6 +650,9 @@ class PhoneOuting(
         const val CALL_LOOK_MILLIS = 2_000L
 
         const val SCROLLS = "scrolls"
+
+        /** What counts as something done in an app, for how well her hands know it: her log's counts of these (1.0.19). */
+        val KNOWN_COUNTS = listOf(HerLog.Tally.OPENED, HerLog.Tally.SEARCHES, "scrolls", "tabs", "backs", "typed")
         const val TABS = "tabs"
         const val BACKS = "backs"
         const val WATCHED_SECONDS = "seconds watched"

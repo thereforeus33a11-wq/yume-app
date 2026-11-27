@@ -104,6 +104,8 @@ class PhoneSpace(
         val cut: Boolean = false,
         /** Whether the screen changed after the move (1.0.19), or null where it could not be read. */
         val moved: Boolean? = null,
+        /** How many times her finger came down on nothing before it landed (1.0.19). */
+        val misses: Int = 0,
         /** She left the app: a back on its first screen. */
         val left: Boolean = false,
         val quirks: Set<HumanMotion.Quirk> = emptySet()
@@ -332,7 +334,7 @@ class PhoneSpace(
             null -> "you could not read what came of it"
         }
         lastHand = "${tapped.hand}; $result"
-        return Did("tapped \"${short(label)}\"; ${tapped.hand}; $result", opened = short(label), moved = changed, quirks = tapped.quirks)
+        return Did("tapped \"${short(label)}\"; ${tapped.hand}; $result", opened = short(label), moved = changed, misses = tapped.misses, quirks = tapped.quirks)
     }
 
     private suspend fun back(body: MotorModel.Body): Did {
@@ -378,7 +380,7 @@ class PhoneSpace(
         scrolledScreens = 0.0
         val result = if (read != null && read.signature == before) "nothing on the screen changed" else "the screen changed"
         lastHand = "${tapped.hand}; $result"
-        return Did("went to the tab \"$label\"; ${tapped.hand}; $result", tab = label, quirks = tapped.quirks)
+        return Did("went to the tab \"$label\"; ${tapped.hand}; $result", tab = label, misses = tapped.misses, quirks = tapped.quirks)
     }
 
     private suspend fun search(words: String, body: MotorModel.Body): Did {
@@ -496,26 +498,25 @@ class PhoneSpace(
         val name = LookOnly.normal(app.name)
         fun icon(s: Screen?): ScreenNode? = s?.tappable?.firstOrNull { LookOnly.normal(it.shownLabel) == name }
             ?: s?.tappable?.firstOrNull { LookOnly.normal(it.shownLabel).startsWith(name) && name.length >= 3 }
-        suspend fun tapIcon(node: ScreenNode, s: Screen): Boolean {
+        suspend fun pressNode(node: ScreenNode, s: Screen): Boolean {
             val area = areaOf(s) ?: return false
             var at = body
             repeat(TAP_TRIES) {
-                val pressed = motion.press(area, node.bounds, at, emptyList(), finger ?: MotorModel.rest(area)) { x, y ->
-                    LookOnly.under(x, y, s).let { u -> u != null && u != node && !u.bounds.contains(node.bounds) } && !node.bounds.contains(x, y) ||
-                        (node.bounds.contains(x, y) && LookOnly.under(x, y, s).let { u -> u != null && u != node && !u.bounds.contains(node.bounds) })
-                } ?: return false
+                val pressed = motion.press(area, node.bounds, at, emptyList(), finger ?: MotorModel.rest(area)) { x, y -> blocked(x, y, node, s) } ?: return false
                 if (!press(pressed.touch)) return false
                 finger = pressed.touch.end
-                if (pressed.aim.inside) {
-                    wait(motion.settle(at) + OPEN_SETTLE_MILLIS)
-                    if (look()?.packageName in app.packages) return true
-                    wait(ARRIVE_MILLIS)
-                    return look()?.packageName in app.packages
-                }
+                if (pressed.aim.inside) return true
                 at = at.hurried(-0.35)
                 wait(MISS_LOOK_MILLIS)
             }
             return false
+        }
+        suspend fun tapIcon(node: ScreenNode, s: Screen): Boolean {
+            if (!pressNode(node, s)) return false
+            wait(motion.settle(body) + OPEN_SETTLE_MILLIS)
+            if (look()?.packageName in app.packages) return true
+            wait(ARRIVE_MILLIS)
+            return look()?.packageName in app.packages
         }
         var at = clock()
         watch.herMove(at, at + HOME_MILLIS)
@@ -540,13 +541,12 @@ class PhoneSpace(
         var box = now.nodes.firstOrNull { it.editable && !LookOnly.settingsHis(it, now) }
         if (box == null) {
             val button = now.tappable.firstOrNull { LookOnly.isSearchButton(it) || LookOnly.normal(it.shownLabel).contains("search") } ?: return null
-            if (!tapIcon(button, now).let { true }) return null
+            if (!pressNode(button, now)) return null
             wait(motion.settle(body))
             now = hands.screen() ?: return null
             box = now.nodes.firstOrNull { it.editable && !LookOnly.settingsHis(it, now) } ?: return null
         }
         screen = now
-        at = clock()
         if (!keys(box, app.name, body, search = false).ok) return null
         wait(motion.settle(body) + SEARCH_SETTLE_MILLIS)
         s = hands.screen()
@@ -567,7 +567,7 @@ class PhoneSpace(
     /** What a tap of hers came to. */
     private sealed class Tapped {
         /** Pressed on [node], as the screen was read right before the press; [hand] what her finger did. */
-        data class Pressed(val node: ScreenNode, val quirks: Set<HumanMotion.Quirk>, val hand: String) : Tapped()
+        data class Pressed(val node: ScreenNode, val quirks: Set<HumanMotion.Quirk>, val hand: String, val misses: Int = 0) : Tapped()
         data class Refused(val act: LookOnly.Act) : Tapped()
 
         /** Not pressed, and why, in the app's words. */
@@ -620,7 +620,7 @@ class PhoneSpace(
             finger = touch.end
             if (pressed.aim.inside) {
                 val after = if (misses > 0) ", after $misses miss${if (misses > 1) "es" else ""} (you slowed down)" else ""
-                return Tapped.Pressed(node, pressed.quirks, handFact(pressed.aim) + after)
+                return Tapped.Pressed(node, pressed.quirks, handFact(pressed.aim) + after, misses)
             }
             // A real miss: the finger came down on nothing. She sees the screen did not answer, and aims again, slower.
             misses++

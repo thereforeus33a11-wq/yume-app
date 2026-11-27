@@ -214,6 +214,12 @@ class OutingHost internal constructor(
         suspend fun phoneStep(outing: String, sayUsed: Boolean, nowMillis: Long, kid: Boolean, pictures: List<String>, app: String): OutingStep.Step? =
             step(outing, sayUsed, nowMillis, kid, look = false, pictures = pictures)
 
+        /** Her body for her hands on his screen at [nowMillis] (1.0.19). */
+        suspend fun body(nowMillis: Long): com.opendroid.ai.core.life.phone.MotorModel.Body = com.opendroid.ai.core.life.phone.MotorModel.Body()
+
+        /** Something happened to her on his screen that matters to her (1.0.19), appraised as [appraisal]. */
+        fun happened(appraisal: com.opendroid.ai.core.persona.AffectModel.Appraisal, nowMillis: Long) {}
+
         /** She is back: [back] is kept for her next moment, which is brought forward. */
         suspend fun cameBack(back: Back, nowMillis: Long)
 
@@ -1094,6 +1100,8 @@ class OutingHost internal constructor(
 
                 override suspend fun said(line: String, atMillis: Long) = toHim(line, atMillis)
                 override fun inStream(): Boolean = mind.inStream()
+                override suspend fun body(nowMillis: Long) = mind.body(nowMillis)
+                override fun happened(appraisal: com.opendroid.ai.core.persona.AffectModel.Appraisal, nowMillis: Long) = mind.happened(appraisal, nowMillis)
             },
             ledger = ledger,
             log = log,
@@ -1318,6 +1326,8 @@ private class EngineMind(
 
     override fun wentOut(words: String, kind: OutingKind.Kind, stillOut: () -> Boolean) = engine.wentOut(words, kind, stillOut)
     override fun inStream(): Boolean = engine.stepsInStream()
+    override suspend fun body(nowMillis: Long) = engine.motorBody(nowMillis)
+    override fun happened(appraisal: com.opendroid.ai.core.persona.AffectModel.Appraisal, nowMillis: Long) = engine.happened(appraisal, nowMillis)
 }
 
 /** The phone's battery and heat, read when asked ([PhoneState]). */
