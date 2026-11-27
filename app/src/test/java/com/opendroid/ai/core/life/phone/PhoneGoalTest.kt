@@ -33,6 +33,18 @@ class PhoneGoalTest {
     }
 
     @Test
+    fun `an outing to scroll a feed is allowed more scrolls than one to find something`() {
+        val feed = PhoneGoal("her feed", OutingKind.Kind.SCROLL)
+        repeat(PhoneGoal.MAX_AIMLESS_FEED - 1) {
+            feed.after(scrollDid, screen("something unrelated"))
+        }
+        assertFalse(feed.blocks(PhoneVerb.Scroll(true)))
+        feed.after(scrollDid, screen("something unrelated"))
+        assertTrue(feed.blocks(PhoneVerb.Scroll(true)))
+        assertTrue(PhoneGoal.MAX_AIMLESS_FEED > PhoneGoal.MAX_AIMLESS)
+    }
+
+    @Test
     fun `opening, a tab, a search, typing, watching and a way back that changed the screen are progress`() {
         for (did in listOf(
             PhoneSpace.Did("x", opened = "a post", moved = true),

@@ -120,6 +120,21 @@ class PhoneOutingTest {
         @Volatile var afterPostTap: Screen? = null
         private var beforePostTap: Screen? = null
         @Volatile var frameNow: PhoneTime.Frame = PhoneTime.Frame.None("no picture in this test")
+
+        /** What her continuous sight gets of the screen in this test, or null for a phone that gives none. */
+        @Volatile var sightGets: (() -> com.opendroid.ai.core.life.vision.Capture)? = null
+        @Volatile var sightSeen: com.opendroid.ai.core.life.vision.Perceiver? = null
+
+        override fun sight(goal: Set<String>, scope: kotlinx.coroutines.CoroutineScope): com.opendroid.ai.core.life.vision.Perceiver? {
+            val gets = sightGets ?: return null
+            return com.opendroid.ai.core.life.vision.Perceiver(
+                shoot = { gets() },
+                read = { this.screen },
+                scope = scope,
+                clock = { now.get() },
+                goal = goal
+            ).also { sightSeen = it }
+        }
         val opened = CopyOnWriteArrayList<String>()
         val touches = CopyOnWriteArrayList<HumanMotion.Touch>()
         val touchedAt = CopyOnWriteArrayList<Long>()
@@ -283,7 +298,9 @@ class PhoneOutingTest {
         val seen = ArrayDeque<HerEyes.Seen>()
         val described = CopyOnWriteArrayList<Describe.Source>()
         val bytes = CopyOnWriteArrayList<ByteArray>()
+        @Volatile var sightOn = false
         override fun open(config: LLMConfig, nowMillis: Long) = true
+        override fun sees(config: LLMConfig) = sightOn
         override fun leftToday(config: LLMConfig, nowMillis: Long): Int = 60
         override suspend fun describe(image: ByteArray, source: Describe.Source): HerEyes.Seen {
             described += source
@@ -674,6 +691,53 @@ class PhoneOutingTest {
         assertEquals(listOf("eurobeat edits"), time.searched)
         assertEquals(HerLog.Kind.WATCH, entry().kind)
         assertTrue(mind.texts.first().contains("you are in youtube"))
+    }
+
+    // ── Her live sight (1.0.20) ─────────────────────────────────────────────────────────
+
+    private class SightShot(override val glance: com.opendroid.ai.core.life.vision.Glance) : com.opendroid.ai.core.life.vision.Shot {
+        override fun jpeg(region: Box?, maxLongSide: Int, quality: Int): ByteArray? = byteArrayOf(5, 5, 5)
+        override fun close() {}
+    }
+
+    private fun sightGlance(at: Long): com.opendroid.ai.core.life.vision.Glance {
+        val cols = com.opendroid.ai.core.life.vision.Glance.COLS
+        val rows = 72
+        return com.opendroid.ai.core.life.vision.Glance(at, cols, rows, ByteArray(cols * rows) { i -> (40 + (i / cols) % 9 * 20).toByte() }, ByteArray(cols * rows) { 10 }, 1080, 2160)
+    }
+
+    @Test
+    fun `with her sight on the step carries what she sees live, and a picture goes out only at the first look`() {
+        eyes.sightOn = true
+        time.sightGets = { com.opendroid.ai.core.life.vision.Capture.Got(SightShot(sightGlance(now.get()))) }
+        time.frameNow = PhoneTime.Frame.Taken(ByteArray(64) { 7 })
+        reply("do: scroll down", "do: scroll down", "do: done")
+        go(host(withEyes = true), "scroll tiktok")
+        assertTrue(mind.texts.first().contains("YOUR SIGHT"))
+        assertTrue(mind.texts.last().contains("YOUR SIGHT"))
+        // The screen has plenty of labels of its own: one picture at the first look, none after.
+        assertEquals(1, eyes.described.size)
+        assertTrue(mind.texts.last().contains("your sight below is live"))
+        // And the sight is closed with the outing.
+        assertNull(time.sightSeen!!.latest())
+    }
+
+    @Test
+    fun `with her sight on and the app hiding its screen she is told so and no picture goes out`() {
+        eyes.sightOn = true
+        time.sightGets = { com.opendroid.ai.core.life.vision.Capture.Hidden }
+        reply("do: done")
+        go(host(withEyes = true), "scroll tiktok")
+        assertTrue(mind.texts.first().contains("hides its screen from pictures"))
+        assertTrue(eyes.described.isEmpty())
+    }
+
+    @Test
+    fun `with her eyes off no sight is started and nothing is looked at`() {
+        time.sightGets = { com.opendroid.ai.core.life.vision.Capture.Got(SightShot(sightGlance(now.get()))) }
+        reply("do: done")
+        go(host(withEyes = true), "scroll tiktok")
+        assertNull(time.sightSeen)
     }
 
     // ── Her eyes ────────────────────────────────────────────────────────────────────────

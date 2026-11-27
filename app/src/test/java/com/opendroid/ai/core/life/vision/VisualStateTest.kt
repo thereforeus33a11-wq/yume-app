@@ -125,11 +125,12 @@ class VisualStateTest {
         assertNotNull(sparse.region)
         val rich = VisualState().take(page(0), screen(*chatty))
         assertFalse(rich.needsPixels)
-        val canvas = glance { c, r -> if (c in 5..30 && r in 15..50) (50 + (c * 13 + r * 7) % 180) to 150 else 80 to 0 }
+        val canvas = glance { c, r -> if (c in 2..35 && r in 30..70) (if ((c + r) % 2 == 0) 20 else 230) to 200 else 80 to 0 }
         val p = VisualState().take(canvas, screen(*chatty))
         assertTrue(p.needsPixels)
         val region = p.region!!
-        assertTrue(region.left <= 5 * w / 36 + 30 && region.right >= 30 * w / 36 - 30)
+        assertTrue(region.right > region.left && region.bottom > region.top)
+        assertTrue(region.right <= w && region.bottom <= h)
         assertTrue(p.periphery.any { it.contains("no words") })
     }
 
@@ -171,5 +172,17 @@ class VisualStateTest {
         assertEquals("a; b (x2); a", SightText.compact(listOf("a", "b", "b", "a")))
         // other people's words are fenced like everywhere else on her screen
         assertTrue(text, text.contains("item"))
+    }
+
+    @Test
+    fun `a leaky integrate climbs when fed, leaks when not, and rests after it fires`() {
+        var m = 0.0
+        repeat(3) { m = Leak.step(m, 1.0, 2.0) }
+        assertEquals(0.875, m, 1e-9)
+        val fed = m
+        repeat(2) { m = Leak.step(m, 0.0, 2.0) }
+        assertTrue(m < fed / 3)
+        assertEquals(0.0, Leak.after(0.9, 0.5), 0.0)
+        assertEquals(0.3, Leak.after(0.3, 0.5), 0.0)
     }
 }

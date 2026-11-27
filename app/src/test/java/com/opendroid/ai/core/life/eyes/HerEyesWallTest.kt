@@ -78,7 +78,7 @@ class HerEyesWallTest {
             }
         }
         // ownEyes: whether a picture goes to her own model as it is (HerSight); still no camera, no screen, no microphone.
-        assertEquals(setOf("open", "leftToday", "describe", "ownEyes"), Eyes::class.java.declaredMethods.map { it.name }.filterNot { it.contains('$') }.toSet())
+        assertEquals(setOf("open", "leftToday", "describe", "ownEyes", "sees"), Eyes::class.java.declaredMethods.map { it.name }.filterNot { it.contains('$') }.toSet())
         for (path in listOf("core/life/reading/ReadingSpace.kt", "core/life/OutingHost.kt", "core/life/eyes/HerEyes.kt")) {
             val body = code(source(path))
             for (never in listOf("CameraManager", "HerCamera", "ImageReader", "takeScreenshot", "AudioRecord", "MediaProjection")) {

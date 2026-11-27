@@ -64,6 +64,9 @@ class VisualState(private val goal: Set<String> = emptySet()) {
     private var prev: Glance? = null
     private var gazeCell: Pair<Int, Int>? = null
     private var ior: DoubleArray = DoubleArray(0)
+
+    /** What moved lately, per place, leaking away: a leaky integrate (the membrane idea of a spiking neuron), so a flash that is gone still draws the eye for a look or two. */
+    private var trace: DoubleArray = DoubleArray(0)
     private var pendingAttend: Triple<Float, Float, String>? = null
     private var streak = 0
     private var lastWhere: Box? = null
@@ -84,6 +87,7 @@ class VisualState(private val goal: Set<String> = emptySet()) {
         prev = glance
         val nodes = screen?.nodes.orEmpty().filter { it.shownLabel.isNotBlank() && !it.bounds.empty }
         if (ior.size != glance.cols * glance.rows) ior = DoubleArray(glance.cols * glance.rows)
+        if (trace.size != ior.size) trace = DoubleArray(ior.size)
         for (i in ior.indices) ior[i] *= IOR_KEEP
         val salience = salience(glance, before, change, nodes, screen)
         val gaze = chooseGaze(glance, salience)
@@ -180,7 +184,9 @@ class VisualState(private val goal: Set<String> = emptySet()) {
             val moved = if (before != null && change.kind != Change.Kind.SCROLLED &&
                 (abs(l - before.lumaAt(c, r)) >= LUMA_DELTA || abs(g.satAt(c, r) - before.satAt(c, r)) >= SAT_DELTA)
             ) 1.0 else 0.0
-            out[r * g.cols + c] = W_CONTRAST * contrast + W_COLOR * color + W_MOTION * moved
+            val i = r * g.cols + c
+            trace[i] = Leak.step(trace[i], moved, TRACE_TAU)
+            out[i] = W_CONTRAST * contrast + W_COLOR * color + W_MOTION * max(moved, trace[i])
         }
         val area = screen?.let { it.width.toLong() * it.height } ?: (g.widthPx.toLong() * g.heightPx)
         for (n in nodes) {
@@ -322,10 +328,13 @@ class VisualState(private val goal: Set<String> = emptySet()) {
         const val IOR_KEEP = 0.8
         const val IOR_ADD = 0.9
         const val STAY = 0.8
+
+        /** How slowly the memory of motion leaks: each look it moves 1/TRACE_TAU of the way to what is there now. */
+        const val TRACE_TAU = 2.0
         const val MAX_FOVEA = 8
         const val SPARSE_LABELS = 3
         const val RICH_LABELS = 12
-        const val UNLABELED_SALIENCE = 0.45
+        const val UNLABELED_SALIENCE = 0.3
         const val UNLABELED_SHARE = 0.12
         const val MEMORY = 8
         const val STILL_MEMORY = 5
@@ -340,4 +349,16 @@ class VisualState(private val goal: Set<String> = emptySet()) {
             return ZONES[row * 3 + col]
         }
     }
+}
+
+/**
+ * The leaky integrate of a spiking neuron's membrane, the one idea of the neuron models in the BrainCog project (Apache-2.0),
+ * written afresh here: `mem + (input - mem) / tau`. A value that is fed again and again climbs toward it, one that stops
+ * being fed leaks away, and one that crosses [threshold] fires and starts again from nothing.
+ */
+object Leak {
+    fun step(mem: Double, input: Double, tau: Double): Double = mem + (input - mem) / tau
+
+    /** The membrane after [mem] has crossed [threshold]: back to rest. */
+    fun after(mem: Double, threshold: Double): Double = if (mem >= threshold) 0.0 else mem
 }
