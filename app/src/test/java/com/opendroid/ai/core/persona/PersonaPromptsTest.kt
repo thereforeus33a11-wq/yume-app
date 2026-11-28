@@ -955,7 +955,7 @@ class PersonaPromptsTest {
             text.contains(
                 "- A thread i close stays in the notebook, so i still know how it ended. The notebook holds 200 notes: " +
                     "past that the oldest closed threads are moved to my archive first (kept on this phone, off my page, " +
-                    "never deleted by the app), then the oldest open threads and opinions, " +
+                    "never deleted by me), then the oldest open threads and opinions, " +
                     "never one i have only just written, and threads and opinions always keep room for 40. " +
                     "One moved there comes back in front of me when what is being said touches it. " +
                     "What i noted about him, about the two of us and about myself, and what he corrected, is never moved there. " +

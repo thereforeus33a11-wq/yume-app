@@ -276,7 +276,7 @@ class PersonaSleepPassTest {
         // What can come back is what she let go; the old text of a note she wrote over is kept and does not come back.
         assertTrue(
             prompt.contains(
-                "never deleted by the app. A note i let go can come back in a later sleep: my page lists the ones i let go last " +
+                "never deleted by me. A note i let go can come back in a later sleep: my page lists the ones i let go last " +
                     "and a few older ones, different ones each night. The old text of a note i wrote over is kept, but does not come " +
                     "back: what i write is the note. My archive is not copied with my notebook."
             )
