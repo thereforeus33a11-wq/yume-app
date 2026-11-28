@@ -201,30 +201,4 @@ class HybridOnDeviceProvider @Inject constructor(
         return gemmaProvider.isAvailable() || liteRTLMProvider.isAvailable()
     }
 
-    /**
-     * Returns which backend is currently active / would be used for inference.
-     * Useful for the Settings UI to show the active backend indicator.
-     */
-    suspend fun getActiveBackendName(): String {
-        val config = settingsRepository.llmConfig.first()
-        val backend = resolveBackend(config.activeModel)
-        val primary = delegateFor(backend)
-        val fallback = fallbackFor(backend)
-
-        return when {
-            primary.isAvailable() -> primary.name
-            fallback.isAvailable() -> "${fallback.name} (fallback)"
-            else -> "None available"
-        }
-    }
-
-    /**
-     * Returns availability status for each backend.
-     */
-    suspend fun getBackendStatuses(): Map<OnDeviceBackend, Boolean> {
-        return mapOf(
-            OnDeviceBackend.AI_CORE to gemmaProvider.isAvailable(),
-            OnDeviceBackend.LITERT_LM to liteRTLMProvider.isAvailable()
-        )
-    }
 }

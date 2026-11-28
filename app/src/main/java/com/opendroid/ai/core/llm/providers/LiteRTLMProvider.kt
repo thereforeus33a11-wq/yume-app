@@ -96,16 +96,6 @@ class LiteRTLMProvider @Inject constructor(
             ArtifactVerificationResult.Valid
     }
 
-    /**
-     * Returns the download status for all LiteRT-LM catalog models.
-     * Map of model ID → downloaded boolean.
-     */
-    fun getAllModelStatuses(): Map<String, Boolean> {
-        return OnDeviceModelRegistry.liteRTOnly.associate { spec ->
-            spec.id to isModelDownloaded(spec.id)
-        }
-    }
-
     /** Closes the cached engine if it was loaded from [modelDir], once its session ends. */
     suspend fun releaseIfLoadedFrom(modelDir: File) = engineHost.closeIfLoadedFrom(modelDir)
 

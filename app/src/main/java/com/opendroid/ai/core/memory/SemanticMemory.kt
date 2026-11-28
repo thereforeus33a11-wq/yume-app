@@ -21,12 +21,4 @@ class SemanticMemory @Inject constructor(
         )
     }
 
-    suspend fun getFact(key: String): String? {
-        return memoryRepository.getMemoriesByType(MemoryType.SEMANTIC)
-            .find { it.key.equals(key, ignoreCase = true) }?.value
-    }
-
-    suspend fun getAllFacts(): List<Memory> {
-        return memoryRepository.getMemoriesByType(MemoryType.SEMANTIC)
-    }
 }

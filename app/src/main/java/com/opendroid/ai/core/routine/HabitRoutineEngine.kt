@@ -122,32 +122,6 @@ class HabitRoutineEngine @Inject constructor(
     }
 
     /**
-     * Records a direct user action/agent execution.
-     */
-    fun recordAction(actionName: String, params: Map<String, String> = emptyMap()) {
-        val now = System.currentTimeMillis()
-        val cal = Calendar.getInstance().apply { timeInMillis = now }
-        val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
-        val hourOfDay = cal.get(Calendar.HOUR_OF_DAY)
-        val minuteOfHour = cal.get(Calendar.MINUTE)
-
-        engineScope.launch {
-            val entity = HabitEventEntity(
-                id = UUID.randomUUID().toString(),
-                eventType = HabitEventType.AGENT_ACTION.name,
-                packageName = context.packageName,
-                actionName = actionName,
-                timestamp = now,
-                dayOfWeek = dayOfWeek,
-                hourOfDay = hourOfDay,
-                minuteOfHour = minuteOfHour,
-                metadataJson = json.encodeToString(params)
-            )
-            habitDao.insertEvent(entity)
-        }
-    }
-
-    /**
      * Analyzes historical event clusters and extracts recurring routine patterns.
      * When a sequence of actions repeats >= minRepetitions in a similar time window,
      * it generates a suggested routine for the user.

@@ -263,12 +263,6 @@ class HumanMotion(random: Random? = null, private val noise: MotorModel.Noise = 
         val READ_MILLIS = 400L..12_000L
         val WATCH_MILLIS = 2_500L..66_000L
 
-        /** The minimum-jerk profile: how far along a smooth reach is at [t] of its time, 0 to 1. */
-        fun minimumJerk(t: Double): Double {
-            val x = t.coerceIn(0.0, 1.0)
-            return x * x * x * (10 - 15 * x + 6 * x * x)
-        }
-
         internal fun dist(a: Point, b: Point): Double {
             val dx = (a.x - b.x).toDouble()
             val dy = (a.y - b.y).toDouble()

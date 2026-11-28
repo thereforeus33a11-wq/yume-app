@@ -188,25 +188,6 @@ class MemoryManager @Inject constructor(
         """.trimIndent()
     }
 
-    suspend fun summarizeOldConversations() {
-        // Compress old logs if message count > 50
-        val history = conversationRepository.getLastMessages(60)
-        if (history.size >= 50) {
-            val textToCompress = history.joinToString("\n") { "${it.sender.name}: ${it.text}" }
-            // Add a compiled summary fact
-            semanticMemory.storeFact(
-                "conversation_summary_${System.currentTimeMillis()}",
-                "Recent dialogue summary compiled: ${textToCompress.take(200)}..."
-            )
-            // Optional: prune old messages from db if needed to save space
-        }
-    }
-
-    suspend fun exportMemory(): String {
-        val memories = memoryRepository.allMemories.first()
-        return json.encodeToString(memories)
-    }
-
     suspend fun clearMemory(type: MemoryType) {
         memoryRepository.clearMemoryByType(type)
         if (type == MemoryType.WORKING) {

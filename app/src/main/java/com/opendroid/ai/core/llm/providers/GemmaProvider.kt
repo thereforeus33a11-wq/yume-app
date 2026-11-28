@@ -32,10 +32,6 @@ class GemmaProvider @Inject constructor(
     /** AI Core hands text on as it is generated. */
     override val streamsLive: Boolean = true
 
-    private fun getActiveModelName(): String {
-        return "gemma-on-device"
-    }
-
     /**
      * Returns the appropriate GenerativeModel client based on the selected model.
      * - gemma-4-on-device: Uses default (STABLE) config
@@ -248,43 +244,6 @@ class GemmaProvider @Inject constructor(
             generativeModel.checkStatus()
         } catch (e: Exception) {
             0
-        }
-    }
-
-    suspend fun getFeatureStatusForModel(modelId: String): Int {
-        return try {
-            val generativeModel = getClientForModel(modelId)
-            generativeModel.checkStatus()
-        } catch (e: Exception) {
-            0
-        }
-    }
-
-    fun triggerModelDownload(): Flow<DownloadStatus> {
-        return try {
-            val generativeModel = Generation.getClient()
-            generativeModel.download()
-        } catch (e: Exception) {
-            flow { 
-                emit(DownloadStatus.DownloadFailed(
-                    if (e is com.google.mlkit.genai.common.GenAiException) e 
-                    else com.google.mlkit.genai.common.GenAiException(e.localizedMessage ?: "Download failed", e, 1)
-                )) 
-            }
-        }
-    }
-
-    fun triggerModelDownloadForModel(modelId: String): Flow<DownloadStatus> {
-        return try {
-            val generativeModel = getClientForModel(modelId)
-            generativeModel.download()
-        } catch (e: Exception) {
-            flow { 
-                emit(DownloadStatus.DownloadFailed(
-                    if (e is com.google.mlkit.genai.common.GenAiException) e 
-                    else com.google.mlkit.genai.common.GenAiException(e.localizedMessage ?: "Download failed", e, 1)
-                )) 
-            }
         }
     }
 

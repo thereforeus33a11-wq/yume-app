@@ -185,12 +185,6 @@ class PlanManager @Inject constructor(
         }
     }
 
-    suspend fun saveCurrentPlan() {
-        mutex.withLock {
-            saveCurrentPlanLocked()
-        }
-    }
-
     /**
      * Persists whatever is currently in [_currentPlan]. Must only be called
      * while holding [mutex] so the value it reads can never be a

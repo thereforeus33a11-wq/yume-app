@@ -87,7 +87,7 @@ object PersonaSleepPass {
         PersonaPrompts.NOTES_OVER_FILES + " " + PersonaPrompts.HOW_YOU_CHANGE_YOUR_MIND,
         "Who i am now is mine to change as much as i want tonight. The text a note had before i wrote over it, and " +
             "every note i let go, goes to my archive on this phone: kept, off my page and out of my other prompts, " +
-            "never deleted by the app. A note i let go can come back in a later sleep: my page lists the ones i let go " +
+            "never deleted by me. A note i let go can come back in a later sleep: my page lists the ones i let go " +
             "last and a few older ones, different ones each night. The old text of a note i wrote over is kept, but does " +
             "not come back: what i write is the note. My archive is not copied with my notebook.",
         "The lines that change anything have these forms, each on a line of its own:\n" + FORMS.joinToString("\n"),

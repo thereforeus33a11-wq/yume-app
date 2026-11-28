@@ -98,15 +98,6 @@ class PlanValidator internal constructor(
         }
     }
 
-    fun validatePlan(plan: Plan): List<String> {
-        val errors = mutableListOf<String>()
-        for (step in plan.steps) {
-            val err = validateStep(step)
-            if (err != null) errors.add(err)
-        }
-        return errors
-    }
-
     fun validateStep(step: PlanStep): String? {
         if (!isRegistered(step.action)) {
             return "Action '${step.action}' is not registered."

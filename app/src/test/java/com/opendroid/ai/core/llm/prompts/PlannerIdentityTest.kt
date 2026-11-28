@@ -40,21 +40,21 @@ class PlannerIdentityTest {
 
     @Test
     fun `the prompts for the user's own command are the stock text, byte for byte`() {
-        // Hashes of the prompts as they were before the tool identity existed.
+        // Hashes of the stock prompts as 1.0.24 put them in her first person (identity and instruction lines only; the JSON and the schema are untouched).
         assertEquals(
-            "85f5bb220b4b5ed3d154cd3bae295e66fda147b1738b46280f579abc0aecacef",
+            "3f35ce4e9d772beedc3c6c515de51f83410bc1b4cb232142b4148fd5cd9aa482",
             sha256(withoutSchema(main()))
         )
         assertEquals(
-            "9c6ad9c27ca4960d861dbec08cadd71a241f9547dc625e7738fb9e6e90a38ce6",
+            "33601ab15b9f41914a7938f7214c706396abd441bf5ca2968ccb27c1df8124d6",
             sha256(withoutSchema(main(deviceState = offline, maxSteps = 3)))
         )
         assertEquals(
-            "e362101d55784f52716f1bc0208526be44b6de17e09b93e4954e98614e989afd",
+            "602f3bbe0176c79a322751686b211a121fc9eb8a76ac172722ebc2ee0c6c089d",
             sha256(withoutSchema(PlanningPrompts.PLANNING_SYSTEM_PROMPT))
         )
         assertEquals(
-            "6117e4330acb4ff213dcbd08f431ca36e88fd95baff30f07901cbdce8ad298c1",
+            "4670cbfd3641cc2765d942bf779d9d3bbee8d2eaf0fee5c10a9df2c4216cd879",
             sha256(PlanningPrompts.buildOnDevicePlanningPrompt())
         )
         // The schema really is in there, so the hashes above cover the text around it.
@@ -196,13 +196,5 @@ class PlannerIdentityTest {
             PlanningPrompts.buildOnDevicePlanningPrompt() + "\n\nContext:\nlikes tea",
             request(isOnDevice = true, asTool = false).systemPrompt
         )
-    }
-
-    @Test
-    fun `tempdump hashes`() {
-        java.io.File("/tmp/hashes.txt").writeText(listOf(
-            sha256(withoutSchema(main())), sha256(withoutSchema(main(deviceState = offline, maxSteps = 3))),
-            sha256(withoutSchema(PlanningPrompts.PLANNING_SYSTEM_PROMPT)), sha256(PlanningPrompts.buildOnDevicePlanningPrompt())
-        ).joinToString("\n"))
     }
 }

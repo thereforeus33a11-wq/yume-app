@@ -456,11 +456,6 @@ class PersonaPicturesViewModel @Inject constructor(
         status = "The box holds what it held before the picture was read."
     }
 
-    /** Lets the owner type into the box, starting from the text that is in it. */
-    fun startEditingUnderText() {
-        underEditing = true
-    }
-
     fun onUnderTextChange(text: String) {
         if (!underEditing) return
         underText = text
@@ -532,10 +527,6 @@ class PersonaPicturesViewModel @Inject constructor(
                 removedLine(herFilesHaveText = underText.isNotBlank(), inHerPrompt = underIsInHerPrompt())
             }
         }
-    }
-
-    fun setUnderEnabled(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.updateConfig { it.copy(personaUnderEnabled = enabled) } }
     }
 
     /** A small version of picture [id] for the list, or null when its file is gone. */

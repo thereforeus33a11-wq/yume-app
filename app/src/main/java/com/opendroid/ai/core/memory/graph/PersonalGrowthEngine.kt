@@ -105,10 +105,6 @@ class PersonalGrowthEngine @Inject constructor(
 
     // ── LEVEL 1: TEMPORARY MEMORY (Current Task Context) ───────────────
 
-    fun recordTemporaryTaskContext(key: String, value: String) {
-        workingMemory.location = "$key: $value"
-    }
-
     // ── LEVEL 2: LONG-TERM MEMORY (Explicit User Memories) ─────────────
 
     suspend fun recordExplicitMemory(
@@ -131,31 +127,6 @@ class PersonalGrowthEngine @Inject constructor(
         )
         saveNodeToDb(node)
         return node
-    }
-
-    suspend fun recordProject(
-        projectName: String,
-        description: String,
-        status: String = "active"
-    ): KnowledgeNode {
-        return recordExplicitMemory(
-            label = projectName,
-            summary = description,
-            category = KnowledgeCategory.PROJECT,
-            properties = mapOf("status" to status, "type" to "project")
-        )
-    }
-
-    suspend fun recordUserPreference(
-        preferenceKey: String,
-        preferenceValue: String
-    ): KnowledgeNode {
-        return recordExplicitMemory(
-            label = preferenceKey,
-            summary = preferenceValue,
-            category = KnowledgeCategory.USER_PREFERENCE,
-            properties = mapOf("preferenceKey" to preferenceKey, "preferenceValue" to preferenceValue)
-        )
     }
 
     // ── LEVEL 3: LEARNED PATTERNS (Behavioral Inferences) ──────────────
@@ -234,24 +205,6 @@ class PersonalGrowthEngine @Inject constructor(
         saveNodeToDb(node)
     }
 
-    suspend fun recordCommonSchedule(eventTitle: String, dayOrTime: String) {
-        val nodeId = "pattern_schedule_${eventTitle.lowercase().replace(Regex("[^a-z0-9_]"), "_")}"
-        val existing = getNodeFromDb(nodeId)
-        val count = (existing?.accessCount ?: 0) + 1
-        val node = KnowledgeNode(
-            id = nodeId,
-            label = eventTitle,
-            category = KnowledgeCategory.SCHEDULE,
-            tier = MemoryTier.LEARNED_PATTERN,
-            summary = "Common schedule: $eventTitle on $dayOrTime",
-            properties = mapOf("schedule" to dayOrTime, "count" to count.toString()),
-            confidence = if (count >= 3) 0.85f else 0.60f,
-            accessCount = count,
-            lastUpdated = System.currentTimeMillis()
-        )
-        saveNodeToDb(node)
-    }
-
     suspend fun recordWebsiteVisit(url: String, domain: String) {
         val cleanDomain = domain.ifBlank { url.substringAfter("://").substringBefore("/") }
         val nodeId = "pattern_web_${cleanDomain.lowercase().replace(Regex("[^a-z0-9_]"), "_")}"
@@ -290,10 +243,6 @@ class PersonalGrowthEngine @Inject constructor(
             saveNodeToDb(node)
         }
         return success
-    }
-
-    fun getSensitiveSecret(key: String): String? {
-        return sensitiveMemoryStore.read(key)
     }
 
     /**

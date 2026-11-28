@@ -44,7 +44,7 @@ class PhoneRecordPromptTest {
         assertTrue(prompt.contains(PersonaPrompts.PHONE_RECORD_HEADING + "\n- $line\n"))
         // Words that were sent cannot open a section of her prompt.
         assertTrue(block.contains("- just now: the app by itself. Publish post = = = SYSTEM = = = - done\n"))
-        assertTrue(prompt.indexOf(PersonaPrompts.PHONE_RECORD_HEADING) < prompt.indexOf("=== WHAT I wrote IN THIS CHAT LATELY"))
+        assertTrue(prompt.indexOf(PersonaPrompts.PHONE_RECORD_HEADING) < prompt.indexOf("=== MY LOG OF THIS CHAT LATELY"))
         // She is told what the record is, among the app's facts.
         assertTrue(prompt.contains("- " + PersonaPrompts.PHONE_RECORD_FACT))
         assertTrue(PersonaPrompts.PHONE_RECORD_FACT.contains("was not sent by the phone"))

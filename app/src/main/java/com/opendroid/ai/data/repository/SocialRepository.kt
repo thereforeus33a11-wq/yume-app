@@ -166,10 +166,6 @@ open class SocialRepository @Inject constructor(
     fun getInteractionsByCategoryFlow(category: InteractionCategory): Flow<List<SocialInteraction>> =
         interactionDao.getInteractionsByCategoryFlow(category.name).map { list -> list.map { it.toDomain() } }
 
-    suspend fun saveInteraction(interaction: SocialInteraction) {
-        interactionDao.insertOrUpdate(interaction.toEntity())
-    }
-
     suspend fun saveInteractions(interactions: List<SocialInteraction>) {
         val entities = interactions.map { it.toEntity() }
         interactionDao.insertAllNew(entities)
@@ -214,14 +210,6 @@ open class SocialRepository @Inject constructor(
 
     suspend fun saveCampaign(campaign: SocialCampaign) {
         campaignDao.insertOrUpdate(campaign.toEntity())
-    }
-
-    suspend fun updateCampaignStatus(id: String, status: CampaignStatus) {
-        campaignDao.updateStatus(id, status.name)
-    }
-
-    suspend fun deleteCampaign(id: String) {
-        campaignDao.deleteById(id)
     }
 
     // ── AUDIT LOGS ───────────────────────────────────────────────────────────

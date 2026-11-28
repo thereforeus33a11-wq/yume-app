@@ -13,7 +13,4 @@ class ProceduralMemory @Inject constructor(
         memoryRepository.saveMacro(macro)
     }
 
-    suspend fun getMacro(name: String): Macro? {
-        return memoryRepository.getMacroByName(name)
-    }
 }

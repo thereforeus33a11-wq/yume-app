@@ -337,7 +337,7 @@ class PersonaPromptsTest {
         // It is not: the app's own reader does the looking, and she is not told otherwise.
         val blind = screenLine(attached = false, seesScreenshots = false)
         assertTrue(blind.startsWith("- No picture of his screen comes with this reply."))
-        assertTrue(blind.contains("i read the screen and shows him what it found"))
+        assertTrue(blind.contains("i read the screen and show him what i found"))
         // 1.0.15: she is not told she is not the one who looks; where he lends her his screen, she uses it herself.
         assertFalse(blind.contains("i am not the one who looks"))
         assertTrue(blind.contains("and look, scroll, tap and type there myself"))

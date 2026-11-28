@@ -427,37 +427,6 @@ class DeviceStateProvider internal constructor(
         }
     }
 
-    fun registerListeners() {
-        try {
-            val connectivityManager = context
-                .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
-            val request = NetworkRequest.Builder()
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .build()
-
-            connectivityManager.registerNetworkCallback(request, networkCallback)
-            registeredNetworkCallback = networkCallback
-            Log.d(TAG, "Network callback registered")
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to register network callback: ${e.message}")
-        }
-    }
-
-    fun unregisterListeners() {
-        try {
-            val connectivityManager = context
-                .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            registeredNetworkCallback?.let {
-                connectivityManager.unregisterNetworkCallback(it)
-                registeredNetworkCallback = null
-                Log.d(TAG, "Network callback unregistered")
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to unregister network callback: ${e.message}")
-        }
-    }
-
     // ── Full State String ───────────────────────────────
 
     /**

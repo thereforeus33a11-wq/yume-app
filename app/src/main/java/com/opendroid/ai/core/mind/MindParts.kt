@@ -116,7 +116,7 @@ enum class StreamEnd(val words: String) {
     APP_CLOSED("i was closed"),
 
     /** Her mind's loop ended without being stopped. */
-    BY_ITSELF("something in i failed and it ended by itself")
+    BY_ITSELF("something in me failed and it ended by itself")
 }
 
 /**

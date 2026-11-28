@@ -101,19 +101,6 @@ object StorageWorkspaceProvider {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).contains(KEY_CUSTOM_FOLDER_URI)
 
     /**
-     * Returns a human-readable display name for the custom folder, or a default label.
-     */
-    fun getCustomFolderDisplayName(context: Context): String {
-        val uri = getCustomFolderUri(context) ?: return "App Workspace (Default)"
-        return try {
-            val doc = DocumentFile.fromTreeUri(context, uri)
-            doc?.name ?: "Custom Folder"
-        } catch (_: Exception) {
-            "Custom Folder"
-        }
-    }
-
-    /**
      * Returns the app's default external workspace directory (Option 2 fallback).
      * Accessible on all Android versions without runtime permissions.
      */

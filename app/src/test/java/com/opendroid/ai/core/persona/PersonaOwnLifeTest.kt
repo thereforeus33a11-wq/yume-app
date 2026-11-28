@@ -124,7 +124,7 @@ class PersonaOwnLifeTest {
     fun `the go line lists only what can run now, and is not there when nothing can`() {
         val both = PersonaOwnTime.momentBlock(facts())
         assertTrue(both.contains("  go: <what>               i go off on my own for a while, when something grabs me or i am bored: in my own space, not in his apps or on his screen. what i can go do now:"))
-        assertTrue(both.contains("      go: read <what i want to know, or an https link>   i look my words up on wikipedia, or opens my link, and i read what i open."))
+        assertTrue(both.contains("      go: read <what i want to know, or an https link>   i look my words up on wikipedia, or open my link, and i read what i open."))
         assertTrue(both.contains("      go: news [japan | world | <a topic>]                  the latest headlines from my feeds, or a news search for my topic, and i open what grabs me."))
         // What a step takes is said once, in the cost line, not here.
         assertFalse(both.contains("each step is one request to my brain"))

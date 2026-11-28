@@ -58,11 +58,4 @@ abstract class BaseSocialAdapter(
         }
     }
 
-    protected fun parseJsonSafe(jsonString: String): JSONObject? {
-        return try {
-            JSONObject(jsonString)
-        } catch (e: Exception) {
-            null
-        }
-    }
 }

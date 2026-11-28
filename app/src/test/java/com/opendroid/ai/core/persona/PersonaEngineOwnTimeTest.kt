@@ -227,7 +227,7 @@ class PersonaEngineOwnTimeTest {
         assertTrue(system.contains("- No screenshot of his screen is taken for a moment of my own"))
         // Order: her notes, her thoughts, the app's lines, the talk, the moment.
         val order = listOf(
-            "=== MY OWN NOTES", PersonaThoughtLines.HEADING, "=== WHAT I wrote IN THIS CHAT LATELY",
+            "=== MY OWN NOTES", PersonaThoughtLines.HEADING, "=== MY LOG OF THIS CHAT LATELY",
             PersonaOwnTime.TALK_HEADING, PersonaOwnTime.HEADING
         ).map { system.indexOf(it) }
         assertTrue(order.toString(), order.all { it >= 0 } && order == order.sorted())
@@ -398,7 +398,7 @@ class PersonaEngineOwnTimeTest {
         answer(".")
         moment(rows = rows)
         val system = sentMessages()[0].second
-        val appLines = system.substringAfter("=== WHAT I wrote IN THIS CHAT LATELY").substringBefore(PersonaOwnTime.TALK_HEADING)
+        val appLines = system.substringAfter("=== MY LOG OF THIS CHAT LATELY").substringBefore(PersonaOwnTime.TALK_HEADING)
         assertTrue(appLines, appLines.contains("- (59 min ago) Yume's own command: \"read my notifications\""))
         assertTrue(appLines, appLines.contains("- (59 min ago) not happening. / Not run: the planning tool gave no plan."))
         // What the app wrote before that moment is still too old to be put in front of her.
@@ -416,7 +416,7 @@ class PersonaEngineOwnTimeTest {
         answer(".")
         moment(rows = rows + app("Flashlight turned on.", now - 10 * minute))
         val later = sentMessages()[0].second
-        val recent = later.substringAfter("=== WHAT I wrote IN THIS CHAT LATELY").substringBefore(PersonaOwnTime.TALK_HEADING)
+        val recent = later.substringAfter("=== MY LOG OF THIS CHAT LATELY").substringBefore(PersonaOwnTime.TALK_HEADING)
         assertFalse(recent.contains("read my notifications"))
         assertFalse(recent.contains("Not run:"))
         assertTrue(recent.contains("- (10 min ago) Flashlight turned on."))

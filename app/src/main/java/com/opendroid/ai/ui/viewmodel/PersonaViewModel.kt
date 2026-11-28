@@ -321,19 +321,6 @@ class PersonaViewModel @Inject constructor(
     var librarySummary by mutableStateOf("")
         private set
 
-    fun loadLibrarySummary() {
-        if (librarySummary.isNotEmpty()) return
-        viewModelScope.launch {
-            val shelf = library.shelf()
-            librarySummary = if (shelf.pages.isEmpty()) {
-                "This build has none of her files beyond the card."
-            } else {
-                "${library.fileCount} of her files are on this phone, ${shelf.pages.size} pages, " +
-                    "about ${shelf.totalChars / 1000},000 characters."
-            }
-        }
-    }
-
     // Snapshot state, not a StateFlow: a text field this long drops characters when
     // every keystroke makes an asynchronous round trip.
     var cardText by mutableStateOf("")

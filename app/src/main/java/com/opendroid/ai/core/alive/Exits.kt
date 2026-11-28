@@ -17,13 +17,13 @@ data class Exit(val reason: Int, val atMillis: Long, val importance: Int, val he
 enum class StopKind(val her: String, val by: String, val his: String) {
     MEMORY("the phone ran out of memory for it", "by the phone running out of memory", "the phone ran out of memory"),
     HIM("he stopped me", "by him", "you stopped her (Stop in the task manager, or Force stop)"),
-    UPDATE("the app was updated", "by an update", "an update of the app"),
+    UPDATE("i was updated", "by an update", "an update of the app"),
     CRASH("it crashed", "by a crash", "a crash"),
-    HUNG("the app stopped answering and the phone closed it", "by the app hanging", "the app stopped responding"),
+    HUNG("i stopped answering and the phone closed me", "by the app hanging", "the app stopped responding"),
     HEAVY("the phone closed it for using too much battery", "by the phone, for using too much battery", "it used too much battery or CPU"),
     PHONE("the phone closed it", "by the phone", "the phone closed it"),
-    ITSELF("the app closed itself", "by the app itself", "the app closed itself"),
-    SETTINGS("a permission or setting of the app was changed", "by a change in his settings", "a permission or setting changed"),
+    ITSELF("i closed myself", "by the app itself", "the app closed itself"),
+    SETTINGS("a permission or setting of mine was changed", "by a change in his settings", "a permission or setting changed"),
     UNKNOWN("the phone did not say why", "for no reason the phone gave", "no reason given");
 
     companion object {

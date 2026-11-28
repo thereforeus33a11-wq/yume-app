@@ -431,7 +431,7 @@ class PersonaPromptAuditTest {
             request.system.substringAfter(PersonaPrompts.LIBRARY_HEADING + "\n", "").substringBefore("\n=== ")
         }
         val buildRoundNotes = mapOf(
-            "[voice: Technical and work info" to "On this phone i have no hands on my model",
+            "[voice: Technical and work info" to "On this phone i cannot touch my model",
             "[voice: How she chats" to "fixing belt now, is from build rounds before this app",
             "[voice: Examples" to "are from build rounds before this app",
             "[now: Her real week" to "This was the week of november 15, before this app"

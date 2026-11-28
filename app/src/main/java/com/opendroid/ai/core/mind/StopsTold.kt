@@ -28,7 +28,7 @@ internal object StopsTold {
 
     /** The update had dropped her reach into his apps, and the app put it back, as he had it. */
     const val HANDS_BACK =
-        "after the update the phone had switched off the app's reach into his apps; i switched it back on, as he had it before the update."
+        "after the update the phone had switched off my reach into his apps; i switched it back on, as he had it before the update."
 
     private fun stopped(last: LastStream, stops: Stops, now: Long, clock: (Long) -> String, ago: (Long) -> String): String? {
         stops.slept?.let { return slept(it, clock) + (stops.restarted?.let { r -> " " + restarted(r, clock) } ?: "") }

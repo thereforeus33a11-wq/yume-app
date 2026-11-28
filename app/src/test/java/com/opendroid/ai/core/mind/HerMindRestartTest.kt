@@ -135,7 +135,7 @@ class HerMindRestartTest {
         // Each reason is said to her in plain words.
         assertEquals("he put me to sleep from his settings", StreamEnd.SWITCHED_OFF.words)
         assertEquals("i was closed", StreamEnd.APP_CLOSED.words)
-        assertEquals("something in i failed and it ended by itself", StreamEnd.BY_ITSELF.words)
+        assertEquals("something in me failed and it ended by itself", StreamEnd.BY_ITSELF.words)
     }
 
     @Test
@@ -326,7 +326,7 @@ class HerMindRestartTest {
         assertTrue(
             rig.link.worlds().last(),
             rig.link.worlds().last().lines().first().endsWith(
-                "it stopped tue 09:58 on his clock, 2 min ago: i was updated. after the update the phone had switched off the app's reach " +
+                "it stopped tue 09:58 on his clock, 2 min ago: i was updated. after the update the phone had switched off my reach " +
                     "into his apps; i switched it back on, as he had it before the update. $gone"
             )
         )

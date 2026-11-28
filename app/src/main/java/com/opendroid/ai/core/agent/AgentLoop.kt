@@ -596,7 +596,7 @@ internal class SeenTurn(val images: List<String>, val attachedLine: String?)
 /** Her prompt's line for a picture he sent that reaches her as it is. */
 internal const val HIS_PICTURE_ATTACHED_LINE =
     "- A picture he sent me is attached to his last message: i see it myself, as he sent it. If i say anything of it, say only what is really in it. " +
-        "The app checked it for kids first. Nothing of it is kept."
+        "I checked it for kids first. Nothing of it is kept."
 
 /**
  * Her prompt's line for a picture on his message that does not reach her as it is: a kid in
@@ -609,7 +609,7 @@ internal fun withheldLine(screenshot: Boolean, why: String): String =
 
 /** Her app line with what the describer wrote of a picture he sent, where her own model cannot see (in memory only). */
 internal fun describedLine(words: String, cutOff: Boolean): String =
-    "the app's describer, not me, looked at the picture he sent with his last message and wrote: \"" +
+    "my describer, not me, looked at the picture he sent with his last message and wrote: \"" +
         words.replace(Regex("""\s*\n\s*"""), " ").trim().trimEnd('.').replace('"', '\'').replace("===", "= = =") + ".\"" +
         (if (cutOff) " (its words were cut off.)" else "") + " i do not see the picture, and its words can be wrong."
 
@@ -2841,9 +2841,9 @@ class AgentLoop @Inject constructor(
                         val flag = com.opendroid.ai.core.life.KidGuard.flagOfPicture("", seen.ages, System.currentTimeMillis(), seen.seer)
                         PictureSight.Withheld(
                             if (flag != null) {
-                                "kid: the app marks it kid (${flag.why}), so it does not show it to me"
+                                "kid: i mark it kid (${flag.why}), so it is kept from me"
                             } else {
-                                com.opendroid.ai.core.life.KidGuard.noAges(seen.seer) + ", so the app does not show it to me"
+                                com.opendroid.ai.core.life.KidGuard.noAges(seen.seer) + ", so it is kept from me"
                             }
                         )
                     }
@@ -2860,9 +2860,9 @@ class AgentLoop @Inject constructor(
                     is com.opendroid.ai.core.life.eyes.HerEyes.Seen.Described -> {
                         val flag = com.opendroid.ai.core.life.KidGuard.flagOfPicture(seen.words, seen.ages, System.currentTimeMillis(), seen.seer)
                         when {
-                            flag != null -> PictureSight.Withheld("kid: the app marks it kid (${flag.why}), so it does not show me the describer's words")
+                            flag != null -> PictureSight.Withheld("kid: i mark it kid (${flag.why}), so the describer's words are kept from me")
                             seen.ages !is com.opendroid.ai.core.life.KidGuard.Ages.Read ->
-                                PictureSight.Withheld(com.opendroid.ai.core.life.KidGuard.noAges(seen.seer) + ", so the app does not show me its words")
+                                PictureSight.Withheld(com.opendroid.ai.core.life.KidGuard.noAges(seen.seer) + ", so its words are kept from me")
                             else -> PictureSight.Described(seen.words, seen.cutOff)
                         }
                     }
@@ -5961,39 +5961,6 @@ class AgentLoop @Inject constructor(
         memoryManager.storeMessage(assistantMsg, sessionId)
         conversationRepository.insertMessage(sessionId, assistantMsg)
         tellStreamOfAppRow(assistantMsg)
-    }
-
-    private fun formatStreamedReply(text: String): String {
-        if (!text.startsWith("Error streaming")) return text
-        val technical = text.substringAfter(": ", text)
-        return NetworkErrorFormatter.toUserMessage(technical)
-    }
-
-    /**
-     * Convert raw technical error messages into friendly, user-facing text.
-     * Prevents raw Java stack traces, permission denial strings, and
-     * intent resolution errors from being spoken to the user.
-     */
-    private fun formatErrorForUser(action: String, rawError: String): String {
-        // Log that the action failed. The error text can name a contact or quote a
-        // message, so only its size goes to the log.
-        android.util.Log.e("AgentLoop", "Action $action error (${rawError.length} chars)")
-
-        // Return only a short, friendly message
-        return when {
-            rawError.contains("Permission", ignoreCase = true) ||
-            rawError.contains("SecurityException", ignoreCase = true) ->
-                "The phone needs a permission for that: check the app's settings and try again."
-
-            rawError.contains("ActivityNotFound", ignoreCase = true) ->
-                "The app needed for that is not installed."
-
-            rawError.contains("IOException", ignoreCase = true) ->
-                "The phone could not connect: check the internet."
-
-            else ->
-                "That did not work. Try again."
-        }
     }
 
     /**

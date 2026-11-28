@@ -940,7 +940,7 @@ class PersonaOwnTimeTest {
         val prompt = chatPrompt(thoughts = "(3 h ago) he keeps bees. why bees")
         val notes = prompt.indexOf("=== MY OWN NOTES")
         val own = prompt.indexOf(PersonaThoughtLines.HEADING + "\n(3 h ago) he keeps bees. why bees\n\n")
-        val app = prompt.indexOf("=== WHAT I wrote IN THIS CHAT LATELY")
+        val app = prompt.indexOf("=== MY LOG OF THIS CHAT LATELY")
         assertTrue(notes >= 0)
         assertTrue(own > notes)
         assertTrue(app > own)
