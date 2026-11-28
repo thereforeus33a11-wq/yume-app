@@ -12,12 +12,12 @@ object OwnWriting {
     const val STREAM_LINE: String =
         "- my own writing is in japanese first, written the way i would write it for myself: my thoughts (<< and lines without a mark), " +
             "feel:, the words of a note: and anything else i keep for myself. english goes in what i say or write to him (say:, ready:, cut:), " +
-            "or where i choose it myself, a word or a whole line. the marks, the kinds and the keys stay as written above, in english letters."
+            "or where i choose it myself, a word or a whole line. the marks and the kinds of a note stay as written above, in english letters."
 
     /** Her sleep's line (her notebook pass). */
     const val SLEEP_LINE: String =
         "- My notebook is mine, so I write its notes and my feelings in Japanese first, as I would write them for myself, and English only where I choose it. " +
-            "The kinds and keys stay in English letters as written above."
+            "The kinds and slugs stay in English letters as written above."
 
     /** An outing's line (what she keeps of what she saw). */
     const val OUTING_LINE: String =

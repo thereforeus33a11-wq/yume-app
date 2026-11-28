@@ -2175,8 +2175,6 @@ class HerMind(
             MindLinkException.Kind.UNREACHED -> if (partway) "the connection to my brain dropped" else "nothing reached my brain: the network, or a stream that broke off"
             MindLinkException.Kind.OTHER -> "something failed on the way"
         }
-        // Shown to him too, in the Mind tab and Settings, with the host's status where it gave one (1.0.28): never only in her stream.
-        com.opendroid.ai.core.alive.HerHealth.fail(com.opendroid.ai.core.alive.HerHealth.Part.BRAIN, "my last beat did not go through: $why" + (failure.status?.let { " (status $it)" } ?: ""))
         timeline.tell(
             t,
             when {
@@ -2185,6 +2183,8 @@ class HerMind(
                 else -> "my last beat broke off partway: $why; every line i finished in it stands, and the line it broke off in went no further and was not acted on"
             }
         )
+        // Shown to him too, in the Mind tab and Settings, with the service's status where it gave one (1.0.28): never only in her stream.
+        com.opendroid.ai.core.alive.HerHealth.fail(com.opendroid.ai.core.alive.HerHealth.Part.BRAIN, "my last beat did not go through: $why" + (failure.status?.let { " (status $it)" } ?: ""))
         decide(t)
     }
 

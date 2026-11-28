@@ -38,6 +38,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -433,8 +434,9 @@ class PhoneOutingTest {
         assertTrue(mind.apps.all { it == "TikTok" })
         val first = mind.texts.first()
         assertTrue(first.contains("i am in tiktok: his tiktok app, on his phone"))
-        // 1.0.16: what is hers there, and what stays his, as it is (changed on purpose: "you only look").
-        assertTrue(first.contains("tap anything on it (a like, a follow, a reply, a post, a message, a setting, a buy, a gift or a sign-in)"))
+        // 1.0.28: she looks with her own hands; what acts in public as him is held as a draft (changed on purpose: tapped from 1.0.16).
+        assertTrue(first.contains("open, scroll, read, watch, listen, search"))
+        assertTrue(first.contains("is not tapped or typed: it is held as a draft for him to approve"))
         assertTrue(first.contains("his finger on the screen does not end this"))
         assertTrue(first.contains(PhonePrompt.ON_SCREEN_HEADING))
         // Other people's words are on her screen, fenced; his account's buttons are not listed.
@@ -442,7 +444,8 @@ class PhoneOutingTest {
         // 1.0.16: his account's buttons are listed too now, so the numbers move.
         assertTrue(first.contains("] nene_gal profile"))
         assertTrue(first.contains("] Read or add comments. 234 comments"))
-        assertTrue(first.contains("Like video"))
+        // 1.0.28: a like button is no item of hers to open.
+        assertFalse(first.contains("Like video"))
         assertFalse(first.contains("(his, not opened)"))
 
         // A scroll, a tap: curved and timed by her hands; the scroll's main swipe moves the finger up.
@@ -561,13 +564,17 @@ class PhoneOutingTest {
     // ── Look only ───────────────────────────────────────────────────────────────────────
 
     @Test
-    fun `1_0_18 - a like, a follow and a buy are taps of hers - buying is no longer refused`() {
+    fun `1_0_28 - a like, a follow and a buy are held as drafts for him, nothing tapped`() {
+        com.opendroid.ai.core.life.HerDrafts.clear()
         reply("do: like", "do: follow", "do: buy it", "do: done")
         go(host(), "scroll tiktok")
         val e = entry()
-        assertNull(e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "LIKE"])
-        assertNull(e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "FOLLOW"])
-        assertNull(e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "BUY"])
+        assertNotNull(e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "LIKE"])
+        assertNotNull(e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "FOLLOW"])
+        assertNotNull(e.refusals[PhoneOuting.LOOK_ONLY_PREFIX + "BUY"])
+        val held = com.opendroid.ai.core.life.HerDrafts.waiting().map { it.what }
+        assertTrue(held.toString(), held.containsAll(listOf(LookOnly.Act.LIKE.words, LookOnly.Act.FOLLOW.words, LookOnly.Act.BUY.words)))
+        com.opendroid.ai.core.life.HerDrafts.clear()
     }
 
     @Test
@@ -586,9 +593,9 @@ class PhoneOutingTest {
             space.look()
             space.run(PhoneVerb.Open(words = "like video"), MotorModel.Body())
         }
-        // 1.0.16 (changed on purpose): a like she names is hers to tap.
-        assertNull(did.refused)
-        assertEquals(1, time.touches.size)
+        // 1.0.28 (changed on purpose: hers to tap from 1.0.16): a like she names is held as a draft, never tapped.
+        assertEquals(LookOnly.Act.LIKE, did.refused)
+        assertEquals(0, time.touches.size)
     }
 
     /** An X timeline: one post row, clickable as a whole, with its avatar and its action row inside it. */
@@ -624,8 +631,8 @@ class PhoneOutingTest {
             for (control in xActions + xAvatar) assertFalse("$p on ${control.desc}", control.bounds.contains(p.x.toDouble(), p.y.toDouble()))
             assertTrue(xRow.bounds.contains(p.x.toDouble(), p.y.toDouble()))
         }
-        // 1.0.16: the like row is listed to her now, hers to tap on purpose (changed on purpose).
-        assertTrue(xSpace().let { s -> runBlocking { s.look() }; s.items.any { it.viewId.endsWith("inline_like") } })
+        // 1.0.28: the like row is no item of hers (changed on purpose: listed from 1.0.16).
+        assertFalse(xSpace().let { s -> runBlocking { s.look() }; s.items.any { it.viewId.endsWith("inline_like") } })
     }
 
     @Test

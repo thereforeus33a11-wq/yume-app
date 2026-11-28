@@ -75,12 +75,18 @@ fun HerHealthSection(viewModel: SettingsViewModel = hiltViewModel()) {
  * in Settings, so that no failure of hers is silent.
  */
 @Composable
-fun HerHealthPanel(config: LLMConfig, onAcceptHosted: () -> Unit) {
+fun HerHealthPanel(
+    config: LLMConfig,
+    onAcceptHosted: () -> Unit,
+    presence: com.opendroid.ai.ui.viewmodel.PersonaPresenceViewModel = hiltViewModel()
+) {
     val context = LocalContext.current
+    // Whether she is the one who talks, from the one place every screen asks (the switch and her card).
+    val active by presence.active.collectAsState()
     val entries by HerHealth.entries.collectAsState()
-    val lines by produceState(initialValue = emptyList<HerSelfCheck.Line>(), config, entries) {
+    val lines by produceState(initialValue = emptyList<HerSelfCheck.Line>(), config, entries, active) {
         while (true) {
-            value = HerSelfCheck.lines(selfCheckFacts(context, config, entries))
+            value = HerSelfCheck.lines(selfCheckFacts(context, config, entries, active != false))
             delay(3_000)
         }
     }
@@ -172,7 +178,7 @@ fun KeepMeAwakeScreen(onClose: () -> Unit) {
 }
 
 /** What the check reads of the phone and his settings now. */
-fun selfCheckFacts(context: Context, config: LLMConfig, entries: Map<HerHealth.Part, HerHealth.Entry>): HerSelfCheck.Facts {
+fun selfCheckFacts(context: Context, config: LLMConfig, entries: Map<HerHealth.Part, HerHealth.Entry>, active: Boolean): HerSelfCheck.Facts {
     val provider = config.replyProviderName()
     val route = try { RouteClassifier.personaRoute(config) } catch (e: Exception) { RoutePrivacy.HOSTED }
     val needsKey = route != RoutePrivacy.ON_DEVICE && route != RoutePrivacy.OWN_NETWORK && ProviderCatalog.canonicalName(provider) != "Ollama"
@@ -184,7 +190,7 @@ fun selfCheckFacts(context: Context, config: LLMConfig, entries: Map<HerHealth.P
     }
     return HerSelfCheck.Facts(
         now = System.currentTimeMillis(),
-        personaOn = config.personaEnabled,
+        personaOn = active,
         serviceRunning = com.opendroid.ai.core.service.OpenDroidService.running,
         mindRunning = com.opendroid.ai.core.service.OpenDroidService.mindRunning,
         asleepByStop = try { com.opendroid.ai.core.alive.HerStart.book(context).asleep() } catch (e: Exception) { false },

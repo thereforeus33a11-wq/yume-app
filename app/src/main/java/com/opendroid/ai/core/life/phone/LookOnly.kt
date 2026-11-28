@@ -87,7 +87,7 @@ object LookOnly {
     /** A button that makes an account or signs in or up, in English and Japanese. */
     private val SIGN_UP_LABEL = Regex(
         """(?i)^\s*(sign\s*up|sign\s*in|log\s*in|login|create (an |new |your )?account|register|join now|get started|continue with (google|apple|facebook|email|phone)|""" +
-            """新規登録|アカウント(を)?作成|登録する|ログイン|サインイン|サインアップ)\b"""
+            """新規登録|アカウント(を)?作成|登録する|ログイン|サインイン|サインアップ)(?![A-Za-z])"""
     )
 
     /** Whether [node] makes an account or signs in or up. */

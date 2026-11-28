@@ -127,7 +127,7 @@ object HerSelfCheck {
     fun lines(f: Facts): List<Line> {
         val out = mutableListOf<Line>()
         if (!f.personaOn) {
-            out += Line(true, "I am switched off in Settings, so I do not think, answer or write anything.")
+            out += Line(true, "I am not on: my switch in Settings is off, or I have no card, so I do not think, answer or write anything.")
             return out
         }
         if (f.asleepByStop) {
