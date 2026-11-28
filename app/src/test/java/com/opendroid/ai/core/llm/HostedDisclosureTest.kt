@@ -65,4 +65,11 @@ class HostedDisclosureTest {
         assertEquals("venice-uncensored-1-2", HostedDisclosure.VENICE_UNCENSORED)
         assertEquals("venice-uncensored-role-play", HostedDisclosure.VENICE_ROLEPLAY)
     }
+
+    @Test
+    fun `Venice Uncensored 1_2 is the suggested hosted pick and leads the shortlist`() {
+        assertEquals(HostedDisclosure.VENICE_UNCENSORED, HostedDisclosure.SUGGESTED)
+        assertEquals(HostedDisclosure.SUGGESTED, com.opendroid.ai.core.persona.BrainModels.SUGGESTED_HOSTED)
+        assertEquals(HostedDisclosure.SUGGESTED, com.opendroid.ai.core.persona.BrainModels.SHORTLIST.first().id)
+    }
 }

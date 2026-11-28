@@ -15,6 +15,12 @@ import kotlin.math.hypot
  */
 class MotorModelTest {
 
+    @org.junit.Before
+    fun gripRight() { Grip.hand = Hand.RIGHT; Grip.folded = null; Grip.dominantBusy = false }
+
+    @org.junit.After
+    fun gripBack() { Grip.hand = Grip.DOMINANT; Grip.folded = null; Grip.dominantBusy = false }
+
     private val area = HumanMotion.Area(1080, 2520)
     private val small = Box(400, 1000, 400 + 115, 1000 + 115)   // about 7 mm
 

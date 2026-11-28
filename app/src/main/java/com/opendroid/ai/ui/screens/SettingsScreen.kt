@@ -1694,7 +1694,7 @@ fun SettingsScreen(
                             Row(modifier = Modifier.fillMaxWidth()) {
                                 TextButton(onClick = {
                                     viewModel.useVenice(com.opendroid.ai.core.llm.HostedDisclosure.VENICE_UNCENSORED)
-                                }) { Text("Venice Uncensored 1.2", fontSize = 11.sp) }
+                                }) { Text("Venice Uncensored 1.2 (suggested)", fontSize = 11.sp) }
                                 TextButton(onClick = {
                                     viewModel.useVenice(com.opendroid.ai.core.llm.HostedDisclosure.VENICE_ROLEPLAY)
                                 }) { Text("Venice Roleplay", fontSize = 11.sp) }

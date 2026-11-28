@@ -12,6 +12,12 @@ import java.util.Random
 /** How her finger moves, as [HumanMotion] turns the motor model into touches: safety first, then the model's consequences. */
 class HumanMotionTest {
 
+    @org.junit.Before
+    fun gripRight() { Grip.hand = Hand.RIGHT; Grip.folded = null; Grip.dominantBusy = false }
+
+    @org.junit.After
+    fun gripBack() { Grip.hand = Grip.DOMINANT; Grip.folded = null; Grip.dominantBusy = false }
+
     private val area = HumanMotion.Area(1080, 2520)
     private fun motion(seed: Long = 7) = HumanMotion(Random(seed))
 

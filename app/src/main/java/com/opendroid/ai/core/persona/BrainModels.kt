@@ -145,6 +145,9 @@ object BrainModels {
     /** The model of [id], or null for one this build's copy of the catalog does not name. */
     fun of(id: String): Model? = BY_ID[id.trim().lowercase()]
 
+    /** The hosted model this build suggests, and starts with when he points her at Venice (the one-time disclosure is shown first). */
+    const val SUGGESTED_HOSTED = "venice-uncensored-1-2"
+
     /** One model of the shortlist, in the order to try them, with what is known of it in a line for him. */
     data class Pick(val id: String, val note: String)
 
@@ -154,6 +157,10 @@ object BrainModels {
      * side by side, are the test that counts.
      */
     val SHORTLIST: List<Pick> = listOf(
+        Pick(
+            "venice-uncensored-1-2",
+            "SUGGESTED, the default hosted pick. Venice's general 24B (Dolphin-Mistral base, Apache-2.0, 128K, 8K out, $0.20/$0.90): steered by the system prompt, with function calling and structured output, so it suits her tool and sense lines. Smaller than the rest, so watch a long prompt. Never thinks. Private tier."
+        ),
         Pick(
             VenicePrivateTier.SEEING_BRAIN,
             "The baseline: the same family as her encrypted brain, uncensored, sees, thinking off. Private tier."
@@ -169,10 +176,6 @@ object BrainModels {
         Pick(
             "venice-uncensored-role-play",
             "The same 24B family tuned further on roleplay and scene writing (4K out, FP8, $0.50/$2.00): the most in voice, but it leans to scene and narrator style, and it may drift from her card over a long prompt. Never thinks. Private tier."
-        ),
-        Pick(
-            "venice-uncensored-1-2",
-            "Venice's general 24B (Dolphin-Mistral base, Apache-2.0, 128K, 8K out, $0.20/$0.90): steered by the system prompt, with function calling and structured output, so it suits her tool and sense lines. Smaller than the rest, so watch a long prompt. Never thinks. Private tier."
         ),
         Pick(
             "kimi-k3",
