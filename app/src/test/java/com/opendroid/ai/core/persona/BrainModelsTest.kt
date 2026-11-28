@@ -28,8 +28,9 @@ class BrainModelsTest {
             ),
             BrainModels.SHORTLIST.map { it.id }
         )
-        // The first is the one tap's model: the same family as her encrypted brain, and it sees.
-        assertEquals(VenicePrivateTier.SEEING_BRAIN, BrainModels.SHORTLIST.first().id)
+        // The first is the suggested hosted pick (1.0.25); the seeing brain of her encrypted family follows it.
+        assertEquals(BrainModels.SUGGESTED_HOSTED, BrainModels.SHORTLIST.first().id)
+        assertEquals(VenicePrivateTier.SEEING_BRAIN, BrainModels.SHORTLIST[1].id)
         for (pick in BrainModels.SHORTLIST) {
             assertNotNull(pick.id, BrainModels.of(pick.id))
             assertTrue(pick.id, pick.note.isNotBlank())

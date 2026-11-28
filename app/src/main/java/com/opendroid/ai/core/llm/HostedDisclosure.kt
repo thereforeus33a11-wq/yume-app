@@ -43,7 +43,7 @@ object HostedDisclosure {
 
     /** The base URL Venice's OpenAI-compatible API is reached at. */
     const val VENICE_BASE_URL = "https://api.venice.ai/api/v1"
-    /** The suggested hosted pick ([com.opendroid.ai.core.persona.BrainModels.SUGGESTED_HOSTED]). */
+    /** The suggested hosted pick (the brain shortlist leads with it). */
     const val VENICE_UNCENSORED = "venice-uncensored-1-2"
     const val SUGGESTED = VENICE_UNCENSORED
     const val VENICE_ROLEPLAY = "venice-uncensored-role-play"
