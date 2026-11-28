@@ -27,7 +27,7 @@ import kotlin.math.sqrt
  *   where it falls outside the target.
  * - **Corrections** are Woodworth's: while the finger is over the wrong place she makes another, shorter, slower
  *   movement; how many she affords is set by hurry. Where the budget is spent the finger comes down where it is.
- * - **Reach** is the thumb's: it pivots from where the hand holds the phone (bottom right), reaches about
+ * - **Reach** is the thumb's: it pivots from where the hand holds the phone (bottom, on the side of the hand that holds it: [Grip]), reaches about
  *   [REACH_MM] comfortably, and beyond that the hand has to shift ([REGRIP_SECONDS], less stable).
  * - **Swipes** are one stroke in the thumb's joint space (the angle and the length from the pivot change together),
  *   which makes the fingertip's path the arc a thumb makes; along it the speed follows a sigma-lognormal profile.
@@ -131,7 +131,7 @@ object MotorModel {
     const val REACH_MM = 62.0
     const val REACH_MAX_MM = 95.0
 
-    /** Where the thumb pivots: past the right edge of the screen, a little above its bottom (the hand holds the phone low), mm. */
+    /** Where the thumb pivots: past the edge of the screen on the side of the holding hand ([Grip.hand]), a little above its bottom (the hand holds the phone low), mm. */
     const val PIVOT_RIGHT_MM = 6.0
     const val PIVOT_ABOVE_BOTTOM_MM = 12.0
 
@@ -182,23 +182,26 @@ object MotorModel {
     fun pxPerMm(area: HumanMotion.Area): Double = area.pxPerDp / (25.4 / 160.0)
 
     /** The thumb's pivot, in pixels. */
-    fun pivot(area: HumanMotion.Area): HumanMotion.Point {
+    fun pivot(area: HumanMotion.Area, hand: Hand = Grip.hand): HumanMotion.Point {
         val s = pxPerMm(area)
-        return HumanMotion.Point((area.width + PIVOT_RIGHT_MM * s).toFloat(), (area.height - PIVOT_ABOVE_BOTTOM_MM * s).toFloat())
+        val x = if (hand == Hand.RIGHT) area.width + PIVOT_RIGHT_MM * s else -PIVOT_RIGHT_MM * s
+        return HumanMotion.Point(x.toFloat(), (area.height - PIVOT_ABOVE_BOTTOM_MM * s).toFloat())
     }
 
     /** Millimetres from the pivot to [p]. */
-    fun reachMm(area: HumanMotion.Area, p: HumanMotion.Point): Double = HumanMotion.dist(pivot(area), p) / pxPerMm(area)
+    fun reachMm(area: HumanMotion.Area, p: HumanMotion.Point, hand: Hand = Grip.hand): Double = HumanMotion.dist(pivot(area, hand), p) / pxPerMm(area)
 
     /** Whether [p] is beyond the thumb's comfortable reach, so the hand must shift. */
-    fun needsRegrip(area: HumanMotion.Area, p: HumanMotion.Point): Boolean = reachMm(area, p) > REACH_MM
+    fun needsRegrip(area: HumanMotion.Area, p: HumanMotion.Point, hand: Hand = Grip.hand): Boolean = reachMm(area, p, hand) > REACH_MM
 
     /** Where the thumb rests: three fifths of its comfortable reach from the pivot, up and to the left, 55 degrees above the horizontal. */
-    fun rest(area: HumanMotion.Area): HumanMotion.Point = onArc(area, 0.6 * REACH_MM * pxPerMm(area), 55.0 * PI / 180.0)
+    fun rest(area: HumanMotion.Area, hand: Hand = Grip.hand): HumanMotion.Point = onArc(area, 0.6 * REACH_MM * pxPerMm(area), 55.0 * PI / 180.0, hand)
 
-    private fun onArc(area: HumanMotion.Area, radius: Double, angle: Double): HumanMotion.Point {
-        val p = pivot(area)
-        return HumanMotion.Point((p.x - radius * cos(angle)).toFloat(), (p.y - radius * sin(angle)).toFloat())
+    // The arc leans away from the holding hand: up and to the left for the right thumb, up and to the right for the left.
+    private fun onArc(area: HumanMotion.Area, radius: Double, angle: Double, hand: Hand): HumanMotion.Point {
+        val p = pivot(area, hand)
+        val dx = radius * cos(angle) * (if (hand == Hand.RIGHT) -1 else 1)
+        return HumanMotion.Point((p.x + dx).toFloat(), (p.y - radius * sin(angle)).toFloat())
     }
 
     // ── A tap ───────────────────────────────────────────────────────────────────────────

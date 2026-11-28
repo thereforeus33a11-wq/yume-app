@@ -44,7 +44,7 @@ object PhoneAwareness {
         if (area != null) {
             val s = MotorModel.pxPerMm(area)
             append(" the screen is ${(area.width / s).roundToInt()} x ${(area.height / s).roundToInt()} mm.")
-            append(" i hold the phone low in my right hand, my thumb pivots at the bottom right and reaches about ${MotorModel.REACH_MM.roundToInt()} mm without shifting my hand:")
+            append(" ").append(Grip.line()).append(" and reaches about ${MotorModel.REACH_MM.roundToInt()} mm without shifting my hand (i use either hand; ").append(Grip.DOMINANT.name.lowercase()).append(" is the one i lean on, and i swap when it is busy or tired):")
             append(" the top and the far left of the screen need a shift, which is slower and less exact.")
         }
         append('\n')

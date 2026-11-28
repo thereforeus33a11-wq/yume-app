@@ -60,6 +60,11 @@ class AndroidMindBody @Inject constructor(
             else -> SelfModel.Screen.ON_UNLOCKED
         }
         val posture = if (fold.foldable()) postureOf(fold.hingeAngle()) else SelfModel.Posture.NOT_FOLDABLE
+        com.opendroid.ai.core.life.phone.Grip.folded = when (posture) {
+            SelfModel.Posture.SHUT -> true
+            SelfModel.Posture.OPEN, SelfModel.Posture.HALF_OPEN -> false
+            else -> null
+        }
         val earbuds = earbudsOf(audio)
         val network = networkOf(context)
         val earsOpen = config.personaOpenMic && engine.ownLifeIsOn(config) && (!config.personaOpenMicOnlyCharging || charging)

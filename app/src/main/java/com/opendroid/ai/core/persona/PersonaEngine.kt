@@ -224,6 +224,7 @@ class PersonaEngine @Inject constructor(
         val fatigue = com.opendroid.ai.core.life.phone.MotorModel.fatigue(awake, slept)
         com.opendroid.ai.core.life.inner.InnerLife.current?.sleep(awake, slept, nowMillis)
         val base = com.opendroid.ai.core.life.phone.MotorModel.Body(fatigue = fatigue)
+        com.opendroid.ai.core.life.phone.Grip.settle(fatigue)
         return AffectModel.bodyOf(AffectModel.read(affectState.get(), nowMillis, fatigue), base)
     }
     private val seedLock = Mutex()
