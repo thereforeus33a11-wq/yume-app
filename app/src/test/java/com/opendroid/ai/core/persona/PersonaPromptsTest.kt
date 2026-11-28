@@ -1007,7 +1007,7 @@ class PersonaPromptsTest {
 
     @Test
     fun `the app's own block says plain facts and does not call her a character`() {
-        assertEquals("=== HOW THIS APP WORKS (plain facts) ===", PersonaPrompts.APP_FACTS_HEADING)
+        assertEquals("=== HOW I WORK (plain facts) ===", PersonaPrompts.APP_FACTS_HEADING)
         val text = prompt(notes = "What i know about him:\n- he keeps 9 hives")
         val facts = text.substring(text.indexOf(PersonaPrompts.APP_FACTS_HEADING), text.indexOf("=== ABOUT HIM AND THE PHONE RIGHT NOW ==="))
         assertFalse(facts.contains("character"))

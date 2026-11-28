@@ -136,7 +136,7 @@ object PersonaPrompts {
             NOTES_ABOUT_HIM_ARE + " A new note about him is kept beside them and replaces none of them.)"
 
     /** First line of the app-authored block. Tests look for it to prove where the persona is. */
-    const val APP_FACTS_HEADING = "=== HOW THIS APP WORKS (plain facts) ==="
+    const val APP_FACTS_HEADING = "=== HOW I WORK (plain facts) ==="
 
     /**
      * The block of a reply of hers that holds what the phone did, from its own record

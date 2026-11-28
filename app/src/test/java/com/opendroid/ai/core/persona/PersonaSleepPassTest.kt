@@ -272,7 +272,7 @@ class PersonaSleepPassTest {
         assertTrue(prompt.contains(PersonaPrompts.NOTES_OVER_FILES))
         assertTrue(prompt.contains(PersonaPrompts.HOW_YOU_CHANGE_YOUR_MIND))
         assertTrue(prompt.contains("I am never younger than my age."))
-        assertTrue(prompt.contains("How i am with people, him included, is mine; i ask nothing of it."))
+        assertTrue(prompt.contains("How i am with people, him included, is mine; no one asks anything of it."))
         // What can come back is what she let go; the old text of a note she wrote over is kept and does not come back.
         assertTrue(
             prompt.contains(
