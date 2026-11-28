@@ -59,6 +59,8 @@ class HerVoiceOutTest {
         override val sampleRate: Int = VOICE_RATE
         override val speakers: Int = 1
         override val breathing: Breathing? = null
+        /** Her laugh and sigh as sounds, when a test gives them. */
+        @Volatile override var sounds: Nonverbal.Sounds? = null
 
         /** Called on the maker's thread before clause k of a line (as makeEach counts) is handed on. */
         @Volatile var gate: (Int) -> Unit = {}
@@ -66,6 +68,8 @@ class HerVoiceOutTest {
         @Volatile var cannotRead: (String) -> Boolean = { false }
         val made = AtomicInteger()
         val eachCalls: MutableList<Int> = Collections.synchronizedList(mutableListOf())
+        /** The samples of each piece made, in order. */
+        val eachSamples: MutableList<Int> = Collections.synchronizedList(mutableListOf())
 
         override fun read(normalized: String): List<IntArray>? =
             if (cannotRead(normalized)) null else sentencesOf(normalized).map { it.codePoints().toArray() }
@@ -79,6 +83,7 @@ class HerVoiceOutTest {
             eachCalls += pieces.size
             for ((k, p) in pieces.withIndex()) {
                 val samples = FloatArray(p.size * PER_CODEPOINT) { LEVEL }
+                eachSamples += samples.size
                 gate(k)
                 if (!each(k, samples)) return
             }
@@ -211,6 +216,55 @@ class HerVoiceOutTest {
     }
 
     // -- the tests --------------------------------------------------------------------------
+
+    private fun herWith(gate: Nonverbal.Gate) {
+        her.release()
+        her = HerVoiceOut(output, voice, { 1f }, nanos = { nanos.get() }, wallClock = { WALL + nanos.get() / 1_000_000 }, nonverbalGate = gate)
+        her.sink = PerceptSink { told += it }
+    }
+
+    @Test
+    fun `a typed laugh is played as her laugh sound, after her words, and not said`() {
+        voice.sounds = Nonverbal.Sounds(laugh = FloatArray(4_000) { 0.9f }, sigh = FloatArray(4_000) { -0.9f })
+        herWith(Nonverbal.Gate(chance = 1f))
+        val line = her.enqueue(21, "you are so slow hahaha")
+        playUntil("the line is heard to its end") { line.result.isCompleted }
+        val sound = heard()
+        // Her words are LEVEL (0.5): the laugh is under them (0.8 of it), and it is not louder than the words.
+        assertTrue("her words were heard", sound.any { abs(it - LEVEL) < 1e-3f })
+        val laughLevel = sound.maxOf { abs(it) }
+        assertTrue("the laugh sits at about 0.8 of her words: $laughLevel", laughLevel <= LEVEL + 1e-3f)
+        assertTrue("the laugh is heard after the words", sound.indexOfLast { abs(it - LEVEL * Nonverbal.LAUGH_LEVEL) < 0.05f } > sound.indexOfFirst { abs(it - LEVEL) < 1e-3f })
+        // "hahaha" was not read out: only "you are so slow" was made.
+        assertEquals("you are so slow".length * PER_CODEPOINT, voice.eachSamples.sum())
+    }
+
+    @Test
+    fun `a typed laugh is said as typed when the gate holds it back`() {
+        voice.sounds = Nonverbal.Sounds(laugh = FloatArray(4_000) { 0.9f }, sigh = FloatArray(4_000) { -0.9f })
+        herWith(Nonverbal.Gate(chance = 0f))
+        val line = her.enqueue(22, "you are so slow hahaha")
+        playUntil("the line is heard to its end") { line.result.isCompleted }
+        assertEquals("you are so slow hahaha".length * PER_CODEPOINT, voice.eachSamples.sum())
+    }
+
+    @Test
+    fun `a voice with no sounds says a typed laugh as typed`() {
+        herWith(Nonverbal.Gate(chance = 1f))
+        val line = her.enqueue(23, "you are so slow hahaha")
+        playUntil("the line is heard to its end") { line.result.isCompleted }
+        assertEquals("you are so slow hahaha".length * PER_CODEPOINT, voice.eachSamples.sum())
+    }
+
+    @Test
+    fun `a laugh on its own is the laugh and the line ends with it`() {
+        voice.sounds = Nonverbal.Sounds(laugh = FloatArray(4_000) { 0.9f }, sigh = FloatArray(4_000) { -0.9f })
+        herWith(Nonverbal.Gate(chance = 1f))
+        val line = her.enqueue(24, "hahaha")
+        playUntil("the line is heard to its end") { line.result.isCompleted }
+        assertTrue("the laugh was heard", heard().any { abs(it) > 0.01f })
+        assertEquals(0, voice.eachSamples.size)
+    }
 
     @Test
     fun `a line heard to its end is finished, and her mind is told so on the wall clock`() {

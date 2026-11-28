@@ -13,6 +13,7 @@ import com.opendroid.ai.core.voice.own.Breathing
 import com.opendroid.ai.core.voice.own.CmuDict
 import com.opendroid.ai.core.voice.own.GyaruProsody
 import com.opendroid.ai.core.voice.own.KanaText
+import com.opendroid.ai.core.voice.own.Nonverbal
 import com.opendroid.ai.core.voice.own.OwnVoice
 import com.opendroid.ai.core.voice.own.Resampler
 import com.opendroid.ai.core.voice.own.VoiceParts
@@ -37,6 +38,7 @@ class SupertonicVoice(private val context: Context) : VoiceSource {
         val breathing: Breathing?,
         val kana: KanaText?,
         val sounds: Nonverbal.Sounds?,
+        val gate: Nonverbal.Gate = Nonverbal.Gate(),
     )
 
     private val lock = Any()
@@ -82,7 +84,7 @@ class SupertonicVoice(private val context: Context) : VoiceSource {
                 } else null
                 // Her laugh and sigh, cut from the clips he gave (assets/supertonic/nonverbal): played where the line
                 // has one, in place of the model's own expression tags (which it takes only now and then).
-                val sounds = Nonverbal.load({ name -> context.assets.open("${HerSupertonicStyle.ASSETS}/${Nonverbal.DIR}/$name").use { it.readBytes() } }, tts.sampleRate())
+                val sounds = Nonverbal.load({ name -> context.assets.open("${Nonverbal.ASSET_DIR}/${Nonverbal.DIR}/$name").use { it.readBytes() } }, tts.sampleRate())
                 engine = Engine(tts, style, bank?.let { Breathing(it, tts.sampleRate()) }, kana, sounds)
                 true
             } catch (e: Throwable) {
@@ -128,9 +130,13 @@ class SupertonicVoice(private val context: Context) : VoiceSource {
     private fun say(e: Engine, text: String, speed: Float): FloatArray {
         val sounds = e.sounds
         if (sounds == null || !Nonverbal.has(text)) return speak(e, text, speed)
+        // Not on every line: a typed laugh or sigh the gate holds back is left out of what is said.
+        val sigh = Nonverbal.SIGH in text && e.gate.sigh()
+        val laugh = Nonverbal.LAUGH in text && e.gate.laugh()
         val words = Nonverbal.strip(text)
         val body = if (words.any(Char::isLetterOrDigit)) speak(e, words, speed) else FloatArray(0)
-        return Nonverbal.splice(body, sounds, sigh = Nonverbal.SIGH in text, laugh = Nonverbal.LAUGH in text, rate = e.tts.sampleRate(), gain = e.style.gain)
+        val out = Nonverbal.splice(body, sounds.sigh().takeIf { sigh }, sounds.laugh().takeIf { laugh }, e.tts.sampleRate(), fallbackRms = 0.08f * e.style.gain)
+        return if (out.isEmpty()) FloatArray(e.tts.sampleRate() / 10) else out
     }
 
     private fun speak(e: Engine, text: String, speed: Float): FloatArray {

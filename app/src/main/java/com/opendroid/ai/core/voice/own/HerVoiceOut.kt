@@ -56,6 +56,9 @@ interface VoiceParts {
 
     val breathing: Breathing?
 
+    /** Her laugh and sigh as sounds, at [sampleRate], when this voice has them to play itself (null: the typed ones are said). */
+    val sounds: Nonverbal.Sounds? get() = null
+
     fun read(normalized: String): List<IntArray>?
 
     fun make(codepoints: IntArray, speed: Float, sid: Int): FloatArray
@@ -133,6 +136,8 @@ class HerVoiceOut(
      * each [SpokeAloud] is stamped on it, so her lines and his words sort together.
      */
     private val wallClock: () -> Long = System::currentTimeMillis,
+    /** Which typed laughs and sighs are played as her own sound (some of the time, not on every line). */
+    private val nonverbalGate: Nonverbal.Gate = Nonverbal.Gate(),
 ) : HerVoiceLane, HerVoiceAhead {
 
     constructor(context: Context, voice: VoiceSource, tuning: suspend () -> Float?) : this(AndroidLiveOutput(context), voice, tuning)
@@ -396,11 +401,27 @@ class HerVoiceOut(
     // True when the line was made (or had nothing to say), false when her voice cannot read it.
     private fun makeWith(parts: VoiceParts, line: Line): Boolean {
         val begun = nanos()
-        val normalized = SpeechTextNormalizer.normalize(line.text, personaVoice = true, lexicon = emptyMap())
-        if (normalized.isEmpty()) return true
+        val typed = SpeechTextNormalizer.normalize(line.text, personaVoice = true, lexicon = emptyMap())
+        if (typed.isEmpty()) return true
         val held = takeReady(line)
-        val sentences = held?.sentences ?: (parts.read(normalized) ?: return false)
-        if (sentences.isEmpty()) return true
+        // A laugh typed at the end, or a sigh at the start, played as her own sound now and then (not on every line):
+        // it is left out of what is read, and put on the tape beside the words, at the level of her words.
+        val sounds = parts.sounds.takeIf { held == null }
+        val sigh = sounds != null && Nonverbal.typedSigh(typed) && nonverbalGate.sigh()
+        val laugh = sounds != null && Nonverbal.typedLaugh(typed) && nonverbalGate.laugh()
+        val normalized = if (sigh || laugh) Nonverbal.without(typed, sigh, laugh) else typed
+        val sentences = held?.sentences ?: (if (normalized.any(Char::isLetterOrDigit)) parts.read(normalized) ?: return false else emptyList())
+        if (sentences.isEmpty()) {
+            if (sounds == null || !(sigh || laugh)) return true
+            // Nothing but the sound: a laugh or a sigh on its own.
+            line.accepted.complete(true)
+            val sound = Nonverbal.splice(FloatArray(0), sounds.sigh().takeIf { sigh }, sounds.laugh().takeIf { laugh }, parts.sampleRate, lastSpeechRms)
+            lock.withLock {
+                if (line.closed || released) return true
+                if (tape.add(VoiceTape.Piece(line.key, drawFrom(parts.sampleRate).resample(sound), VoiceTape.Kind.BREATH, endsLine = true))) changed.signalAll()
+            }
+            return true
+        }
         line.accepted.complete(true)
         val clauses = held?.clauses ?: PiperClauses.split(sentences)
         if (clauses.isEmpty()) return true
@@ -450,9 +471,22 @@ class HerVoiceOut(
                 }
             }
             val placed = WordMarks.place(plan[i], shaped, voiceRate)
+            val said = Nonverbal.rms(shaped).takeIf { it > 1e-4f }
+            if (said != null) lastSpeechRms = said
+            if (i == 0 && sigh && sounds != null) {
+                val s = Nonverbal.level(sounds.sigh(), (said ?: lastSpeechRms) * Nonverbal.SIGH_LEVEL)
+                pieces += VoiceTape.Piece(line.key, draw.resample(s), VoiceTape.Kind.BREATH)
+                silence(0.08f)
+            }
             val out = draw.resample(shaped)
             val marks = placed.map { VoiceTape.Mark(draw.frameOf(it.sample).coerceIn(0, out.size), it.charEnd) }
-            pieces += VoiceTape.Piece(line.key, out, VoiceTape.Kind.VOICE, marks, endsLine = i == clauses.size - 1)
+            val last = i == clauses.size - 1
+            pieces += VoiceTape.Piece(line.key, out, VoiceTape.Kind.VOICE, marks, endsLine = last && !laugh)
+            if (last && laugh && sounds != null) {
+                silence(0.08f)
+                val l = Nonverbal.level(sounds.laugh(), (said ?: lastSpeechRms) * Nonverbal.LAUGH_LEVEL)
+                pieces += VoiceTape.Piece(line.key, draw.resample(l), VoiceTape.Kind.BREATH, endsLine = true)
+            }
             lock.withLock {
                 // On the tape as one, under the lock a stop and a trail-off close the line under:
                 // a line closed while this clause was being made takes none of it.
@@ -478,6 +512,9 @@ class HerVoiceOut(
         }
         return true
     }
+
+    // The level of her last words (for a sound on its own).
+    @Volatile private var lastSpeechRms = 0.08f
 
     // Her voice's rate to the track's: the kernel is tabled once.
     @Volatile private var draw: Resampler? = null

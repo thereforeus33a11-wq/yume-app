@@ -1,5 +1,6 @@
 package com.opendroid.ai.core.voice.pack
 
+import com.opendroid.ai.core.voice.own.Nonverbal
 import java.io.File
 import java.security.MessageDigest
 
@@ -72,19 +73,16 @@ object SupertonicPack {
             b == Character.UnicodeBlock.HALFWIDTH_AND_FULLWIDTH_FORMS && c in '\uFF66'..'\uFF9F'
     }
 
-    private val LAUGH_END = Regex("""(?i)(?:\s|^)(?:a?ha(?:ha)+|he(?:he)+|hihi+|ww+|kusa)[\s.!?~]*$""")
-    private val SIGH_START = Regex("""(?i)^\s*(?:haa+|hah+\.\.\.|ha+\.\.\.|sigh|はぁ+|はあ+)(?=[\s.,…]|$)[\s.,…]*""")
-
     /**
-     * Her line for Supertonic, with the laugh and the sigh she typed made into its expression tags where they stand
-     * (a laugh at the end, a sigh at the start: the places the tags are taken; repeated, as they are taken more often
-     * that way). Her words are kept; only a typed laugh or sigh becomes the sound of one.
+     * Her line for Supertonic, with the laugh and the sigh she typed made into its expression tags where they stand (a
+     * laugh at the end, a sigh at the start). [SupertonicVoice] then plays her cut laugh or sigh there, or the model's
+     * tag where those are not in the build. Her words are kept; only a typed laugh or sigh changes.
      */
     fun tagged(text: String): String {
-        var t = text
-        LAUGH_END.find(t)?.let { m -> t = t.substring(0, m.range.first).trimEnd() + " <laugh> <laugh> <laugh>" }
-        SIGH_START.find(t)?.let { m -> if (m.range.first == 0 && m.value.isNotBlank()) t = "<sigh> <sigh> " + t.substring(m.range.last + 1).trimStart() }
-        return t.trim()
+        val sigh = Nonverbal.typedSigh(text)
+        val laugh = Nonverbal.typedLaugh(text)
+        val words = Nonverbal.without(text, sigh = sigh, laugh = laugh)
+        return ((if (sigh) "<sigh> <sigh> " else "") + words + (if (laugh) " <laugh> <laugh> <laugh>" else "")).trim()
     }
 
     private val LEADING_TAGS = Regex("""^(?:<sigh>\s*)+""")

@@ -1,5 +1,6 @@
 package com.opendroid.ai.core.voice.pack
 
+import com.opendroid.ai.core.voice.own.Nonverbal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -102,19 +103,49 @@ class NonverbalTest {
         assertFalse(Nonverbal.has("fine"))
     }
 
+    @Test fun typedLaughsAndSighsAreFoundAndTakenOff() {
+        assertTrue(Nonverbal.typedLaugh("you are so slow hahaha"))
+        assertFalse(Nonverbal.typedLaugh("a hat"))
+        assertTrue(Nonverbal.typedSigh("haa... fine."))
+        assertFalse(Nonverbal.typedSigh("happy now"))
+        assertEquals("you are so slow", Nonverbal.without("you are so slow hahaha", sigh = false, laugh = true))
+        assertEquals("fine.", Nonverbal.without("haa... fine.", sigh = true, laugh = false))
+        assertEquals("haa... fine.", Nonverbal.without("haa... fine.", sigh = false, laugh = false))
+    }
+
     @Test fun theSighGoesBeforeAndTheLaughAfter() {
-        val s = Nonverbal.Sounds(laugh = FloatArray(10) { 0.5f }, sigh = FloatArray(6) { -0.5f })
         val body = FloatArray(20) { 0.2f }
-        val out = Nonverbal.splice(body, s, sigh = true, laugh = true, rate = 100, gain = 1f)
+        val out = Nonverbal.splice(body, FloatArray(6) { -0.5f }, FloatArray(10) { 0.5f }, rate = 100, fallbackRms = 0.1f)
         assertEquals(6 + 8 + 20 + 8 + 10, out.size)
         assertTrue(out[0] < 0f)
         assertTrue(out.last() > 0f)
-        // Each sound sits under the level of her words.
-        assertTrue(Nonverbal.rms(out.copyOfRange(out.size - 10, out.size)) < Nonverbal.rms(body))
+        // Each sound sits under the level of her words: 0.6 and 0.8 of 0.2.
+        assertEquals(0.12f, Nonverbal.rms(out.copyOfRange(0, 6)), 1e-3f)
+        assertEquals(0.16f, Nonverbal.rms(out.copyOfRange(out.size - 10, out.size)), 1e-3f)
     }
 
     @Test fun aLaughAloneIsJustTheLaugh() {
-        val s = Nonverbal.Sounds(laugh = FloatArray(10) { 0.5f }, sigh = FloatArray(6))
-        assertEquals(10, Nonverbal.splice(FloatArray(0), s, sigh = false, laugh = true, rate = 100, gain = 1f).size)
+        assertEquals(10, Nonverbal.splice(FloatArray(0), null, FloatArray(10) { 0.5f }, rate = 100, fallbackRms = 0.1f).size)
+    }
+
+    @Test fun theGateLetsSomeThroughAndNeverTwoInAWhile() {
+        var now = 0L
+        val always = Nonverbal.Gate(chance = 1f, clock = { now }, coolMillis = 1000)
+        assertTrue(always.laugh())
+        assertFalse("too soon", always.laugh())
+        assertTrue("a sigh has its own cool-down", always.sigh())
+        now = 1500
+        assertTrue(always.laugh())
+        val never = Nonverbal.Gate(chance = 0f, clock = { now })
+        assertFalse(never.laugh())
+        assertFalse(never.sigh())
+    }
+
+    @Test fun overManyLinesItIsNotEveryLine() {
+        var now = 0L
+        val gate = Nonverbal.Gate(random = kotlin.random.Random(5), clock = { now })
+        var played = 0
+        repeat(100) { now += 10_000; if (gate.laugh()) played++ }
+        assertTrue("played $played of 100", played in 5..50)
     }
 }

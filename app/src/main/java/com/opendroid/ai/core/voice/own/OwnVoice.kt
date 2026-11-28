@@ -42,7 +42,7 @@ import kotlin.concurrent.thread
  */
 class OwnVoice(private val context: Context) : VoiceSource {
 
-    private class Engine(val tts: OfflineTts, val jtalk: OpenJTalk, val reader: LineReader, val breathing: Breathing?)
+    private class Engine(val tts: OfflineTts, val jtalk: OpenJTalk, val reader: LineReader, val breathing: Breathing?, val sounds: Nonverbal.Sounds? = null)
 
     private val lock = Any()
     // Held by a line from the moment it reads the engine until its sound is released, so
@@ -92,7 +92,9 @@ class OwnVoice(private val context: Context) : VoiceSource {
                 val dict = runCatching { context.assets.open("$ASSETS/$CMUDICT").use(CmuDict::load) }.getOrDefault(emptyMap())
                 val breaths = BreathBank.load({ name -> asset("${BreathBank.DIR}/$name") ?: throw FileNotFoundException(name) }, tts.sampleRate())
                 if (breaths == null) Log.i(TAG, "No breaths of hers in this build: pauses only")
-                engine = Engine(tts, jtalk, lineReader(jtalk, dict), breaths?.let { Breathing(it, tts.sampleRate()) })
+                // Her laugh and sigh, from the cut sounds in the build (null if absent: she says what she typed).
+                val sounds = Nonverbal.load({ name -> context.assets.open("${Nonverbal.ASSET_DIR}/${Nonverbal.DIR}/$name").use { it.readBytes() } }, tts.sampleRate())
+                engine = Engine(tts, jtalk, lineReader(jtalk, dict), breaths?.let { Breathing(it, tts.sampleRate()) }, sounds)
                 VoiceHealth.sounded()
                 true
             } catch (e: Throwable) {
@@ -159,6 +161,8 @@ class OwnVoice(private val context: Context) : VoiceSource {
         override val speakers: Int get() = e.tts.numSpeakers()
 
         override val breathing: Breathing? get() = e.breathing
+
+        override val sounds: Nonverbal.Sounds? get() = e.sounds
 
         override fun read(normalized: String): List<IntArray>? = e.reader.read(normalized)
 
