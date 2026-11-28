@@ -249,4 +249,21 @@ class BreathingTest {
         File(torn, "deep.f32").writeBytes(byteArrayOf(1, 2, 3))
         assertNull(BreathBank.load(torn, rate))
     }
+
+    @Test
+    fun `the friend's breaths are used some of the time and are drawn at the level of her words`() {
+        val loud = Breathing.Kind.entries.associateWith { noise(0.5f, 9, amp = 0.9f) }
+        val withExtras = bank.withExtras(loud)
+        val rnd = Random(3)
+        var extra = 0
+        repeat(200) { if (withExtras.clip(Breathing.Kind.DEEP, rnd).any { kotlin.math.abs(it) > 0.5f }) extra++ }
+        assertTrue("some, not all: $extra of 200", extra in 40..110)
+        // Whatever bank they came from, a breath comes out at a level set from her words, not from the clip's own.
+        val levels = (0 until 30).mapNotNull { seed ->
+            val b = Breathing(withExtras, rate, Random(seed)) { now }
+            say(b, 3.0f, 3.0f)[1].first as? Breathing.Before.Breath
+        }.map { Breathing.speechLevel(it.samples, rate) }
+        assertTrue(levels.isNotEmpty())
+        assertTrue("levels stay together: ${levels.min()}..${levels.max()}", levels.max() - levels.min() < 3.5f)
+    }
 }

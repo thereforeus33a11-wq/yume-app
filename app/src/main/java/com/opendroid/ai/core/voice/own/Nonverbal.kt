@@ -99,6 +99,19 @@ object Nonverbal {
         Sounds(listOf(one("laugh"), one("laugh2")), listOf(one("sigh"), one("sigh2")))
     }.getOrNull()
 
+    /** The friend's breaths (assets/supertonic/breaths, one file per kind, 44.1 kHz) at [sampleRate]; null if any is missing. */
+    fun loadBreaths(read: (String) -> ByteArray, sampleRate: Int): Map<Breathing.Kind, FloatArray>? = runCatching {
+        val draw = if (sampleRate == RATE) null else Resampler(RATE, sampleRate)
+        Breathing.Kind.entries.associateWith { kind ->
+            val bytes = read("${kind.asset}.f32")
+            require(bytes.size >= 4 && bytes.size % 4 == 0)
+            val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+            val raw = FloatArray(buf.remaining()).also { buf.get(it) }
+            require(raw.all { it.isFinite() })
+            draw?.resample(raw) ?: raw
+        }
+    }.getOrNull()
+
     /** [x] set to the level [wantRms] (of its loud part). */
     fun level(x: FloatArray, wantRms: Float): FloatArray {
         val k = wantRms / max(rms(x), 1e-6f)

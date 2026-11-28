@@ -91,10 +91,15 @@ class OwnVoice(private val context: Context) : VoiceSource {
                     ?: run { tts.release(); error("Open JTalk could not read its dictionary") }
                 val dict = runCatching { context.assets.open("$ASSETS/$CMUDICT").use(CmuDict::load) }.getOrDefault(emptyMap())
                 val breaths = BreathBank.load({ name -> asset("${BreathBank.DIR}/$name") ?: throw FileNotFoundException(name) }, tts.sampleRate())
+// More breaths of each kind, from the clips of the owner's friend (used some of the time, at her words' level).
+                val withMore = breaths?.let { b ->
+                    Nonverbal.loadBreaths({ name -> context.assets.open("${Nonverbal.ASSET_DIR}/breaths/$name").use { it.readBytes() } }, tts.sampleRate())
+                        ?.let(b::withExtras) ?: b
+                }
                 if (breaths == null) Log.i(TAG, "No breaths of hers in this build: pauses only")
                 // Her laugh and sigh, from the cut sounds in the build (null if absent: she says what she typed).
                 val sounds = Nonverbal.load({ name -> context.assets.open("${Nonverbal.ASSET_DIR}/${Nonverbal.DIR}/$name").use { it.readBytes() } }, tts.sampleRate())
-                engine = Engine(tts, jtalk, lineReader(jtalk, dict), breaths?.let { Breathing(it, tts.sampleRate()) }, sounds)
+                engine = Engine(tts, jtalk, lineReader(jtalk, dict), withMore?.let { Breathing(it, tts.sampleRate()) }, sounds)
                 VoiceHealth.sounded()
                 true
             } catch (e: Throwable) {

@@ -212,7 +212,7 @@ class Breathing(
             Kind.QUICK -> listOf(Kind.QUICK, Kind.DEEP)
             Kind.DEEP -> listOf(Kind.DEEP)
         }
-        val source = bank.clip(pool[random.nextInt(pool.size)])
+        val source = bank.clip(pool[random.nextInt(pool.size)], random)
         val drawn = resample(source, random.range(0.94f, 1.06f))
         val n = (inSeconds * sampleRate).roundToInt().coerceAtLeast(1)
         val y = when {
@@ -301,12 +301,29 @@ class Breathing(
  * breath (catch.f32, soft.f32, quick.f32, deep.f32). Her voice actress's own breath:
  * private, like the rest of her voice.
  */
-class BreathBank(private val clips: Map<Breathing.Kind, FloatArray>) {
+class BreathBank(
+    private val clips: Map<Breathing.Kind, FloatArray>,
+    /**
+     * Other breaths of each kind (1.0.27: the owner's friend's, cut from the clips they agreed to), some of the time in
+     * place of her actress's own. Each is drawn at the level of her words like any breath ([Breathing.breath]).
+     */
+    private val extras: Map<Breathing.Kind, FloatArray> = emptyMap(),
+) {
 
     fun clip(kind: Breathing.Kind): FloatArray = clips.getValue(kind)
 
+    /** A breath of [kind]: one of the extras about a third of the time, her own otherwise. */
+    fun clip(kind: Breathing.Kind, random: Random): FloatArray {
+        val other = extras[kind]
+        return if (other != null && random.nextFloat() < EXTRA_SHARE) other else clip(kind)
+    }
+
+    /** This bank with [more] breaths as the extras. */
+    fun withExtras(more: Map<Breathing.Kind, FloatArray>): BreathBank = BreathBank(clips, more)
+
     companion object {
         const val DIR = "breaths"
+        const val EXTRA_SHARE = 0.35f
 
         /** The bank in [dir] at [sampleRate], or null when it is missing or incomplete (she then adds no breath). */
         fun load(dir: File, sampleRate: Int): BreathBank? = load({ name -> File(dir, name).readBytes() }, sampleRate)
