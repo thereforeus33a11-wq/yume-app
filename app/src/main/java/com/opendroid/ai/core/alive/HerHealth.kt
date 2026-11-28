@@ -2,6 +2,7 @@ package com.opendroid.ai.core.alive
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,7 +70,7 @@ object HerHealth {
     /** Forgets everything told (tests). */
     fun clear() {
         state.value = emptyMap()
-        prefs?.edit()?.clear()?.apply()
+        prefs?.edit { clear() }
     }
 
     private fun put(part: Part, ok: Boolean, line: String) {
@@ -77,12 +78,12 @@ object HerHealth {
         val before = state.value[part]
         val entry = Entry(part, ok, line.take(MAX_LINE), now, if (ok) now else before?.lastOkAt)
         state.value = state.value + (part to entry)
-        prefs?.edit()
-            ?.putBoolean("${part.name}.ok", entry.ok)
-            ?.putString("${part.name}.line", entry.line)
-            ?.putLong("${part.name}.at", entry.at)
-            ?.putLong("${part.name}.okAt", entry.lastOkAt ?: 0L)
-            ?.apply()
+        prefs?.edit {
+            putBoolean("${part.name}.ok", entry.ok)
+            putString("${part.name}.line", entry.line)
+            putLong("${part.name}.at", entry.at)
+            putLong("${part.name}.okAt", entry.lastOkAt ?: 0L)
+        }
     }
 
     private const val PREFS = "her_health"

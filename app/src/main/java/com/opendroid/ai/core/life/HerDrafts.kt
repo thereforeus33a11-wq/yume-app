@@ -2,6 +2,7 @@ package com.opendroid.ai.core.life
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -84,7 +85,7 @@ object HerDrafts {
     }
 
     private fun save() {
-        prefs?.edit()?.putString(KEY, json.encodeToString(state.value))?.apply()
+        prefs?.edit { putString(KEY, json.encodeToString(state.value)) }
     }
 
     /** What she is told when one is held. */
