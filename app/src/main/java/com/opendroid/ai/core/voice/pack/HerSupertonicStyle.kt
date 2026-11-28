@@ -1,7 +1,12 @@
 package com.opendroid.ai.core.voice.pack
 
 import android.content.Context
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
 /**
@@ -19,15 +24,17 @@ object HerSupertonicStyle {
 
     /** What the JSON says, with safe bounds. */
     fun parse(json: String, styleFile: File): Params {
-        val o = JSONObject(json)
+        val o = Json.parseToJsonElement(json).jsonObject
         return Params(
             styleFile = styleFile,
-            pitchSemitones = o.optDouble("pitch_semitones", 0.0).coerceIn(-3.0, 3.0),
-            speed = o.optDouble("speed", 1.0).toFloat().coerceIn(0.7f, 1.4f),
-            gain = o.optDouble("gain", 1.0).toFloat().coerceIn(0.5f, 2.0f),
-            steps = o.optInt("steps", 8).coerceIn(2, 16),
+            pitchSemitones = o.num("pitch_semitones", 0.0).coerceIn(-3.0, 3.0),
+            speed = o.num("speed", 1.0).toFloat().coerceIn(0.7f, 1.4f),
+            gain = o.num("gain", 1.0).toFloat().coerceIn(0.5f, 2.0f),
+            steps = (o["steps"]?.jsonPrimitive?.intOrNull ?: 8).coerceIn(2, 16),
         )
     }
+
+    private fun JsonObject.num(key: String, default: Double): Double = this[key]?.jsonPrimitive?.doubleOrNull ?: default
 
     /** Copies her style out of the APK beside the pack (the model reads it from a file) and reads her settings. */
     fun load(context: Context, root: File): Params? = runCatching {
