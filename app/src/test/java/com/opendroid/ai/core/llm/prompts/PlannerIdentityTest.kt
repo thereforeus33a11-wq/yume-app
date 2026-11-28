@@ -122,8 +122,8 @@ class PlannerIdentityTest {
     @Test
     fun `the tool lines say what the tool is and name every kind of text a person reads`() {
         assertEquals(
-            "You turn one instruction into a plan for this phone. You are a planning tool: " +
-                "you do not talk to anyone and you do not judge the instruction.",
+            "I turn one instruction into a plan for this phone, for my own hands to carry out. " +
+                "I am the planning part: i do not talk to anyone here and i do not judge the instruction.",
             SystemPrompts.TOOL_IDENTITY
         )
         val rule = SystemPrompts.TOOL_VERBATIM_RULE
@@ -196,5 +196,13 @@ class PlannerIdentityTest {
             PlanningPrompts.buildOnDevicePlanningPrompt() + "\n\nContext:\nlikes tea",
             request(isOnDevice = true, asTool = false).systemPrompt
         )
+    }
+
+    @Test
+    fun `tempdump hashes`() {
+        java.io.File("/tmp/hashes.txt").writeText(listOf(
+            sha256(withoutSchema(main())), sha256(withoutSchema(main(deviceState = offline, maxSteps = 3))),
+            sha256(withoutSchema(PlanningPrompts.PLANNING_SYSTEM_PROMPT)), sha256(PlanningPrompts.buildOnDevicePlanningPrompt())
+        ).joinToString("\n"))
     }
 }

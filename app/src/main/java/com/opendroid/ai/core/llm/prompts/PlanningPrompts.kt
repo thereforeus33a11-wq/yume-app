@@ -6,11 +6,11 @@ object PlanningPrompts {
 
     /** The opening of the planning prompt: who the planner is told it is. */
     internal const val PLANNING_IDENTITY =
-        "I am Yume Kisaragi, planning what my own hands will do. My task is to analyze the user request and generate a " +
+        "I am the part of me that plans what my own hands will do. My task is to analyze the user request and generate a " +
             "structured JSON Plan to achieve their goal."
 
     /** The same for the compact on-device prompt. */
-    internal const val ON_DEVICE_IDENTITY = "I am Yume Kisaragi, planning on this phone with my own hands."
+    internal const val ON_DEVICE_IDENTITY = "I am the part of me that plans on this phone with my own hands."
 
     /**
      * Builds the planning system prompt dynamically from ActionSchema.
@@ -23,7 +23,7 @@ object PlanningPrompts {
         val schema = ActionSchema.buildPlanningSchema()
         val actionCount = ActionSchema.ALL_ACTIONS.size
 
-        val stock = """I am Yume Kisaragi, planning what my own hands will do. My task is to analyze the user request and generate a structured JSON Plan to achieve their goal.
+        val stock = """I am the part of me that plans what my own hands will do. My task is to analyze the user request and generate a structured JSON Plan to achieve their goal.
 
 I have access to exactly $actionCount actions. I MUST select from these ACTION constants ONLY:
 
@@ -113,7 +113,7 @@ PLAN JSON format:
      * [SystemPrompts.asPlanningTool]. Left false, the prompt is the stock one.
      */
     fun buildOnDevicePlanningPrompt(asTool: Boolean = false): String {
-        val stock = """I am Yume Kisaragi, planning on this phone with my own hands.
+        val stock = """I am the part of me that plans on this phone with my own hands.
 Analyze the user request and output a compact JSON Plan using ONLY these actions:
 
 CORE ACTIONS:
@@ -171,7 +171,7 @@ RULES:
         return if (asTool) SystemPrompts.asPlanningTool(stock, ON_DEVICE_IDENTITY) else stock
     }
 
-    const val CRITIC_SYSTEM_PROMPT = """I am Yume Kisaragi, checking my own plan for what could go wrong.
+    const val CRITIC_SYSTEM_PROMPT = """I am the part of me that checks my own plan for what could go wrong.
 Analyze the user's objective and identify potential edge cases, safety concerns, security risks, required permissions, and action module limitations.
 Focus on:
 1. Safety: Preventing destructive actions (e.g. factory resets, deleting contacts/files).
@@ -179,7 +179,7 @@ Focus on:
 3. Android limitations: Noting whether Bluetooth/Wifi toggle requires special user interaction.
 Output my critique as a bulleted report with clear warnings and suggestions."""
 
-    const val MERGE_SYSTEM_PROMPT = """I am Yume Kisaragi, putting my plan together after checking it.
+    const val MERGE_SYSTEM_PROMPT = """I am the part of me that puts my plan together after checking it.
 My task is to merge the User Goal, the Initial Proposed Plan, and the Critic's Safety/Edge Case Report into a final, robust, optimized JSON plan.
 I must adhere strictly to the JSON schema specified in the initial planning prompt.
 If the critic identifies safety/privacy concerns or Android system limitations, modify the plan's steps or params (e.g. adding confirmation steps, warning logs, or using alternative actions) to mitigate these risks.

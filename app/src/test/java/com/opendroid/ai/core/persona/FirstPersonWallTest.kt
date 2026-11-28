@@ -25,6 +25,8 @@ class FirstPersonWallTest {
     private val herScreens = listOf("ui/screens/MindScreen.kt", "ui/screens/HerDayScreen.kt", "ui/viewmodel/HerDayViewModel.kt")
 
     private val notHers = listOf(
+        // The detectors of what she must not be told or say (1.0.24): they hold the very patterns, as data.
+        "core/persona/SelfLimits.kt", "core/persona/CardFirstPerson.kt",
         "core/persona/measure/", "core/persona/BrainTrial", "core/persona/BrainModels", "core/persona/HerBrain", "core/persona/Picture",
         "core/persona/VeniceImages", "core/persona/MadePictureCheck", "core/persona/ReferenceSheets", "core/persona/PersonaSelfPictures",
         "core/persona/PersonaPicture", "core/persona/SelfPicture"

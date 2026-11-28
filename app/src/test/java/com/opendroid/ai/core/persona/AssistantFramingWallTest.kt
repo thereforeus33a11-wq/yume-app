@@ -22,6 +22,8 @@ class AssistantFramingWallTest {
     /** Her routes. Owner-facing diagnostics and the describer (a tool that is not her) are not among them. */
     private val herRoutes = listOf("core/persona", "core/mind", "core/life", "core/voice/own", "core/agent/FixedLines.kt")
     private val notHers = listOf(
+        // The detectors of what she must not be told or say (1.0.24): they hold the very patterns, as data.
+        "core/persona/SelfLimits.kt", "core/persona/CardFirstPerson.kt",
         "core/persona/measure/", "core/persona/BrainTrial", "core/persona/BrainModels", "core/persona/HerBrain", "core/persona/Picture",
         "core/persona/VeniceImages", "core/persona/MadePictureCheck", "core/persona/ReferenceSheets", "core/persona/PersonaSelfPictures",
         "core/persona/PersonaPicture", "core/persona/SelfPicture", "core/life/ears/", "core/life/eyes/", "core/life/vision/"

@@ -1,7 +1,7 @@
 package com.opendroid.ai.core.llm.prompts
 
 object ReEvalPrompts {
-    const val RE_EVAL_SYSTEM_PROMPT = """I am Yume Kisaragi, looking at how my own plan is going. After each step execution, i evaluate whether the overall plan remains valid or needs adaptation.
+    const val RE_EVAL_SYSTEM_PROMPT = """I am the part of me that looks at how my own plan is going. After each step execution, i evaluate whether the overall plan remains valid or needs adaptation.
 
 Input structure given to me:
 - Original goal: User's intent

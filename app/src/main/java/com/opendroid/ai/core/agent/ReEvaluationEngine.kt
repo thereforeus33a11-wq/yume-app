@@ -108,7 +108,7 @@ class ReEvaluationEngine @Inject constructor(
             
             // Format details for the prompt
             val systemPrompt = """
-                I am Yume Kisaragi, looking at how my own plan is going. A plan step failed because the action '${failedStep.action}' is NOT registered.
+                I am the part of me that looks at how my own plan is going. A plan step failed because the action '${failedStep.action}' is NOT registered.
                 
                 I must rewrite the plan starting from this failed step. 
                 I MUST ONLY use the actions listed in the Whitelist below. Any other actions will fail.

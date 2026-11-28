@@ -197,10 +197,10 @@ class HerPhoneTest {
         val lines = listOf(HandsBack.HIS_LINE, HandsBack.CHANNEL_DESCRIPTION, hands.gives, hands.takeBack) + HerSetup.commands(pkg).map { it.text }
         val hers = Regex("""(?i)\bshe (switch|switched|turns|turned|put|puts)\b""")
         for (line in lines) assertFalse(line, hers.containsMatchIn(line))
-        assertTrue(HandsBack.HIS_LINE.contains("i switched it back on"))
-        assertTrue(HandsBack.CHANNEL_DESCRIPTION.contains("i put it back"))
+        assertTrue(HandsBack.HIS_LINE.contains("the app switched it back on"))
+        assertTrue(HandsBack.CHANNEL_DESCRIPTION.contains("the app put it back"))
         assertTrue(hands.takeBack.contains("The app never turns it back on after you turned it off, or after Force stop."))
-        assertTrue(HerSetup.commands(pkg).first().text.startsWith("Lets i put her accessibility service back"))
+        assertTrue(HerSetup.commands(pkg).first().text.startsWith("Lets the app put her accessibility service back"))
     }
 
     @Test

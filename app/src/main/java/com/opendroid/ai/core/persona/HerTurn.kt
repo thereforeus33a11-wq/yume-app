@@ -558,7 +558,7 @@ class HerTurn internal constructor(private val clock: () -> Long) {
                     kind == com.opendroid.ai.core.life.OutingKind.Kind.LOOK ->
                         ". his message or his voice to me, a call, or his screen going off calls the look off."
                     kind?.onHisScreen == true ->
-                        ". his finger on the screen, his words to me and his switching apps do not end it; it ends when his screen goes off, a call comes, or i end it, and the app puts his screen back as it was."
+                        ". his finger on the screen, his words to me and his switching apps do not end it; it ends when his screen goes off, a call comes, or i end it, and i put his screen back as it was."
                     else -> ", and my outing goes on unless i end it."
                 }
 
@@ -576,7 +576,7 @@ class HerTurn internal constructor(private val clock: () -> Long) {
 
         /** How a holder is named to her where its call was cut. */
         fun cutLine(what: String, why: Why, rest: String): String = when (why) {
-            Why.HE_SPOKE -> "$what was cut short: his voice or a message of his came, and the app stops that for it. what he said is in front of me; what i do with it is mine. $rest"
+            Why.HE_SPOKE -> "$what was cut short: his voice or a message of his came, and i stop that for it. what he said is in front of me; what i do with it is mine. $rest"
             Why.TOO_LONG -> "$what was cut short: it took too long. $rest"
             Why.NOT_FREE -> "$what did not come about: something else of mine was still going on. $rest"
         }

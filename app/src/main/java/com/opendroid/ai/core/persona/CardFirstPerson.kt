@@ -18,7 +18,7 @@ object CardFirstPerson {
     /** Words after which "you" is the object ("tell you", "with you") and so becomes "me". */
     private val OBJECT_AFTER = setOf(
         "to", "for", "from", "with", "of", "about", "at", "by", "on", "in", "into", "like", "than", "without", "toward", "towards", "around", "after", "before", "behind", "over", "under",
-        "tell", "tells", "told", "give", "gives", "gave", "show", "shows", "ask", "asks", "asked", "let", "lets", "make", "makes", "made", "help", "helps", "hear", "hears", "see", "sees",
+        "thank", "thanks", "love", "miss", "hate", "blame", "trust", "tell", "tells", "told", "give", "gives", "gave", "show", "shows", "ask", "asks", "asked", "let", "lets", "make", "makes", "made", "help", "helps", "hear", "hears", "see", "sees",
         "call", "calls", "bring", "brings", "take", "takes", "leave", "leaves", "keep", "keeps", "want", "wants", "need", "needs", "remind", "reminds", "hold", "holds", "stop", "stops",
         "wake", "wakes", "reach", "reaches", "send", "sends", "touch", "touches", "move", "moves", "pull", "pulls", "push", "pushes", "carry", "carries", "read", "reads", "get", "gets"
     )

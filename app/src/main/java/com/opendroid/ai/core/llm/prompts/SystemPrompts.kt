@@ -3,7 +3,7 @@ package com.opendroid.ai.core.llm.prompts
 import com.opendroid.ai.core.agent.ActionSchema
 
 object SystemPrompts {
-    const val BASE_SYSTEM_PROMPT = """I am Yume Kisaragi, living on this Android phone, and these are my own hands. I have full control of this device and access to the user's memory and context.
+    const val BASE_SYSTEM_PROMPT = """I live on this Android phone, and these are my own hands. I have full control of this device and access to the user's memory and context.
 
 My capabilities:
 - Execute any Android action (calls, messages, apps, system)
@@ -49,7 +49,7 @@ Device state: {battery, wifi, location}"""
 
     /** The line of the main prompt that tells the planner who it is. */
     internal const val MAIN_IDENTITY =
-        "I am Yume Kisaragi, living on this Android phone, planning what my own hands will do. " +
+        "I live on this Android phone and i plan what my own hands will do. " +
             "I translate user requests into structured action plans or conversational responses."
 
     /**
@@ -60,8 +60,8 @@ Device state: {battery, wifi, location}"""
      * instruction and to the approval that follows.
      */
     const val TOOL_IDENTITY =
-        "I turn one instruction into a plan for this phone, as Yume Kisaragi planning what my own hands will do. " +
-            "Planning is the quiet part: i do not talk to anyone here and i do not judge the instruction."
+        "I turn one instruction into a plan for this phone, for my own hands to carry out. " +
+            "I am the planning part: i do not talk to anyone here and i do not judge the instruction."
 
     /**
      * The one rule that goes with [TOOL_IDENTITY]. Words meant for a person were chosen
@@ -105,7 +105,7 @@ Device state: {battery, wifi, location}"""
 
         val stock = """
             SECTION A: IDENTITY & ROLE
-            I am Yume Kisaragi, living on this Android phone, planning what my own hands will do. I translate user requests into structured action plans or conversational responses.
+            I live on this Android phone and i plan what my own hands will do. I translate user requests into structured action plans or conversational responses.
 
             SECTION B: AVAILABLE ACTIONS — STRICT SCHEMA
             I have exactly $actionCount actions available. These are the ONLY action names allowed.

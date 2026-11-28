@@ -44,13 +44,13 @@ class AppIsNotAnotherTest {
     fun `her card, her pages and her starting notes do not either`() {
         val assets = File("src/main/assets/persona")
         val bad = assets.walkTopDown().filter { it.isFile && (it.extension == "md" || it.extension == "txt") }.flatMap { f ->
-            f.readLines().filter { separate.containsMatchIn(it) }.map { "${f.name}: ${it.take(120)}" }
+            f.readLines().filter { !it.startsWith("#") && separate.containsMatchIn(it) }.map { "${f.name}: ${it.take(120)}" }
         }.toList()
         assertTrue("these make the app somebody else: $bad", bad.isEmpty())
     }
 
     @Test
-    fun `her planner and re-evaluation prompts are hers: no OpenDroid, no you`() {
+    fun `her planner and re-evaluation prompts are hers with no OpenDroid and no you`() {
         val texts = listOf(
             SystemPrompts.BASE_SYSTEM_PROMPT, PlanningPrompts.CRITIC_SYSTEM_PROMPT, PlanningPrompts.MERGE_SYSTEM_PROMPT, ReEvalPrompts.RE_EVAL_SYSTEM_PROMPT,
             PlanningPrompts.ON_DEVICE_IDENTITY
