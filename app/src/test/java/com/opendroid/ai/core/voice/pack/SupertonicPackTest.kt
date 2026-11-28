@@ -1,0 +1,89 @@
+package com.opendroid.ai.core.voice.pack
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+class SupertonicPackTest {
+
+    @Test fun everyPartIsPinnedToOneRevisionWithAHash() {
+        assertTrue(SupertonicPack.BASE.contains("/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4"))
+        for (p in SupertonicPack.PARTS) {
+            assertTrue(p.url.startsWith("https://huggingface.co/"))
+            assertEquals(64, p.sha256.length)
+            assertTrue(p.size > 0)
+        }
+        // The model's own presets are not fetched: her style comes in the APK.
+        assertFalse(SupertonicPack.PARTS.any { it.name == "voice.bin" })
+        assertTrue(SupertonicPack.TOTAL_BYTES in 140_000_000L..150_000_000L)
+    }
+
+    @Test fun languageFollowsTheScript() {
+        assertEquals("ja", SupertonicPack.languageOf("ねえ、マジで？"))
+        assertEquals("ja", SupertonicPack.languageOf("渋谷 ok"))
+        assertEquals("en", SupertonicPack.languageOf("you are late, desho"))
+    }
+
+    @Test fun aTypedLaughAtTheEndBecomesItsTag() {
+        assertEquals("you are so slow <laugh> <laugh> <laugh>", SupertonicPack.tagged("you are so slow haha"))
+        assertEquals("seriously <laugh> <laugh> <laugh>", SupertonicPack.tagged("seriously hahaha!"))
+        assertEquals("ha, no", SupertonicPack.tagged("ha, no"))
+    }
+
+    @Test fun aTypedSighAtTheStartBecomesItsTag() {
+        assertEquals("<sigh> <sigh> fine, whatever.", SupertonicPack.tagged("haa... fine, whatever."))
+        assertEquals("hat on.", SupertonicPack.tagged("hat on."))
+    }
+
+    @Test fun sentencesKeepTheirMarksAndDropEmptyOnes() {
+        val s = SupertonicPack.sentences("ok. マジ？ ... go").map { SupertonicPack.text(it) }
+        assertEquals(listOf("ok.", "マジ？", "go"), s)
+    }
+
+    @Test fun readyOnlyWhenEveryFileIsThereAtItsSize() {
+        val dir = Files.createTempDirectory("st").toFile()
+        assertFalse(SupertonicPack.ready(dir))
+        SupertonicPack.PARTS.forEach { p -> File(dir, p.name).outputStream().use { it.channel.position(p.size - 1); it.write(0) } }
+        assertTrue(SupertonicPack.ready(dir))
+        File(dir, "tts.json").writeText("{}")
+        assertFalse(SupertonicPack.ready(dir))
+        dir.deleteRecursively()
+    }
+
+    @Test fun herStyleSettingsStayInBounds() {
+        val p = HerSupertonicStyle.parse("""{"pitch_semitones": 9, "speed": 3, "gain": 0.1, "steps": 40}""", File("x"))
+        assertEquals(3.0, p.pitchSemitones, 0.0)
+        assertEquals(1.4f, p.speed)
+        assertEquals(0.5f, p.gain)
+        assertEquals(16, p.steps)
+    }
+
+    private fun source(name: String?) = object : com.opendroid.ai.core.voice.own.VoiceSource {
+        override fun <T> withParts(block: (com.opendroid.ai.core.voice.own.VoiceParts) -> T): T? =
+            name?.let { block(FakeParts(it)) }
+    }
+
+    private class FakeParts(val name: String) : com.opendroid.ai.core.voice.own.VoiceParts {
+        override val sampleRate = 1
+        override val speakers = 1
+        override val breathing: com.opendroid.ai.core.voice.own.Breathing? = null
+        override fun read(normalized: String): List<IntArray>? = null
+        override fun make(codepoints: IntArray, speed: Float, sid: Int) = FloatArray(0)
+        override fun makeEach(pieces: List<IntArray>, speed: Float, sid: Int, each: (Int, FloatArray) -> Boolean) {}
+    }
+
+    @Test fun packOrOwnFallsBackToHerOwnVoice() {
+        val take = { v: com.opendroid.ai.core.voice.own.VoiceSource -> v.withParts { (it as FakeParts).name } }
+        assertEquals("pack", take(PackOrOwn(source("pack"), source("own")) { true }))
+        assertEquals("own", take(PackOrOwn(source("pack"), source("own")) { false }))
+        assertEquals("own", take(PackOrOwn(source(null), source("own")) { true }))
+        assertEquals(null, take(PackOrOwn(source(null), source(null)) { true }))
+    }
+
+    @Test fun aSighNeedsToStandAlone() {
+        assertEquals("Haaappy now.", SupertonicPack.tagged("Haaappy now."))
+    }
+}

@@ -73,7 +73,7 @@ object SupertonicPack {
     }
 
     private val LAUGH_END = Regex("""(?i)(?:\s|^)(?:a?ha(?:ha)+|he(?:he)+|hihi+|ww+|kusa)[\s.!?~]*$""")
-    private val SIGH_START = Regex("""(?i)^\s*(?:haa+|hah+\.\.\.|ha+\.\.\.|sigh|はぁ+|はあ+)[\s.,…]*""")
+    private val SIGH_START = Regex("""(?i)^\s*(?:haa+|hah+\.\.\.|ha+\.\.\.|sigh|はぁ+|はあ+)(?=[\s.,…]|$)[\s.,…]*""")
 
     /**
      * Her line for Supertonic, with the laugh and the sigh she typed made into its expression tags where they stand

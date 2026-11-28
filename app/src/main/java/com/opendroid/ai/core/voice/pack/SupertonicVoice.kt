@@ -126,7 +126,7 @@ class SupertonicVoice(private val context: Context) : VoiceSource {
 /**
  * The pack when it is on, on the phone and loads; her own voice otherwise. Never the phone's voice.
  */
-class PackOrOwn(private val pack: SupertonicVoice, private val own: VoiceSource, private val wanted: () -> Boolean) : VoiceSource {
+class PackOrOwn(private val pack: VoiceSource, private val own: VoiceSource, private val wanted: () -> Boolean) : VoiceSource {
     override fun <T> withParts(block: (VoiceParts) -> T): T? {
         if (wanted()) pack.withParts(block)?.let { return it }
         return own.withParts(block)
