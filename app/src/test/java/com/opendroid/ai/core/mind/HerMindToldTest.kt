@@ -289,8 +289,8 @@ class HerMindToldTest {
         assertTrue(fine.self.acts.any { it is MindAct.Sleep })
         fine.mind.sink.offer(Typed(fine.now(), "?"))
         advanceTimeBy(5_000)
-        assertFalse(fine.link.allWorlds().contains("named nothing the app can start"))
-        assertFalse(fine.link.allWorlds().contains("named no time the app can read"))
+        assertFalse(fine.link.allWorlds().contains("named nothing i can start"))
+        assertFalse(fine.link.allWorlds().contains("named no time i can read"))
     }
 
     @Test

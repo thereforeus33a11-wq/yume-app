@@ -355,7 +355,7 @@ class PersonaPicturePromptsTest {
     @Test
     fun `what she is asked when she is shown her picture is the one line, and the turn is not his`() {
         assertEquals(
-            "The app is showing i a picture of myself. What i say of myself in it, two short lines " +
+            "I am looking at a picture of myself. What i say of myself in it, two short lines " +
                 "at most, in my own voice, becomes its caption: only what is really in the picture. " +
                 "If i have nothing to say of it, write nothing: it then has no caption from me.",
             PersonaPrompts.OWN_PICTURE_LINE

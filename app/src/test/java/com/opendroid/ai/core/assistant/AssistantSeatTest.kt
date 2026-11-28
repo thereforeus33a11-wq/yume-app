@@ -259,7 +259,7 @@ class AssistantSeatTest {
         assertTrue(shownLine.contains("you see it yourself"))
         val (kidLine, none) = HisScreen.pictureLine(HerEyes.Seen.Described("a boy at a desk", KidGuard.Ages.Read(setOf(KidGuard.Age.CHILD))), 0L)
         assertNull(none)
-        assertTrue(kidLine, kidLine.startsWith("kid: the app marks the picture of his screen kid"))
+        assertTrue(kidLine, kidLine.startsWith("kid: i mark the picture of his screen kid"))
         assertFalse(kidLine.contains("boy"))
         val (notSeen, nothing) = HisScreen.pictureLine(HerEyes.Seen.NotSeen(HerEyes.Why.entries.first()), 0L)
         assertNull(nothing)

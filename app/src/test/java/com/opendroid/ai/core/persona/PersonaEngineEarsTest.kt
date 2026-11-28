@@ -198,13 +198,13 @@ class PersonaEngineEarsTest {
         )
         assertTrue(
             PersonaOwnTime.momentBlock(facts).contains(
-                "the app woke me sooner than the time i named: i heard his voice near the phone again, after " +
+                "i woke sooner than the time i named: i heard his voice near the phone again, after " +
                     "${PersonaOwnTime.span(HerEars.HEARD_HIM_QUIET_MILLIS)} or more without it."
             )
         )
         // Where his details are held back, only that it came sooner.
         val held = PersonaOwnTime.momentBlock(facts.copy(thoughtsLeftOut = true, hostCanRead = true))
-        assertTrue(held.contains("the app woke me sooner than the time i named."))
+        assertTrue(held.contains("i woke sooner than the time i named."))
         assertFalse(held.contains("heard his voice"))
         // A stored HEARD_HIM reads back.
         assertEquals(state, PersonaOwnTime.decode(PersonaOwnTime.encode(state)))

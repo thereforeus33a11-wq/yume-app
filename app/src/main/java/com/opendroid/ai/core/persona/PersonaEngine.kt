@@ -2642,6 +2642,8 @@ class PersonaEngine @Inject constructor(
                 memory.refreshStartingNotes(seed, store.previousSeedNotes())
                 // 1.0.24: what i once wrote of myself that is not so (no thumb, no hands) is superseded, once.
                 memory.supersedeSelfLimits()
+                // 1.0.24: a card or under-text he saved in the second person is put in my first person, once, with a backup.
+                store.moveSavedTextsToFirstPerson()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

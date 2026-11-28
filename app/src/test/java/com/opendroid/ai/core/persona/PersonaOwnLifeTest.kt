@@ -124,7 +124,7 @@ class PersonaOwnLifeTest {
     fun `the go line lists only what can run now, and is not there when nothing can`() {
         val both = PersonaOwnTime.momentBlock(facts())
         assertTrue(both.contains("  go: <what>               i go off on my own for a while, when something grabs me or i am bored: in my own space, not in his apps or on his screen. what i can go do now:"))
-        assertTrue(both.contains("      go: read <what i want to know, or an https link>   the app looks my words up on wikipedia, or opens my link, and i read what i open."))
+        assertTrue(both.contains("      go: read <what i want to know, or an https link>   i look my words up on wikipedia, or opens my link, and i read what i open."))
         assertTrue(both.contains("      go: news [japan | world | <a topic>]                  the latest headlines from my feeds, or a news search for my topic, and i open what grabs me."))
         // What a step takes is said once, in the cost line, not here.
         assertFalse(both.contains("each step is one request to my brain"))
@@ -211,7 +211,7 @@ class PersonaOwnLifeTest {
                     "what i read or saw is gone, except what i noted."
             )
         )
-        assertTrue(block.contains("\n- my last go: line could not be read: \"scroll tiktok\". the app reads: read <words or a link>, news [japan | world | <a topic>]."))
+        assertTrue(block.contains("\n- my last go: line could not be read: \"scroll tiktok\". i read: read <words or a link>, news [japan | world | <a topic>]."))
 
         // Where her thoughts are left out, so are her wonders, and the line about her outing says so.
         val heldBack = PersonaOwnTime.momentBlock(facts(life(wonders = listOf(Wonders.Wonder("who started egg", now)), lastOuting = outing), leftOut = true))
@@ -228,9 +228,9 @@ class PersonaOwnLifeTest {
     @Test
     fun `why she was woken and why a moment waited, in her words`() {
         val back = PersonaOwnTime.momentBlock(facts(life(lastOuting = outing), why = Why.CAME_BACK).copy(broughtFrom = Why.ASKED))
-        assertTrue(back.contains("the app woke me sooner than the time i named: i came back from \"read about egg magazine\"."))
+        assertTrue(back.contains("i woke sooner than the time i named: i came back from \"read about egg magazine\"."))
         val set = PersonaOwnTime.momentBlock(facts(life(lastOuting = outing), why = Why.CAME_BACK).copy(broughtFrom = Why.DEFAULT))
-        assertTrue(set.contains("the app woke me sooner than the time set for it: i came back from"))
+        assertTrue(set.contains("i woke sooner than the time set for it: i came back from"))
 
         assertEquals(
             "his number of calls on my own was used up at the time i asked for, so this moment waited until one fell out of the 24 hours.",
@@ -288,7 +288,7 @@ class PersonaOwnLifeTest {
         val lines = PersonaOwnTime.lifeReplyLines(OwnLifeLink.ForReply(listOf(entry), "reading about \"gyaru\""), now)
         assertEquals(
             listOf(
-                "Since i last talked to him, on my own (from the app's log, what really happened): read about \"egg (雑誌)\", 2 pages, 3 h ago.",
+                "Since i last talked to him, on my own (from my log, what really happened): read about \"egg (雑誌)\", 2 pages, 3 h ago.",
                 "I was reading about \"gyaru\" when he wrote. It goes on while he writes or talks to me; << go: stop among my thoughts ends it."
             ),
             lines

@@ -217,7 +217,7 @@ class PersonaEngineOwnTimeTest {
         // The block of the moment stands last, with the facts about it.
         val block = system.substringAfter(PersonaOwnTime.HEADING)
         assertFalse(block.contains("==="))
-        assertTrue(block.contains("the app woke me because this is when i asked to be woken."))
+        assertTrue(block.contains("i woke because this is when i asked to be woken."))
         assertTrue(block.contains("- he last wrote 2 h ago."))
         assertTrue(block.contains("- this is my first moment of my own."))
         assertTrue(block.contains("this is number 1 of 24; 23 are left."))
@@ -227,7 +227,7 @@ class PersonaEngineOwnTimeTest {
         assertTrue(system.contains("- No screenshot of his screen is taken for a moment of my own"))
         // Order: her notes, her thoughts, the app's lines, the talk, the moment.
         val order = listOf(
-            "=== MY OWN NOTES", PersonaThoughtLines.HEADING, "=== WHAT THE APP WROTE IN THIS CHAT LATELY",
+            "=== MY OWN NOTES", PersonaThoughtLines.HEADING, "=== WHAT I wrote IN THIS CHAT LATELY",
             PersonaOwnTime.TALK_HEADING, PersonaOwnTime.HEADING
         ).map { system.indexOf(it) }
         assertTrue(order.toString(), order.all { it >= 0 } && order == order.sorted())
@@ -398,7 +398,7 @@ class PersonaEngineOwnTimeTest {
         answer(".")
         moment(rows = rows)
         val system = sentMessages()[0].second
-        val appLines = system.substringAfter("=== WHAT THE APP WROTE IN THIS CHAT LATELY").substringBefore(PersonaOwnTime.TALK_HEADING)
+        val appLines = system.substringAfter("=== WHAT I wrote IN THIS CHAT LATELY").substringBefore(PersonaOwnTime.TALK_HEADING)
         assertTrue(appLines, appLines.contains("- (59 min ago) Yume's own command: \"read my notifications\""))
         assertTrue(appLines, appLines.contains("- (59 min ago) not happening. / Not run: the planning tool gave no plan."))
         // What the app wrote before that moment is still too old to be put in front of her.
@@ -407,7 +407,7 @@ class PersonaEngineOwnTimeTest {
         assertTrue(
             block.contains(
                 "- my last moment of my own was 1 h ago: i kept it to myself, and wrote a command for the phone. " +
-                    "what the app wrote about it since is among its lines further up, unless newer lines of the app have pushed it out."
+                    "what my log says about it since is among its lines further up, unless newer log lines have pushed it out."
             )
         )
 
@@ -416,7 +416,7 @@ class PersonaEngineOwnTimeTest {
         answer(".")
         moment(rows = rows + app("Flashlight turned on.", now - 10 * minute))
         val later = sentMessages()[0].second
-        val recent = later.substringAfter("=== WHAT THE APP WROTE IN THIS CHAT LATELY").substringBefore(PersonaOwnTime.TALK_HEADING)
+        val recent = later.substringAfter("=== WHAT I wrote IN THIS CHAT LATELY").substringBefore(PersonaOwnTime.TALK_HEADING)
         assertFalse(recent.contains("read my notifications"))
         assertFalse(recent.contains("Not run:"))
         assertTrue(recent.contains("- (10 min ago) Flashlight turned on."))
@@ -778,7 +778,7 @@ class PersonaEngineOwnTimeTest {
         assertNotNull(moment(at = now + 20 * minute))
         assertEquals(1, server.requestCount)
         val block = sentMessages()[0].second.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(block.contains("the app woke me because my own time was switched on: this is the first moment since then."))
+        assertTrue(block.contains("i woke because my own time was switched on: this is the first moment since then."))
         assertFalse(block.contains("this is when i asked to be woken"))
         // The same holds when it was the day's count that was set to none and back.
         configure { ownNetwork(it).copy(personaOwnTimeMaxPerDay = 0) }
@@ -951,7 +951,7 @@ class PersonaEngineOwnTimeTest {
         assertNotNull(moment(at = now + 3 * minute))
         assertTrue(
             sentMessages()[0].second.substringAfter(PersonaOwnTime.HEADING).contains(
-                "the app woke me sooner than the time i named: he unlocked his phone after 2 h or more without writing to me."
+                "i woke sooner than the time i named: he unlocked his phone after 2 h or more without writing to me."
             )
         )
 
@@ -996,7 +996,7 @@ class PersonaEngineOwnTimeTest {
         answer(".")
         assertNotNull(moment(at = now + 3 * minute))
         val block = sentMessages()[0].second.substringAfter(PersonaOwnTime.HEADING)
-        assertTrue(block, block.contains("the app woke me sooner than the time set for it: he unlocked his phone"))
+        assertTrue(block, block.contains("i woke sooner than the time set for it: he unlocked his phone"))
         assertFalse(block, block.contains("the time i named"))
 
         // His message woke her from a sleep: that moment tells her what her sleep pass came to, and stays where it is.

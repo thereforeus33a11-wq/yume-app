@@ -540,7 +540,7 @@ class PersonaEngineTurnTest {
         assertEquals(1, state.failures)
         assertTrue(state.moments.isEmpty())
         assertEquals(
-            listOf("a moment of my own, had outside my stream, was cut short: his voice or a message of his came, and the app stops that for it. what he said is in front of me; what i do with it is mine. nothing of it was kept."),
+            listOf("a moment of my own, had outside my stream, was cut short: his voice or a message of his came, and i stop that for it. what he said is in front of me; what i do with it is mine. nothing of it was kept."),
             told()
         )
         assertNull(turn.held)

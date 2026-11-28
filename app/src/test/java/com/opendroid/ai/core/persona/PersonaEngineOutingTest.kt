@@ -282,7 +282,7 @@ class PersonaEngineOutingTest {
         answer(".")
         runBlocking { engine.ownMoment(relevantContext = { "" }, recentMessages = emptyList(), nowMillis = now + 20 * minute, zone = utc) }
         val (system, _) = sent()
-        assertTrue(system.contains("- my last go: line could not be read: \"scroll tiktok\". the app reads: read <words or a link>, news [japan | world | <a topic>]."))
+        assertTrue(system.contains("- my last go: line could not be read: \"scroll tiktok\". i read: read <words or a link>, news [japan | world | <a topic>]."))
         assertNull(runBlocking { memory.ownTime() }.goMissed)
     }
 
@@ -341,7 +341,7 @@ class PersonaEngineOutingTest {
         answer(".")
         runBlocking { engine.ownMoment(relevantContext = { "" }, recentMessages = emptyList(), nowMillis = now + minute, zone = utc) }
         val (system, _) = sent()
-        assertTrue(system.contains("the app woke me sooner than the time i named: i came back from \"read about egg magazine\"."))
+        assertTrue(system.contains("i woke sooner than the time i named: i came back from \"read about egg magazine\"."))
         assertTrue(system.contains("- my last outing: \"read about egg magazine\", 1 min ago, 9 min: 4 steps, 1 search, 1 page opened (\"Egg (magazine)\"); it ended: i was done."))
     }
 
@@ -356,7 +356,7 @@ class PersonaEngineOutingTest {
         val config = runBlocking { settings.llmConfig.first() }
 
         val reply = runBlocking { engine.chatSystemPrompt(config, "", emptyList(), screenshotAttached = false, nowMillis = now) }
-        assertTrue(reply.contains("- Since i last talked to him, on my own (from the app's log, what really happened): read about \"egg (雑誌)\", 1 page, just now."))
+        assertTrue(reply.contains("- Since i last talked to him, on my own (from my log, what really happened): read about \"egg (雑誌)\", 1 page, just now."))
         assertTrue(reply.contains("- I was going through the news from japan when he wrote. It goes on while he writes or talks to me; << go: stop among my thoughts ends it."))
 
         val moment = runBlocking { engine.chatSystemPrompt(config, "", emptyList(), screenshotAttached = false, inOwnTime = true, nowMillis = now) }

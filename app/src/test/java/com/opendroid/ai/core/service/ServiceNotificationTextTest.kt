@@ -52,11 +52,11 @@ class ServiceNotificationTextTest {
         // not granted or the phone has no recogniser: the detector says it hears nothing.
         val idle = ServiceNotificationText.of(herName = "Yume", listening = false, phrases = phrases)
         assertEquals("Yume", idle.title)
-        assertEquals("The app is running.", idle.line)
+        assertEquals("I am running.", idle.line)
         assertEquals(idle.line, idle.full)
         assertFalse(idle.full.contains("hey yume"))
         // No phrases means there is nothing it could be listening for.
-        assertEquals("The app is running.", ServiceNotificationText.of("Yume", listening = true, phrases = emptyList()).line)
+        assertEquals("I am running.", ServiceNotificationText.of("Yume", listening = true, phrases = emptyList()).line)
     }
 
     @Test
@@ -134,7 +134,7 @@ class ServiceNotificationTextTest {
         val heard = ServiceNotificationText.of(herName = "Yume", listening = true, phrases = phrases, cannotHearOffline = true)
         assertTrue(heard.line.startsWith("The phone's microphone listens for \"hey yume\""))
         // With nothing to listen for there is nothing that goes unheard.
-        assertEquals("The app is running.", ServiceNotificationText.of("Yume", false, emptyList(), cannotHearOffline = true).line)
+        assertEquals("I am running.", ServiceNotificationText.of("Yume", false, emptyList(), cannotHearOffline = true).line)
         // The service hands over what the detector says.
         val service = java.io.File("src/main/java/com/opendroid/ai/core/service/OpenDroidService.kt").readText()
         assertTrue(service.contains("cannotHearOffline = detector?.cannotHearOffline == true"))

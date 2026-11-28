@@ -759,7 +759,7 @@ class OutingHostTest {
         assertTrue(sources.followed.isEmpty())
         assertEquals(listOf(true, true), mind.kids.toList())
         val first = mind.texts[0]
-        assertTrue(first, first.contains("kid: the app marks this page as by or about a child or a teen (中2). it is not followed."))
+        assertTrue(first, first.contains("kid: i mark this page as by or about a child or a teen (中2). it is not followed."))
         assertTrue(first.contains(OutingPrompt.KIDS_LINE))
         assertFalse(first.contains("      follow           keep this site's feed among mine."))
         val second = mind.texts[1]
@@ -813,7 +813,7 @@ class OutingHostTest {
         assertTrue(first.contains(OutingPrompt.KIDS_LINE))
         assertTrue(mind.texts[1], mind.texts[1].contains("picture 1: the page's lead picture, not looked at."))
         val third = mind.texts[2]
-        assertTrue(third, third.contains("picture 1 (described for me by the app's describer; i do not see it, and it can be wrong): DESCRIPTION_SENTINEL a magazine cover"))
+        assertTrue(third, third.contains("picture 1 (described for me by my describer; i do not see it, and it can be wrong): DESCRIPTION_SENTINEL a magazine cover"))
         assertTrue(third.contains("2. looked at picture 1: what the describer wrote is in front of me. i thought: \"cute\""))
         assertTrue(third.contains("5 left on this outing."))
         // Three steps and one look: four calls of hers, as the ledger has them.
@@ -862,9 +862,9 @@ class OutingHostTest {
 
         assertEquals(listOf(false, false, true, true), mind.kids.toList())
         val third = mind.texts[2]
-        assertTrue(third, third.contains("picture 1: kid: the app marks this picture kid (the describer saw a teen), so it does not show me the describer's words."))
+        assertTrue(third, third.contains("picture 1: kid: i mark this picture kid (the describer saw a teen), so it does not show me the describer's words."))
         assertFalse(third.contains("Two people at a station"))
-        assertTrue(third.contains("kid: the app marks this page as by or about a child or a teen (the describer saw a teen)."))
+        assertTrue(third.contains("kid: i mark this page as by or about a child or a teen (the describer saw a teen)."))
         assertTrue(mind.texts[3].contains(KidGuard.NOT_KEPT))
         assertTrue(mind.texts[3].contains("skipped: a kid (the describer saw a teen)"))
         val e = entry()

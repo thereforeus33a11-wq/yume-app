@@ -773,7 +773,7 @@ class PhoneOutingTest {
         reply("do: watch 20", "do: done")
         go(host(withEyes = true), "scroll tiktok")
         val first = mind.texts.first()
-        assertTrue(first.contains("kid: the app marks this screen kid"))
+        assertTrue(first.contains("kid: i mark this screen kid"))
         assertFalse(first.contains("KID_SENTINEL"))
         assertFalse(first.contains("SCREEN_SENTINEL"))
         assertTrue(first.contains(com.opendroid.ai.core.life.OutingPrompt.KIDS_LINE))

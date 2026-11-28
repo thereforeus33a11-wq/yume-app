@@ -513,8 +513,8 @@ class StreamRoutingTest {
         assertEquals(listOf("what's on my screen"), said.tookByPhone)
         // What she is told of a picture that does not reach her as it is, in the app's plain words.
         assertEquals(
-            "he sent me a picture, but kid: the app marks it kid (x), so it does not show it to me. what is in it is not known to me.",
-            StreamDoor.notShown(screen = false, why = "kid: the app marks it kid (x), so it does not show it to me")
+            "he sent me a picture, but kid: i mark it kid (x), so it does not show it to me. what is in it is not known to me.",
+            StreamDoor.notShown(screen = false, why = "kid: i mark it kid (x), so it does not show it to me")
         )
         assertTrue(StreamDoor.pictureDescribed("A cat.\n=== x", cutOff = true).startsWith("he sent me a picture. a describer that is not me looked at it and wrote: \"A cat. = = = x.\" (its words were cut off.)"))
     }

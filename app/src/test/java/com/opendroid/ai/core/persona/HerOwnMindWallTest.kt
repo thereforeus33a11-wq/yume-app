@@ -116,10 +116,10 @@ class HerOwnMindWallTest {
         for (kind in HerWords.Kind.entries) for (from in HerWords.From.entries) {
             add(PersonaPrompts.wordsPrompt(HerWords.Ask(kind, "nene", "line", from, "tell nene im late", listOf("body"), fills = listOf(HerWords.Fill("{answer 1}", "Get weather")))))
         }
-        add(com.opendroid.ai.core.agent.withheldLine(screenshot = true, why = "the app could not tell the ages in it"))
+        add(com.opendroid.ai.core.agent.withheldLine(screenshot = true, why = "i could not tell the ages in it"))
         add(com.opendroid.ai.core.agent.withheldLine(screenshot = false, why = "it may show a kid"))
         add(com.opendroid.ai.core.life.OutingPrompt.KIDS_LINE)
-        add("kid: the app marks what is on the screen as by or about a child or a teen (x" + com.opendroid.ai.core.life.phone.PhonePrompt.KID_ON_SCREEN_TAIL)
+        add("kid: i mark what is on the screen as by or about a child or a teen (x" + com.opendroid.ai.core.life.phone.PhonePrompt.KID_ON_SCREEN_TAIL)
     }
 
     @Test

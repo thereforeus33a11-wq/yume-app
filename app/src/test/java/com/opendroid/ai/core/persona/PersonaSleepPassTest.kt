@@ -192,7 +192,7 @@ class PersonaSleepPassTest {
         )
         val text = page()
         assertTrue(text, text.startsWith(tonight + "\n\nMY NOTEBOOK NOW (each note says how old it is):\nme | hair | i dyed my hair black (written 3 days ago)"))
-        assertTrue(text, text.contains("\n\nLOOK ALIKE (notes on my page that share many words. the app only counted words: whether two say one thing is mine to see):\n- me | hair  and  me | hair-2"))
+        assertTrue(text, text.contains("\n\nLOOK ALIKE (notes on my page that share many words. i only counted words: whether two say one thing is mine to see):\n- me | hair  and  me | hair-2"))
         assertTrue(text, text.contains("\n\nHOW I KNOW (my marks from an earlier sleep):\n- me | hair: lived"))
         assertTrue(text, text.contains("\n\nMY FEEL LINES (what i wrote of how i felt, and when):\n- restless: some just now, some now (fades over days)"))
         assertTrue(
@@ -207,7 +207,7 @@ class PersonaSleepPassTest {
         assertFalse(text.contains("MY THOUGHTS"))
         val withThoughts = page(thoughts = listOf(PersonaThoughts.Thought(now - 2 * hour, "the neon is on again")))
         assertTrue(withThoughts, withThoughts.contains("\n\nMY THOUGHTS SINCE I LAST WOKE (mine alone):\n(2 h ago) the neon is on again\n\nMy sleep:"))
-        for (never in listOf("THE RECENT TALK", "he: ", "WHAT THE APP WROTE", "ABOUT HIM AND THE PHONE", "his name", "his date of birth", "Not shown")) {
+        for (never in listOf("THE RECENT TALK", "he: ", "WHAT I wrote", "ABOUT HIM AND THE PHONE", "his name", "his date of birth", "Not shown")) {
             assertFalse(never, withThoughts.contains(never))
         }
         assertTrue(page(notebook = "").contains("MY NOTEBOOK NOW (each note says how old it is):\n(empty)"))
@@ -272,7 +272,7 @@ class PersonaSleepPassTest {
         assertTrue(prompt.contains(PersonaPrompts.NOTES_OVER_FILES))
         assertTrue(prompt.contains(PersonaPrompts.HOW_YOU_CHANGE_YOUR_MIND))
         assertTrue(prompt.contains("I am never younger than my age."))
-        assertTrue(prompt.contains("How i am with people, him included, is mine; the app asks nothing of it."))
+        assertTrue(prompt.contains("How i am with people, him included, is mine; i ask nothing of it."))
         // What can come back is what she let go; the old text of a note she wrote over is kept and does not come back.
         assertTrue(
             prompt.contains(

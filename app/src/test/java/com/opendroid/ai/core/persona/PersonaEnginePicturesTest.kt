@@ -295,7 +295,7 @@ class PersonaEnginePicturesTest {
         assertEquals(PictureReading.Read("red hair down. gold hoops"), reading)
         val body = sentBody()
         assertTrue(body.contains("I am Yume. Sam built me."))
-        assertTrue(body.contains("The app is showing i a picture of myself."))
+        assertTrue(body.contains("I am looking at a picture of myself."))
         assertTrue(body.contains("data:image/jpeg;base64,aGVyLXBpY3R1cmVz"))
         assertTrue(body.contains("\"model\":\"her-vision-model\""))
         assertFalse(body.contains(underMark))

@@ -97,7 +97,7 @@ class ReadingSpaceOwnEyesTest {
         val unread = space.run(OutingStep.Verb.Look(2))
         assertTrue(unread.unchecked)
         assertTrue(unread.line.contains(KidGuard.NO_AGES_CHECKED))
-        assertTrue(OutingPrompt.inFront(space.view, showPictures = true).contains("picture 2: looked at, but ${KidGuard.NO_AGES_CHECKED}, so the app does not show it to me."))
+        assertTrue(OutingPrompt.inFront(space.view, showPictures = true).contains("picture 2: looked at, but ${KidGuard.NO_AGES_CHECKED}, so it is kept from me."))
         assertTrue(space.shownPictures.isEmpty())
     }
 
@@ -108,15 +108,15 @@ class ReadingSpaceOwnEyesTest {
             sayUsed = false, searchesLeft = 2, pagesLeft = 6, looksLeft = 4, ownEyes = true
         )
         val block = OutingPrompt.outingBlock(facts)
-        assertTrue(block.contains("look <n>         i look at picture <n> myself: the app checks it for kids first"))
+        assertTrue(block.contains("look <n>         i look at picture <n> myself: i check it for kids first"))
         assertFalse(block.contains("a describer that is not me looks at picture"))
         assertTrue(OutingPrompt.outingBlock(facts.copy(ownEyes = false)).contains("a describer that is not me looks at picture <n>"))
         val look = OutingPrompt.lookBlock("look back", ownEyes = true)
-        assertTrue(look.contains("i see it myself: each frame the app shows me is attached to this moment"))
+        assertTrue(look.contains("i see it myself: each frame i am shown is attached to this moment"))
         assertFalse(look.contains("the describer is not me"))
         assertTrue(look.contains(OutingPrompt.KIDS_LINE))
         val offer = CameraLook.Offer(frontToo = false, left = 3, tellsHim = true, screenOff = false, ownEyes = true)
-        assertTrue(PersonaOwnTime.lookLine(offer, asks = false).contains("i see the picture myself in a moment of looking right after, once the app has checked it for kids"))
+        assertTrue(PersonaOwnTime.lookLine(offer, asks = false).contains("i see the picture myself in a moment of looking right after, once i have checked it for kids"))
         assertTrue(PersonaOwnTime.lookLine(offer.copy(ownEyes = false), asks = false).contains("a describer that is not me looks at the picture"))
     }
 

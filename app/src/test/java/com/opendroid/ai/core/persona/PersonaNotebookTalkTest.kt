@@ -518,7 +518,7 @@ class PersonaNotebookTalkTest {
         assertTrue(PersonaNotebookTalk.dayLabel("x").startsWith("(said on "))
         assertTrue(text.contains(
             "- The talk i am given is the part of my talk with him that this notebook has not read yet, oldest first, " +
-                "from every chat. The app's own lines and what i said about a result of the phone are not in it, " +
+                "from every chat. My own log lines and what i said about a result of the phone are not in it, " +
                 "except what i did myself, which is marked as such. A line that ends in \"[cut]\" was shortened."
         ))
         assertEquals(" [cut]", PersonaPrompts.CUT_MARK)

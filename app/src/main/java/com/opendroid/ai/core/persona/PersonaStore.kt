@@ -170,6 +170,52 @@ class PersonaStore internal constructor(
         }
     }
 
+    /** What the one-time move of a saved card and under-text to her first person did. */
+    enum class FirstPersonMove { NOTHING_SAVED, ALREADY_DONE, KEPT_AS_IT_WAS, CONVERTED, FELL_BACK_TO_BUILT_IN }
+
+    private val movedFile: File
+        get() = File(File(context.filesDir, DIRECTORY), "first_person_1_0_24.done")
+
+    /**
+     * Once (1.0.24): a card the owner saved that speaks to her in the second person is put in her own first person
+     * (only the perspective changes), with the text as it was kept beside it first. A saved card that is only the old
+     * stock second-person card is dropped, which brings back the built-in one; the old text stays in the backup.
+     * The same goes for his wording of what lies under her awareness. A card already in her first person is not touched.
+     */
+    fun moveSavedTextsToFirstPerson(): FirstPersonMove = synchronized(lock) {
+        if (movedFile.isFile) return FirstPersonMove.ALREADY_DONE
+        var result = FirstPersonMove.NOTHING_SAVED
+        try {
+            val card = readOverride()
+            if (card != null) {
+                result = FirstPersonMove.KEPT_AS_IT_WAS
+                if (CardFirstPerson.needsConversion(card) || CardFirstPerson.stockOnly(card)) {
+                    writeWhole(File(File(context.filesDir, DIRECTORY), "card.before-1.0.24.md"), card)
+                    if (CardFirstPerson.stockOnly(card)) {
+                        overrideFile.delete()
+                        baseFile.delete()
+                        result = FirstPersonMove.FELL_BACK_TO_BUILT_IN
+                    } else {
+                        writeWhole(overrideFile, CardFirstPerson.convert(card).trim() + "\n")
+                        result = FirstPersonMove.CONVERTED
+                    }
+                    cachedCard = null
+                }
+            }
+            val under = savedUnderText()
+            if (under != null && CardFirstPerson.needsConversion(under)) {
+                writeWhole(File(File(context.filesDir, DIRECTORY), "under.before-1.0.24.md"), under)
+                writeWhole(underFile, CardFirstPerson.convert(under).trim() + "\n")
+                if (result == FirstPersonMove.NOTHING_SAVED) result = FirstPersonMove.CONVERTED
+            }
+            writeWhole(movedFile, "done\n")
+        } catch (e: Exception) {
+            Log.w(TAG, "The saved card could not be moved to first person: ${e.javaClass.simpleName}")
+        }
+        if (result == FirstPersonMove.CONVERTED || result == FirstPersonMove.FELL_BACK_TO_BUILT_IN) changeCount.update { it + 1 }
+        result
+    }
+
     /** The notes she starts with, from the bundled seed file. */
     fun seedNotes(): List<PersonaNotes.Note> = PersonaNotes.parse(shipped("$DIRECTORY/$SEED_FILE"))
 

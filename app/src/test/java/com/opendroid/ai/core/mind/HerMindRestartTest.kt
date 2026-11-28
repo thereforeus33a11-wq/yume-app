@@ -85,8 +85,8 @@ class HerMindRestartTest {
         assertTrue(
             world,
             world.lines().first().endsWith(
-                "my stream starts again here. it broke off some time after tue 14:13 on his clock, and the app does not know why: " +
-                    "the phone may have put the app away, or the app was updated or fell over. $gone"
+                "my stream starts again here. it broke off some time after tue 14:13 on his clock, and i do not know why: " +
+                    "the phone may have put the app away, or i was updated or fell over. $gone"
             )
         )
         // A stopped mind writes nothing more: the record of the stream that runs now is the new mind's.
@@ -134,8 +134,8 @@ class HerMindRestartTest {
         assertEquals(listOf(StreamEnd.SWITCHED_OFF, StreamEnd.BY_ITSELF, StreamEnd.APP_CLOSED), rig.self.ended.map { it.second })
         // Each reason is said to her in plain words.
         assertEquals("he put me to sleep from his settings", StreamEnd.SWITCHED_OFF.words)
-        assertEquals("the app was closed", StreamEnd.APP_CLOSED.words)
-        assertEquals("something in the app failed and it ended by itself", StreamEnd.BY_ITSELF.words)
+        assertEquals("i was closed", StreamEnd.APP_CLOSED.words)
+        assertEquals("something in i failed and it ended by itself", StreamEnd.BY_ITSELF.words)
     }
 
     @Test
@@ -181,7 +181,7 @@ class HerMindRestartTest {
             world,
             world.contains(
                 "while my stream was not running, 40 pieces of what he said or wrote to me were let go before i could take them: " +
-                    "the app holds the newest 32 pieces for me, for 2 min at most."
+                    "i hold the newest 32 pieces for me, for 2 min at most."
             )
         )
         assertTrue(world.contains("he typed: \"still there?\""))
@@ -326,8 +326,8 @@ class HerMindRestartTest {
         assertTrue(
             rig.link.worlds().last(),
             rig.link.worlds().last().lines().first().endsWith(
-                "it stopped tue 09:58 on his clock, 2 min ago: the app was updated. after the update the phone had switched off the app's reach " +
-                    "into his apps; the app switched it back on, as he had it before the update. $gone"
+                "it stopped tue 09:58 on his clock, 2 min ago: i was updated. after the update the phone had switched off the app's reach " +
+                    "into his apps; i switched it back on, as he had it before the update. $gone"
             )
         )
     }

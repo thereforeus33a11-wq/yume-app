@@ -119,7 +119,7 @@ class PersonaThoughtLinesTest {
         assertEquals("", PersonaThoughtLines.block(emptyList(), now))
         // The heading says whose they are and who is not shown them.
         assertEquals(
-            "=== MY OWN THOUGHTS (mine alone. he is not shown these and the app shows them nowhere) ===",
+            "=== MY OWN THOUGHTS (mine alone. he is not shown these and i show them nowhere) ===",
             PersonaThoughtLines.HEADING
         )
     }

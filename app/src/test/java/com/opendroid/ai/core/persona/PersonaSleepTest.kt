@@ -506,7 +506,7 @@ class PersonaSleepTest {
         )
         assertEquals(35 * minute, PersonaSleep.SHORTEST_WITH_PASS_MILLIS)
         assertEquals(3, PersonaSleep.OWED_SLEEPS)
-        assertTrue(told, told.contains("A << sleep: line the app cannot read stays a thought, and i stay awake."))
+        assertTrue(told, told.contains("A << sleep: line i cannot read stays a thought, and i stay awake."))
         assertEquals("2 h", PersonaOwnTime.span(PersonaSleep.shortestMillis(Bounds(2 * hour, 24))))
         assertTrue(PersonaSleep.howLine(7 * hour, Bounds(2 * hour, 24), inMoment = true).contains("a sleep is 2 h at least and 16 h at most."))
         assertEquals(3 * hour, PersonaSleep.REPAIR_MIN_SLEEP_MILLIS)
@@ -649,7 +649,7 @@ class PersonaSleepTest {
         assertTrue(later, later.contains("- i have been awake 5 h since i last woke.\n"))
         assertTrue(PersonaOwnTime.momentBlock(facts(Why.ASKED, awake, now)).contains("- i have not slept since my own time began."))
         val notRead = PersonaOwnTime.momentBlock(facts(Why.ASKED, awake.copy(sleepMoved = SleepMoved.NOT_READ, sleepAsked = "soon"), now))
-        assertTrue(notRead, notRead.contains("- the app could not read the sleep i asked for last (i wrote: soon), so i stayed awake."))
+        assertTrue(notRead, notRead.contains("- i could not read the sleep i asked for last (i wrote: soon), so i stayed awake."))
         // The block never opens a section of its own.
         assertFalse(block.substringAfter(PersonaOwnTime.HEADING).contains("==="))
     }

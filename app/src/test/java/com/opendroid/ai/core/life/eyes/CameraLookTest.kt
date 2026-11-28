@@ -197,13 +197,13 @@ class CameraLookTest {
         )
         val kid = CameraLook.saw(teen, "14:02") { it }
         assertFalse(kid, kid.contains("WORDS_SENTINEL"))
-        assertTrue(kid, kid.contains("kid: the app marks what i saw kid (the describer saw a teen), so it does not show me the describer's words."))
+        assertTrue(kid, kid.contains("kid: i mark what i saw kid (the describer saw a teen), so it does not show me the describer's words."))
         assertFalse(CameraLook.shows(teen.result))
 
         val unchecked = frame(CameraLook.Result.Described("UNCHECKED_SENTINEL a street", KidGuard.Ages.Unchecked, false, null))
         val noAges = CameraLook.saw(unchecked, "14:02") { it }
         assertFalse(noAges.contains("UNCHECKED_SENTINEL"))
-        assertTrue(noAges.contains("the describer did not say whether anyone in it is a child or a teen, so the app does not show me its words."))
+        assertTrue(noAges.contains("the describer did not say whether anyone in it is a child or a teen, so i do not show me its words."))
 
         val dark = CameraLook.saw(frame(CameraLook.Result.Dark(near = false)), "14:02") { it }
         assertTrue(dark.endsWith(CameraLook.DARK_WORDS + " no picture went to the describer."))

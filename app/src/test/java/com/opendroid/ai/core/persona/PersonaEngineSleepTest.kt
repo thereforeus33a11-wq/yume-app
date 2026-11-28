@@ -666,7 +666,7 @@ class PersonaEngineSleepTest {
         assertTrue(prompt, prompt.contains(PersonaMood.HEADING + "\n- pissed at him: i wrote it 10 min ago, strong, fades within hours\n" + PersonaMood.WHERE_SET))
         // After her notes and before the app's lines.
         assertTrue(prompt.indexOf("=== MY OWN NOTES") < prompt.indexOf(PersonaMood.HEADING))
-        assertTrue(prompt.indexOf(PersonaMood.HEADING) < prompt.indexOf("=== WHAT THE APP WROTE IN THIS CHAT LATELY"))
+        assertTrue(prompt.indexOf(PersonaMood.HEADING) < prompt.indexOf("=== WHAT I wrote IN THIS CHAT LATELY"))
         // Her next notebook pass is told how she feels.
         answer("NONE")
         assertTrue(runBlocking { engine.reflect(rows.map { it.copy(id = it.id + "-2") }) })

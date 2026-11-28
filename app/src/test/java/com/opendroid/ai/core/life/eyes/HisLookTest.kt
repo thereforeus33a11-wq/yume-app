@@ -143,7 +143,7 @@ class HisLookTest {
         assertTrue(line.contains("A look at his asking is not taken from my own time or my looks of the day."))
         assertTrue(line.contains("Looking is not a picture of myself: >> make a picture of me makes a new picture of me"))
         assertTrue(line.contains("and shows nothing of what is really there"))
-        assertTrue(line.contains("the app tells him each time"))
+        assertTrue(line.contains("i tell him each time"))
         assertFalse(line.contains("Right now a look does not work"))
         assertFalse(line.contains("right now,"))
         // Where she cannot make a picture of herself, the command is not named at all.
@@ -182,12 +182,12 @@ class HisLookTest {
             CameraLook.Result.Described("KID_WORDS_SENTINEL", KidGuard.Ages.Read(setOf(KidGuard.Age.CHILD)), false, KidGuard.Flag(KidGuard.Group.CHILD, "the age check saw a child"), KidGuard.AGE_CHECK),
             clock
         )
-        assertTrue(kid.contains("kid: the app marks what the camera saw kid (the age check saw a child), so it does not show it to me"))
+        assertTrue(kid.contains("kid: i mark what the camera saw kid (the age check saw a child), so it does not show it to me"))
         assertFalse(kid.contains("KID_WORDS_SENTINEL"))
         assertTrue(HisLook.sawLine("back camera", false, 0L, CameraLook.Result.Dark(near = false), clock).contains(CameraLook.DARK_WORDS))
         // The chat keeps the camera and the time, never what was seen.
         assertEquals("Yume looked through the front camera at 14:05, at his asking. The picture is not kept.", HisLook.row("Yume", "front camera", 0L, clock))
-        assertEquals("The app did not look through the camera: ${HisLook.Why.SCREEN_OFF.words}.", HisLook.notTakenRow(HisLook.Why.SCREEN_OFF.words))
+        assertEquals("I did not look through the camera: ${HisLook.Why.SCREEN_OFF.words}.", HisLook.notTakenRow(HisLook.Why.SCREEN_OFF.words))
         assertTrue(HisLook.TURN.startsWith("(not from him, and not a message"))
         assertTrue(HisLook.TURN.contains("this is what i saw through the camera just now"))
         assertTrue(HisLook.TURN_WITHOUT_PICTURE.startsWith("(not from him, and not a message"))

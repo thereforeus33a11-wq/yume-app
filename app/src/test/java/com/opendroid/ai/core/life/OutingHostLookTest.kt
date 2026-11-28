@@ -426,7 +426,7 @@ class OutingHostLookTest {
         val text = mind.texts.single()
         assertFalse(text, text.contains("TEEN_SENTINEL"))
         assertFalse(text.contains("waving"))
-        assertTrue(text.contains("kid: the app marks what i saw kid (the describer saw a teen), so it does not show me the describer's words."))
+        assertTrue(text.contains("kid: i mark what i saw kid (the describer saw a teen), so it does not show me the describer's words."))
         assertTrue(text.contains(OutingPrompt.KIDS_LINE))
         // The kept-line check ran: the line that read as sexual was dropped, never rewritten, and counted.
         assertEquals(listOf(true), mind.kids)

@@ -76,7 +76,7 @@ class HerMindToldMoreTest {
         advanceTimeBy(5_000)
         rig.mind.sink.offer(Typed(rig.now(), "ok"))
         advanceTimeBy(5_000)
-        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("my next: line named no gap the app can read; my gap stays as it was"))
+        assertTrue(rig.link.allWorlds(), rig.link.allWorlds().contains("my next: line named no gap i can read; my gap stays as it was"))
         assertEquals(Standing(), rig.self.standing)
     }
 }

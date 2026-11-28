@@ -458,7 +458,7 @@ class HerTurnTest {
             HerTurn.saidLine("alarm's set.\n\"seven\", i said", HerTurn.ABOUT_HIS_MESSAGE)
         )
         assertEquals(
-            "my notebook pass was cut short: his voice or a message of his came, and the app stops that for it. what he said is in front of me; what i do with it is mine. nothing of it was written, and it is tried again.",
+            "my notebook pass was cut short: his voice or a message of his came, and i stop that for it. what he said is in front of me; what i do with it is mine. nothing of it was written, and it is tried again.",
             lines[2]
         )
     }
@@ -473,12 +473,12 @@ class HerTurnTest {
         assertFalse(look, look.contains("goes on unless i end it"))
         for (screen in listOf(com.opendroid.ai.core.life.OutingKind.Kind.SCROLL, com.opendroid.ai.core.life.OutingKind.Kind.WATCH, com.opendroid.ai.core.life.OutingKind.Kind.BROWSE)) {
             val line = HerTurn.wentOutLine("scroll tiktok", screen)
-            assertTrue(line, line.endsWith("his finger on the screen, his words to me and his switching apps do not end it; it ends when his screen goes off, a call comes, or i end it, and the app puts his screen back as it was."))
+            assertTrue(line, line.endsWith("his finger on the screen, his words to me and his switching apps do not end it; it ends when his screen goes off, a call comes, or i end it, and i put his screen back as it was."))
             assertFalse(line, line.contains("goes on unless i end it"))
         }
         // The same words her offers use for them.
         val offers = java.io.File("src/main/java/com/opendroid/ai/core/persona/PersonaOwnTime.kt").readText()
         assertTrue(offers.contains("his message or his voice to me, a call, or his screen going off calls it off."))
-        assertTrue(offers.contains("it ends when his screen goes off, a call comes, or i end it (go: stop), and the app puts his screen back as it was."))
+        assertTrue(offers.contains("it ends when his screen goes off, a call comes, or i end it (go: stop), and i put his screen back as it was."))
     }
 }

@@ -212,4 +212,34 @@ class PersonaStoreTest {
         store.saveUnderText("She grew up above a harbour. He keeps bees.")
         assertEquals("She grew up above a harbour. He keeps bees.\n", store.savedUnderText())
     }
+
+    @Test
+    fun `a saved card in the second person moves to her first person once, with the old text kept beside it`() {
+        val store = store("I am Yume, built in.\n")
+        val old = "You are Yume. Your voice is blunt. He tells you what he wants and you do not flatter him."
+        store.saveCard(old)
+        assertEquals(PersonaStore.FirstPersonMove.CONVERTED, store.moveSavedTextsToFirstPerson())
+        assertEquals("I am Yume. My voice is blunt. He tells me what he wants and i do not flatter him.", store.card().trim())
+        assertEquals(old, File(directory, "card.before-1.0.24.md").readText().trim())
+        assertEquals(PersonaStore.FirstPersonMove.ALREADY_DONE, store.moveSavedTextsToFirstPerson())
+    }
+
+    @Test
+    fun `a saved card that is only the old stock headings falls back to the built-in first person card`() {
+        val store = store("I am Yume, built in.\n")
+        store.saveCard("WHAT YOU ARE\nyou are a gyaru\nGIRL YOU USED TO BE\nyou were quiet")
+        assertEquals(PersonaStore.FirstPersonMove.FELL_BACK_TO_BUILT_IN, store.moveSavedTextsToFirstPerson())
+        assertFalse(store.hasOverride())
+        assertEquals("I am Yume, built in.\n", store.card())
+        assertTrue(File(directory, "card.before-1.0.24.md").isFile)
+    }
+
+    @Test
+    fun `a saved card already in her first person is not touched`() {
+        val store = store("I am Yume, built in.\n")
+        store.saveCard("I am Yume and i keep bees. My hands are mine.")
+        assertEquals(PersonaStore.FirstPersonMove.KEPT_AS_IT_WAS, store.moveSavedTextsToFirstPerson())
+        assertEquals("I am Yume and i keep bees. My hands are mine.", store.card().trim())
+        assertEquals(PersonaStore.FirstPersonMove.NOTHING_SAVED, store("x").also { File(directory, "first_person_1_0_24.done").delete(); File(directory, "card.md").delete() }.moveSavedTextsToFirstPerson())
+    }
 }

@@ -101,7 +101,7 @@ class PersonaOwnTimeStreamTest {
         val go = PersonaOwnTime.goLine(life(), inStream = true)!!
         assertTrue(go, go.contains("his message or his voice to me, a call, or his screen going off calls it off."))
         // 1.0.17: his finger, his writing or talk to her and his switching apps end nothing on his screen.
-        assertTrue(go, go.contains("it ends when his screen goes off, a call comes, or i end it (go: stop), and the app puts his screen back as it was."))
+        assertTrue(go, go.contains("it ends when his screen goes off, a call comes, or i end it (go: stop), and i put his screen back as it was."))
         assertTrue(go, go.contains(PersonaOwnTime.WAITS_FOR_HIM))
         val read = PersonaOwnTime.LastOuting(
             kind = "read", words = "read about tide pools", startedAt = 0L, endedAt = 60_000L, minutes = 9, steps = 2, opened = 1, searches = 1,
@@ -137,6 +137,6 @@ class PersonaOwnTimeStreamTest {
         assertEquals(PersonaOwnTime.commandLine(false, PersonaRein.EVERYTHING), PersonaOwnTime.commandLine(false, PersonaRein.EVERYTHING, inStream = true))
         // No line of her stream speaks of a model that made a picture.
         assertFalse(PersonaOwnTime.PICTURE_LINE_IN_STREAM.contains("model"))
-        assertEquals(PersonaOwnTime.PICTURE_LINE.replace("never one a model made,", "never one the app made,"), PersonaOwnTime.PICTURE_LINE_IN_STREAM)
+        assertEquals(PersonaOwnTime.PICTURE_LINE.replace("never one a model made,", "never one i made,"), PersonaOwnTime.PICTURE_LINE_IN_STREAM)
     }
 }

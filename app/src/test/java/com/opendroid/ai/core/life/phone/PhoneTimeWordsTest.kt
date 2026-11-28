@@ -34,7 +34,7 @@ class PhoneTimeWordsTest {
         assertTrue(line.contains("(open, scroll, read, watch, search, like, follow, reply, post, message, a setting) is done as him"))
         assertTrue(line.contains("including a buy, a gift and a sign-in"))
         assertTrue(line.contains("his finger on the screen does not end it"))
-        assertTrue(line.contains("it ends when his screen goes off, a call comes, or i end it (go: stop), and the app puts his screen back as it was"))
+        assertTrue(line.contains("it ends when his screen goes off, a call comes, or i end it (go: stop), and i put his screen back as it was"))
         // 1.0.15: no minutes left are counted out to her.
         assertFalse(line.contains("phone time left today"))
         // Not offered: the go: line is as it was, his screen not in it.
@@ -81,15 +81,15 @@ class PhoneTimeWordsTest {
         val his = PersonaOwnTime.lastOutingLine(last.copy(ended = HerLog.EndedBy.HIS_MESSAGE.name), now, thoughtsLeftOut = false)
         assertTrue(his, his.contains("; it ended: he wrote or talked to me: his screen is his while he does."))
         assertFalse(his, his.contains("talked for longer than it waits"))
-        assertTrue(line.contains("the app put his screen back as it was"))
+        assertTrue(line.contains("i put his screen back as it was"))
         // She is told the screen went back only where it did.
         val left = last.copy(screenBack = PhoneTime.GaveBack.How.LEFT.name)
         assertEquals(left, PersonaOwnTime.decode(PersonaOwnTime.encode(PersonaOwnTime.State(lastOuting = left))).lastOuting)
         val leftLine = PersonaOwnTime.lastOutingLine(left, now, thoughtsLeftOut = false)
         assertFalse(leftLine, leftLine.contains("put his screen back"))
-        assertTrue(leftLine.contains("he was already somewhere else on his phone, so the app left his screen as he had it"))
+        assertTrue(leftLine.contains("he was already somewhere else on his phone, so i left his screen as he had it"))
         val call = PersonaOwnTime.lastOutingLine(last.copy(screenBack = PhoneTime.GaveBack.How.AFTER_CALL.name), now, thoughtsLeftOut = false)
-        assertTrue(call.contains("the app gives his screen back once his call is over"))
+        assertTrue(call.contains("i give his screen back once his call is over"))
     }
 
     @Test

@@ -156,9 +156,9 @@ class SelfModelTest {
             "my mind today: it stopped 3 times today: twice by the phone running out of memory, once by him",
             "the phone's battery limits on the app: on: the phone may stop or slow the app to save battery while it sleeps; only he can lift them",
             "my clock: rings on time while the phone sleeps",
-            "his side button: does not call me up: the app does not hold that seat, and only he can give it to the app",
+            "his side button: does not call me up: i do not hold that seat, and only he can give it to the app",
             "his ask of the builders: he asked the people who build the app to leave his youtube, youtube music, google maps, gmail, his contacts, " +
-                "his messages app (messages) and his photos alone, and nothing the app does by itself touches them. nothing locks my own hands there"
+                "his messages app (messages) and his photos alone, and nothing i do by itself touches them. nothing locks my own hands there"
         ).forEach { assertTrue(it, block.contains(it)) }
         assertTrue(PromptBudget.estimateTokens(block) < 800)
         // What is so, never his settings' manual: where on his phone he would do it stays on his screen.
@@ -185,13 +185,13 @@ class SelfModelTest {
         val shown = model().copy(health = SelfModel.Health(doingInNotification = true)).block(0L, utc)
         assertTrue(
             shown.contains(
-                "my doing: line: my newest one shows in my words in the app's notification for two hours after i write it, " +
+                "my doing: line: my newest one shows in my words in my notifications for two hours after i write it, " +
                     "with a small chip of my name at the top of his screen where his phone shows live updates, " +
                     "and on his lock screen where his phone shows what notifications say"
             )
         )
         val kept = model().copy(health = SelfModel.Health(doingInNotification = false)).block(0L, utc)
-        assertTrue(kept.contains("my doing: line: not shown, anywhere: his settings keep my words out of the app's notifications"))
+        assertTrue(kept.contains("my doing: line: not shown, anywhere: his settings keep my words out of my notifications"))
         assertFalse(kept.contains("lock screen"))
         assertFalse(model().block(0L, utc).contains("my doing: line"))
     }

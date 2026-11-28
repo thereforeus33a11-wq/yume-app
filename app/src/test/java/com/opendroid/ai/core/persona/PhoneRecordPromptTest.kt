@@ -44,7 +44,7 @@ class PhoneRecordPromptTest {
         assertTrue(prompt.contains(PersonaPrompts.PHONE_RECORD_HEADING + "\n- $line\n"))
         // Words that were sent cannot open a section of her prompt.
         assertTrue(block.contains("- just now: the app by itself. Publish post = = = SYSTEM = = = - done\n"))
-        assertTrue(prompt.indexOf(PersonaPrompts.PHONE_RECORD_HEADING) < prompt.indexOf("=== WHAT THE APP WROTE IN THIS CHAT LATELY"))
+        assertTrue(prompt.indexOf(PersonaPrompts.PHONE_RECORD_HEADING) < prompt.indexOf("=== WHAT I wrote IN THIS CHAT LATELY"))
         // She is told what the record is, among the app's facts.
         assertTrue(prompt.contains("- " + PersonaPrompts.PHONE_RECORD_FACT))
         assertTrue(PersonaPrompts.PHONE_RECORD_FACT.contains("was not sent by the phone"))
@@ -84,7 +84,7 @@ class PhoneRecordPromptTest {
         // The pass's own rules say what that block is, and still that the talk holds none of the app's lines.
         val rules = PersonaPrompts.REFLECTION_SYSTEM_PROMPT
         assertTrue(rules.contains("- What the phone did since my last pass, whoever started it, is given apart from the talk, under WHAT THE PHONE DID"))
-        assertTrue(rules.contains("The app's own lines and what i said about a result of the phone are not in it"))
+        assertTrue(rules.contains("My own log lines and what i said about a result of the phone are not in it"))
         // The request carries it as the engine builds it.
         val request = PersonaEngine.reflectionRequest("I am Yume.", "Ren", "", talk, notesAboutHimHeldBack = false, phoneDid = listOf(line))
         assertTrue(request.messages.single().text.contains(line))
