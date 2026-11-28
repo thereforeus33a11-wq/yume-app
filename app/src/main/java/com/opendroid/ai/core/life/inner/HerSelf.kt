@@ -24,6 +24,10 @@ object HerSelf {
         val interests: String = "",
         val remembered: String = "",
         val talking: String = "",
+        /** My own lines, as i really said them when i felt nearest to how i feel now ([OwnLines.nearest]). */
+        val sounded: List<String> = emptyList(),
+        /** My body as far as my model is here ([HerBody.line]); empty while nothing of it is. */
+        val model: String = "",
         val leans: List<Bias.Lean> = emptyList()
     )
 
@@ -38,7 +42,7 @@ object HerSelf {
 
     /** The block, or empty when every part is. Always the same order. */
     fun preamble(p: Parts): String {
-        val lines = listOf(p.feelings, p.body, p.drives, p.noticed, p.interests, p.remembered, p.talking, p.leans.joinToString(" ") { lean(it) })
+        val lines = listOf(p.feelings, p.body, p.drives, p.noticed, p.interests, p.remembered, p.talking, p.sounded.takeIf { it.isNotEmpty() }?.let { "what i said when i felt like this: " + it.joinToString(" / ") { l -> "\"$l\"" } }.orEmpty(), p.model, p.leans.joinToString(" ") { lean(it) })
             .map { it.trim() }.filter { it.isNotEmpty() }
         if (lines.isEmpty()) return ""
         return HEADING + "\n" + lines.joinToString("\n")

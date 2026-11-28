@@ -51,6 +51,7 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
     private var drives = Drives.State()
     private var traits = Traits.State()
     private var phrases: Map<String, Idiolect.Phrase> = emptyMap()
+    private var ownLines: List<OwnLines.Line> = emptyList()
     private var apps: Map<String, Experience.App> = emptyMap()
     private var identity = Attention.Identity()
     private var body = Interoception.Body()
@@ -89,6 +90,7 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
         drives = Drives.decode(read("drives.txt"))
         traits = Traits.decode(read("traits.txt"))
         phrases = Idiolect.decode(read("phrases.txt"))
+        ownLines = OwnLines.decode(read("lines.txt"))
         apps = Experience.decode(read("apps.txt"))
         lastHeAt = read("meta.txt")?.trim()?.toLongOrNull() ?: 0L
     }
@@ -111,6 +113,7 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
             write("drives.txt", Drives.encode(drives))
             write("traits.txt", Traits.encode(traits))
             write("phrases.txt", Idiolect.encode(phrases))
+            write("lines.txt", OwnLines.encode(ownLines))
             write("apps.txt", Experience.encode(apps))
             write("meta.txt", lastHeAt.toString())
         } catch (e: Exception) {
@@ -329,6 +332,8 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
     fun said(text: String, now: Long = clock()) = synchronized(lock) {
         ensure()
         phrases = Idiolect.said(phrases, text, now)
+        val r = affect()
+        ownLines = OwnLines.kept(ownLines, text, r?.arousal ?: 0.3, r?.valence ?: 0.0, now)
         touched(now)
     }
 
@@ -418,6 +423,8 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
             interests = Traits.lines(traits),
             remembered = recalledLocked(now, cues).joinToString("\n"),
             talking = Idiolect.lines(reg, phrases),
+            sounded = OwnLines.nearest(ownLines, r?.arousal ?: 0.3, r?.valence ?: 0.0),
+            model = HerBody.line(),
             leans = Bias.leans(biasMindLocked(now, levels))
         )
         touched(now)

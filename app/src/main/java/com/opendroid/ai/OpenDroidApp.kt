@@ -62,6 +62,8 @@ class OpenDroidApp : Application() {
         com.opendroid.ai.core.life.inner.InnerBody.start(this)
         // Whether my hands are on his screen is told to me on every turn: it is read from the accessibility service as it is then.
         com.opendroid.ai.core.life.phone.HerHands.connected = { com.opendroid.ai.accessibility.OpenDroidAccessibilityService.getInstance() != null }
+        // My body, as far as my model is here: a description he puts under my files, read each time, nothing built on it.
+        com.opendroid.ai.core.life.inner.HerBody.present = com.opendroid.ai.core.life.inner.HerBody.fromFiles(filesDir)
         // His switches for the sense of sound and the tuning log reach her inner life as they change.
         appScope.launch {
             settingsRepository.llmConfig.map { it.personaHearScene to it.personaTelemetry }.collect { (scene, telemetry) ->

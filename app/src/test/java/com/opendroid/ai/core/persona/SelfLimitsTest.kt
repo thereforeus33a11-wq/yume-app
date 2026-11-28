@@ -13,7 +13,7 @@ class SelfLimitsTest {
         for (said in listOf(
             "i dont have a thumb like he does",
             "I have no hands",
-            "no fingers here, babe",
+            "i have no fingers here, babe",
             "i cant scroll anything",
             "i cannot touch his screen",
             "im just text",
@@ -31,7 +31,10 @@ class SelfLimitsTest {
             "no body to be seen in yet",
             "i dont have a thumb on the build sliders",
             "i can scroll his feed, thumb and all",
-            "my hands are off right now"
+            "my hands are off right now",
+            "i cannot touch his screen until he turns my hands on",
+            "A full ossan hakushon with no hand, then nani?",
+            "Hands must match the arm (no mirrored wrong hand)."
         )) assertFalse(said, SelfLimits.denies(said))
     }
 

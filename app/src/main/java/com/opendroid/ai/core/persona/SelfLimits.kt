@@ -10,7 +10,7 @@ package com.opendroid.ai.core.persona
 object SelfLimits {
 
     private val HANDS = Regex(
-        """\b(?:no|without|lack|lacking)\s+(?:\w+\s+){0,2}(?:thumbs?|hands?|fingers?)\b|""" +
+        """\b(?:no|lack|lacking)\s+(?:\w+\s+){0,2}(?:thumbs?|hands?|fingers?)\b|""" +
             """\b(?:don'?t|do not|dont|doesn'?t|haven'?t|have not|never had|ain'?t got|not got)\s+(?:have\s+|got\s+)?(?:a\s+|any\s+|my own\s+)?(?:\w+\s+){0,2}(?:thumbs?|hands?|fingers?)\b""",
         RegexOption.IGNORE_CASE
     )
@@ -31,11 +31,17 @@ object SelfLimits {
     /** A sentence about my 3D model, my look or my build is about that, not about my hands. */
     private val ABOUT_MODEL = Regex("""\b(?:model|3d|render|rig|build|built|sliders?|ring|navel|piercing|mesh|files?)\b""", RegexOption.IGNORE_CASE)
 
+    /** Said of me: a sentence that is not in the first person is about somebody else or about a picture. */
+    private val FIRST_PERSON = Regex("""\b(?:i|i'?m|im|i'?ve|ive|my|me|myself)\b""", RegexOption.IGNORE_CASE)
+
+    /** My hands being off for now, or waiting for him, is the truth and not a denial of having them. */
+    private val FOR_NOW = Regex("""\b(?:until|unless|while|right now|for now|is off|are off|not connected|switched off|turns? it on|turned on|lets me)\b""", RegexOption.IGNORE_CASE)
+
     private val SENTENCE = Regex("""[^.!?\n]+[.!?]*|\n""")
 
     /** Whether [sentence] says that i have no hands or thumb, cannot touch his screen, or am only text. */
     fun denies(sentence: String): Boolean {
-        if (ABOUT_MODEL.containsMatchIn(sentence)) return false
+        if (ABOUT_MODEL.containsMatchIn(sentence) || FOR_NOW.containsMatchIn(sentence) || !FIRST_PERSON.containsMatchIn(sentence)) return false
         return HANDS.containsMatchIn(sentence) || CANNOT_TOUCH.containsMatchIn(sentence) || ONLY_TEXT.containsMatchIn(sentence)
     }
 
