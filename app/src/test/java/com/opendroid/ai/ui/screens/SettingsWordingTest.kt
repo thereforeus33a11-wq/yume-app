@@ -591,7 +591,7 @@ class SettingsWordingTest {
         val refused = connectionStatusLabel(failed(LLMError.PrivateRouteRequired))
         assertEquals(
             "Not sent: \"Where a model may run\" under Privacy refuses the route of the model selected for this provider. " +
-                "The key and the network were not tried.",
+                "The key and the network were not tried. To use this model, accept the notice in the provider settings.",
             refused
         )
         // That refusal is raised before a request is built.

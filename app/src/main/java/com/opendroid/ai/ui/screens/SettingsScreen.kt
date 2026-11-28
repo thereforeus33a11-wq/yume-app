@@ -2770,7 +2770,7 @@ internal fun connectionStatusLabel(state: ConnectionTestState?): String = when (
         LLMError.Network -> "Network error"
         LLMError.PrivateRouteRequired ->
             "Not sent: \"Where a model may run\" under Privacy refuses the route of the model selected for " +
-                "this provider. Read the notice at the top of the provider settings and accept it to use this model."
+                "this provider. The key and the network were not tried. To use this model, accept the notice in the provider settings."
         LLMError.PlainHttpRefused ->
             "Not sent: the address is plain http, which is only for this phone or your own network. " +
                 "The key and the network were not tried."
