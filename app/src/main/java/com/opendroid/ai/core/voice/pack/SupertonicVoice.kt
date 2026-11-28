@@ -8,6 +8,7 @@ import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
+import com.opendroid.ai.core.voice.own.BreathBank
 import com.opendroid.ai.core.voice.own.Breathing
 import com.opendroid.ai.core.voice.own.Resampler
 import com.opendroid.ai.core.voice.own.VoiceParts
@@ -26,7 +27,7 @@ import kotlin.math.pow
  */
 class SupertonicVoice(private val context: Context) : VoiceSource {
 
-    private class Engine(val tts: OfflineTts, val style: HerSupertonicStyle.Params)
+    private class Engine(val tts: OfflineTts, val style: HerSupertonicStyle.Params, val breathing: Breathing?)
 
     private val lock = Any()
     private val inUse = Any()
@@ -62,7 +63,9 @@ class SupertonicVoice(private val context: Context) : VoiceSource {
                         )
                     )
                 )
-                engine = Engine(tts, style)
+                // Her breaths for this voice, cut from the clips he gave (assets/supertonic/breaths); none if missing.
+                val bank = BreathBank.load({ name -> context.assets.open("${HerSupertonicStyle.ASSETS}/${BreathBank.DIR}/$name").use { it.readBytes() } }, tts.sampleRate())
+                engine = Engine(tts, style, bank?.let { Breathing(it, tts.sampleRate()) })
                 true
             } catch (e: Throwable) {
                 Log.w(TAG, "The voice pack could not be loaded; her own voice speaks: ${e.javaClass.simpleName}")
@@ -89,7 +92,7 @@ class SupertonicVoice(private val context: Context) : VoiceSource {
     private inner class Parts(private val e: Engine) : VoiceParts {
         override val sampleRate: Int get() = e.tts.sampleRate()
         override val speakers: Int get() = 1
-        override val breathing: Breathing? get() = null
+        override val breathing: Breathing? get() = e.breathing
 
         override fun read(normalized: String): List<IntArray>? =
             SupertonicPack.sentences(SupertonicPack.tagged(normalized)).takeIf { it.isNotEmpty() }
