@@ -157,7 +157,8 @@ object LineReaders {
      * bilingual voice.
      */
     fun katakana(kana: KanaText, labelsOf: (String) -> List<String>?): LineReader = LineReader { text ->
-        val converted = kana.convert(text)
+        // Her sentence ends, gyaru style: the confirmation tails rise, the soft ones are drawn out (1.0.26).
+        val converted = GyaruProsody.apply(kana.convert(text))
         // A sentence Open JTalk cannot read (a symbol run, a word of no script it knows) is left out and the rest
         // of the line is said: with no phone voice behind her, a line dropped whole is a silence. Only a line with
         // nothing readable in it is not said.

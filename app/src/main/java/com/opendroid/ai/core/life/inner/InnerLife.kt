@@ -433,6 +433,7 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
         val reg = Idiolect.register(r?.arousal ?: 0.3, r?.valence ?: 0.0, levels[Drives.Drive.REST] ?: 0.0, closeness(), traits.big5.o)
         val cues = cueWords.ifEmpty { if (now - cue.first < CUE_HOLD_MILLIS) cue.second else emptySet() }
         val parts = HerSelf.Parts(
+            who = HerSelf.WHO,
             feelings = r?.let { AffectModel.lines(it) }.orEmpty(),
             body = Interoception.line(b),
             drives = Drives.lines(levels),

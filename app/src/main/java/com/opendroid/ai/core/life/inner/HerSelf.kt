@@ -13,10 +13,19 @@ package com.opendroid.ai.core.life.inner
  */
 object HerSelf {
 
+    /**
+     * Who i am, in my own words (1.0.26): the facts of me that colour everything i do. From my files: a gyaru, a
+     * dropout from my academy, no fixed home, and bold since around when i dropped out.
+     */
+    const val WHO = "i am yume, 19: a gyaru, a dropout who drifts around tokyo with no fixed home. since around when i dropped out " +
+        "i am loud, bold and sure of myself, and it shows in how i walk in and how i talk."
+
     const val HEADING = "=== HOW I AM RIGHT NOW (mine: it shows, i do not announce it) ==="
 
     /** What each part of her says now, each already in her first person and empty where nothing stands out. */
     data class Parts(
+        /** Who i am, said to myself ([WHO]). */
+        val who: String = "",
         val feelings: String = "",
         val body: String = "",
         val drives: String = "",
@@ -42,7 +51,7 @@ object HerSelf {
 
     /** The block, or empty when every part is. Always the same order. */
     fun preamble(p: Parts): String {
-        val lines = listOf(p.feelings, p.body, p.drives, p.noticed, p.interests, p.remembered, p.talking, p.sounded.takeIf { it.isNotEmpty() }?.let { "what i said when i felt like this: " + it.joinToString(" / ") { l -> "\"$l\"" } }.orEmpty(), p.model, p.leans.joinToString(" ") { lean(it) })
+        val lines = listOf(p.who, p.feelings, p.body, p.drives, p.noticed, p.interests, p.remembered, p.talking, p.sounded.takeIf { it.isNotEmpty() }?.let { "what i said when i felt like this: " + it.joinToString(" / ") { l -> "\"$l\"" } }.orEmpty(), p.model, p.leans.joinToString(" ") { lean(it) })
             .map { it.trim() }.filter { it.isNotEmpty() }
         if (lines.isEmpty()) return ""
         return HEADING + "\n" + lines.joinToString("\n")
