@@ -446,7 +446,7 @@ class PhoneOutingTest {
         assertTrue(first.contains("] Read or add comments. 234 comments"))
         // 1.0.28: a like button is no item of hers to open.
         assertFalse(first.contains("Like video"))
-        assertFalse(first.contains("(his, not opened)"))
+        // 1.0.28 (changed on purpose): a control of his account is marked his again where it is shown.
 
         // A scroll, a tap: curved and timed by her hands; the scroll's main swipe moves the finger up.
         assertTrue(time.touches.size >= 2)
