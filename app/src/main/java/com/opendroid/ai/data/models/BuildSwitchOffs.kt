@@ -51,4 +51,23 @@ object BuildSwitchOffs {
         if (!on) return null
         return JsonObject(saved - MCP_SERVER_KEY).toString()
     }
+
+    private const val OWN_VOICE_KEY = "personaOwnVoice"
+
+    /**
+     * The saved setting [stored] with her own voice back on, or null when there is nothing
+     * to change (it is on, which is its default and so not written, or the text cannot be
+     * read). Until 1.0.21 an off switch meant the phone's own voice spoke for her; no voice
+     * but hers speaks now, so a saved off was a silence nobody asked for.
+     */
+    fun withOwnVoiceOn(stored: String): String? {
+        val saved = try {
+            Json.parseToJsonElement(stored).jsonObject
+        } catch (_: Exception) {
+            return null
+        }
+        val off = runCatching { saved[OWN_VOICE_KEY]?.jsonPrimitive?.booleanOrNull }.getOrNull() == false
+        if (!off) return null
+        return JsonObject(saved - OWN_VOICE_KEY).toString()
+    }
 }

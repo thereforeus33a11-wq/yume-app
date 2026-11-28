@@ -157,8 +157,13 @@ object LineReaders {
      * bilingual voice.
      */
     fun katakana(kana: KanaText, labelsOf: (String) -> List<String>?): LineReader = LineReader { text ->
-        JapanesePhonemes.phonemizeAll(kana.convert(text), labelsOf)
-            ?.map { s -> s.map { it.codePointAt(0) }.toIntArray() }
+        val converted = kana.convert(text)
+        // A sentence Open JTalk cannot read (a symbol run, a word of no script it knows) is left out and the rest
+        // of the line is said: with no phone voice behind her, a line dropped whole is a silence. Only a line with
+        // nothing readable in it is not said.
+        val sentences = JapanesePhonemes.phonemizeAll(converted, labelsOf)
+            ?: JapanesePhonemes.phonemize(converted, labelsOf).takeIf { it.isNotEmpty() }
+        sentences?.map { s -> s.map { it.codePointAt(0) }.toIntArray() }
     }
 
     /**

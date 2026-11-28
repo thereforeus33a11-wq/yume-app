@@ -70,7 +70,7 @@ class OwnVoice(private val context: Context) : VoiceSource {
             engine?.let { return true }
             if (unusable || released || SystemClock.elapsedRealtime() < retryAt) return false
             return try {
-                if (!isBundled()) { unusable = true; return false }
+                if (!isBundled()) { unusable = true; VoiceHealth.failed(VoiceHealth.NOT_IN_BUILD); return false }
                 // Another voice of hers in this process (the ears probe makes its own) unpacks
                 // into the same folder: one at a time.
                 synchronized(UNPACK_LOCK) { unpackIfNeeded() }
@@ -93,11 +93,13 @@ class OwnVoice(private val context: Context) : VoiceSource {
                 val breaths = BreathBank.load({ name -> asset("${BreathBank.DIR}/$name") ?: throw FileNotFoundException(name) }, tts.sampleRate())
                 if (breaths == null) Log.i(TAG, "No breaths of hers in this build: pauses only")
                 engine = Engine(tts, jtalk, lineReader(jtalk, dict), breaths?.let { Breathing(it, tts.sampleRate()) })
+                VoiceHealth.sounded()
                 true
             } catch (e: Throwable) {
                 // A broken or missing voice must not take the app's speech with it: the
                 // phone's own voice says her lines instead.
                 Log.e(TAG, "Her own voice could not be loaded", e)
+                VoiceHealth.failed(VoiceHealth.couldNotLoad(e.javaClass.simpleName))
                 if (e is LinkageError) {
                     // No native voice for this phone in this build: that does not pass.
                     unusable = true

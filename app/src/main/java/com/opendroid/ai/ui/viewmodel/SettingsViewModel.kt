@@ -829,6 +829,24 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** He read the hosted-model disclosure and accepted it: the gate lets the model he chose through. */
+    fun acceptHostedDisclosure() {
+        val now = System.currentTimeMillis()
+        _llmConfig.value = com.opendroid.ai.core.llm.HostedDisclosure.accept(_llmConfig.value, now)
+        viewModelScope.launch {
+            configSaver.save(
+                revert = { stored -> copy(routePolicy = stored.routePolicy, hostedDisclosureAt = stored.hostedDisclosureAt) }
+            ) { current -> com.opendroid.ai.core.llm.HostedDisclosure.accept(current, now) }
+        }
+    }
+
+    /** Points the custom OpenAI-compatible provider at Venice with [model], as his choice. */
+    fun useVenice(model: String) {
+        updateActiveProvider("Custom OpenAI Compatible")
+        updateCustomEndpoint("Custom OpenAI Compatible", com.opendroid.ai.core.llm.HostedDisclosure.VENICE_BASE_URL)
+        updateActiveModel(model, "Custom OpenAI Compatible")
+    }
+
     fun updatePersonaRein(rein: com.opendroid.ai.data.models.PersonaRein) {
         _llmConfig.value = _llmConfig.value.copy(personaRein = rein)
         viewModelScope.launch {

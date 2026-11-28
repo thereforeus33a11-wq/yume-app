@@ -463,7 +463,7 @@ internal const val OWN_VOICE_TITLE = "Her own voice"
 internal const val OWN_VOICE_TEXT =
     "Her lines are spoken in her own voice, made on this phone from her words. Nothing of it is sent anywhere, " +
         "whatever \"Where a model may run\" is set to. The voice only turns her words into sound; it never chooses any. " +
-        "A build without her voice, or a voice that cannot load, speaks her lines the way it did before."
+        "The phone's own voice never speaks for her: switched off, or if it cannot load, she is silent, and the reason is shown under this switch."
 
 /** Under the slider of her own voice's speed. */
 internal const val OWN_VOICE_SPEED_NOTE =
@@ -817,6 +817,9 @@ fun PersonaSettingsCard(
                 checked = config.personaOwnVoice,
                 onCheckedChange = viewModel::updatePersonaOwnVoice
             )
+            val voiceProblem by com.opendroid.ai.core.voice.own.VoiceHealth.problem.collectAsState()
+            val silent = if (!config.personaOwnVoice) com.opendroid.ai.core.voice.own.VoiceHealth.SWITCHED_OFF else voiceProblem
+            silent?.let { Text(text = "Silent now: $it.", fontSize = 11.sp, color = AccentCyan) }
             if (config.personaOwnVoice) {
                 SpeechSlider(
                     label = "Her voice speed",

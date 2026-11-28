@@ -1593,6 +1593,53 @@ fun SettingsScreen(
                 }
             }
 
+            // The model he chose is at a company and the route gate refuses it: said once, then it is his to accept.
+            if (com.opendroid.ai.core.llm.HostedDisclosure.needed(config)) {
+                item {
+                    var asking by remember { mutableStateOf(false) }
+                    val where = com.opendroid.ai.core.llm.HostedDisclosure.destination(config)
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, AccentCyan, RoundedCornerShape(12.dp)),
+                        colors = CardDefaults.cardColors(containerColor = CardBackground)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = "THIS MODEL IS NOT ON THIS PHONE",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                color = AccentCyan
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Right now it is not used: Privacy > \"Where a model may run\" only allows this phone, " +
+                                    "your own network, or end to end encrypted. You chose a model at $where.",
+                                fontSize = 12.sp,
+                                color = TextPrimary
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            TextButton(onClick = { asking = true }) { Text("Read this and use it", fontSize = 12.sp) }
+                        }
+                    }
+                    if (asking) {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { asking = false },
+                            title = { Text(com.opendroid.ai.core.llm.HostedDisclosure.title(where)) },
+                            text = { Text(com.opendroid.ai.core.llm.HostedDisclosure.text(where)) },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    asking = false
+                                    viewModel.acceptHostedDisclosure()
+                                }) { Text("Yes, it is my choice") }
+                            },
+                            dismissButton = { TextButton(onClick = { asking = false }) { Text("No") } }
+                        )
+                    }
+                }
+            }
+
             // Custom OpenAI Compatible Endpoint Config Card (Visible only when Custom OpenAI Compatible is selected)
             if (config.activeProvider == "Custom OpenAI Compatible") {
                 item {
@@ -1637,6 +1684,20 @@ fun SettingsScreen(
                             )?.let { note ->
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(text = note, fontSize = 10.sp, color = TextSecondary)
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "VENICE (${com.opendroid.ai.core.llm.HostedDisclosure.VENICE_BASE_URL}); enter your Venice key under Provider API Keys.",
+                                fontSize = 10.sp,
+                                color = TextSecondary
+                            )
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                TextButton(onClick = {
+                                    viewModel.useVenice(com.opendroid.ai.core.llm.HostedDisclosure.VENICE_UNCENSORED)
+                                }) { Text("Venice Uncensored 1.2", fontSize = 11.sp) }
+                                TextButton(onClick = {
+                                    viewModel.useVenice(com.opendroid.ai.core.llm.HostedDisclosure.VENICE_ROLEPLAY)
+                                }) { Text("Venice Roleplay", fontSize = 11.sp) }
                             }
                         }
                     }
@@ -2709,7 +2770,7 @@ internal fun connectionStatusLabel(state: ConnectionTestState?): String = when (
         LLMError.Network -> "Network error"
         LLMError.PrivateRouteRequired ->
             "Not sent: \"Where a model may run\" under Privacy refuses the route of the model selected for " +
-                "this provider. The key and the network were not tried."
+                "this provider. Read the notice at the top of the provider settings and accept it to use this model."
         LLMError.PlainHttpRefused ->
             "Not sent: the address is plain http, which is only for this phone or your own network. " +
                 "The key and the network were not tried."

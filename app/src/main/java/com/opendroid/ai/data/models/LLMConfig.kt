@@ -179,6 +179,12 @@ data class LLMConfig(
      * words go only to a model on his own hardware or behind end-to-end encryption.
      */
     val routePolicy: RoutePolicy = RoutePolicy.ENCRYPTED,
+    /**
+     * When he read, and accepted, that what is said to her goes to a hosted provider he chose
+     * (epoch millis, [com.opendroid.ai.core.llm.HostedDisclosure]); 0 = not yet. Accepting is
+     * what lifts the route gate for his model, so the gate no longer blocks a model he picked.
+     */
+    val hostedDisclosureAt: Long = 0L,
     /** Lets her use the phone herself: a reply of hers may end in a command of her own. */
     val personaActionsEnabled: Boolean = true,
     /**

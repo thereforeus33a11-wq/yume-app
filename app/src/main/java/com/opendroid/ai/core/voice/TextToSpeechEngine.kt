@@ -647,6 +647,7 @@ class TextToSpeechEngine(
         // A line of hers, in her own voice: made and played on the phone, so it goes
         // nowhere, whatever the route policy. Without that voice in this build, or if
         // it cannot load, the line goes on below as before.
+        if (!config.personaOwnVoice) com.opendroid.ai.core.voice.own.VoiceHealth.failed(com.opendroid.ai.core.voice.own.VoiceHealth.SWITCHED_OFF)
         if (config.personaOwnVoice) {
             val voice = ownVoice()
             // Her romaji and her sounds are read by the Japanese voice itself, so the
@@ -663,6 +664,7 @@ class TextToSpeechEngine(
                     end(mine, saidToTheEnd = said)
                     return
                 }
+                com.opendroid.ai.core.voice.own.VoiceHealth.failed(com.opendroid.ai.core.voice.own.VoiceHealth.LINE_UNREADABLE)
             }
         }
 

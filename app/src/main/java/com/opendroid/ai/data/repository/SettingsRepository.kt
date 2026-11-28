@@ -104,6 +104,22 @@ class SettingsRepository internal constructor(
     }
 
     /**
+     * Puts her own voice back on, once, where a saved setting has it off (1.0.24). Her voice is the
+     * only voice there is since 1.0.21, so an off from before that, or one she or he switched
+     * while the phone's voice still existed, left her silent. After this one write it is his
+     * switch again: he can mute her, and nothing moves it back.
+     */
+    internal suspend fun restoreOwnVoiceOnce() {
+        withContext(Dispatchers.IO) {
+            dataStore.edit { preferences ->
+                if (preferences[ownVoiceRestoredKey] == true) return@edit
+                preferences[llmConfigKey]?.let(BuildSwitchOffs::withOwnVoiceOn)?.let { preferences[llmConfigKey] = it }
+                preferences[ownVoiceRestoredKey] = true
+            }
+        }
+    }
+
+    /**
      * Reads only authenticated direct-store values. Persisted JSON credentials are migration
      * input, never a runtime credential fallback.
      */
@@ -308,6 +324,7 @@ class SettingsRepository internal constructor(
 
     /** The newest [BuildSwitchOffs.VERSION] this phone has had applied. */
     private val switchOffsKey = intPreferencesKey("build_switch_offs_version")
+    private val ownVoiceRestoredKey = booleanPreferencesKey("own_voice_restored_1_0_24")
 
     val llmConfig: Flow<LLMConfig> = dataStore.data
         .map { preferences -> mergeSecretsForRead(decodeConfig(preferences[llmConfigKey])) }
@@ -383,6 +400,7 @@ class SettingsRepository internal constructor(
             CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
                 try {
                     applySwitchOffsOnce()
+                    restoreOwnVoiceOnce()
                 } catch (_: Exception) {
                     // Nothing was written; the next start tries again. Nothing reads these switches meanwhile.
                 }
