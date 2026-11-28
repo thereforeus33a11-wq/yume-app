@@ -158,13 +158,22 @@ class TextToSpeechEngine(
             ownVoice ?: com.opendroid.ai.core.voice.own.OwnVoice(context).also { ownVoice = it }
         }
 
+    // Her optional voice pack (1.0.26): only when he got it and switched it on; her own voice otherwise, never the phone's.
+    @Volatile private var packWanted = false
+    @Volatile private var packVoice: com.opendroid.ai.core.voice.pack.SupertonicVoice? = null
+
+    private fun herVoice(): com.opendroid.ai.core.voice.own.VoiceSource {
+        val pack = packVoice ?: com.opendroid.ai.core.voice.pack.SupertonicVoice(context).also { packVoice = it }
+        return com.opendroid.ai.core.voice.pack.PackOrOwn(pack, ownVoice()) { packWanted }
+    }
+
     // Her live voice: made on her first words, on the same loaded voice as her fixed lines.
     private val herLaneLock = Any()
     @Volatile private var herLane: HerVoiceLane? = null
 
     private fun herLane(): HerVoiceLane =
         herLane ?: synchronized(herLaneLock) {
-            herLane ?: (herVoiceMaker?.invoke(ownVoice()) ?: HerVoiceOut(context, ownVoice()) { herSpeed() })
+            herLane ?: (herVoiceMaker?.invoke(ownVoice()) ?: HerVoiceOut(context, herVoice()) { herSpeed() })
                 .also { it.sink = herSink; herLane = it }
         }
 
@@ -186,6 +195,7 @@ class TextToSpeechEngine(
     /** Her own voice's speed as he set it, or null while he has her own voice switched off. */
     private suspend fun herSpeed(): Float? {
         val config = runCatching { settingsRepository.llmConfig.first() }.getOrNull() ?: return null
+        packWanted = config.personaOwnVoice && config.personaVoicePack
         return if (config.personaOwnVoice) com.opendroid.ai.core.voice.own.VoiceDelivery.applied(com.opendroid.ai.data.models.SpeechTuning.herVoiceSpeed(config)) else null
     }
 
@@ -1010,6 +1020,7 @@ class TextToSpeechEngine(
         mindLines.values.forEach { it.complete(false) }
         herLane?.release()
         ownVoice?.release()
+        packVoice?.release()
         tts?.shutdown()
         tts = null
         synchronized(playerLock) { releasePlayerLocked() }

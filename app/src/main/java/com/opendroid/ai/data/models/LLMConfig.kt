@@ -164,6 +164,12 @@ data class LLMConfig(
      */
     val personaOwnVoiceSpeed: Float = 0f,
     /**
+     * Her lines in the optional voice pack (Supertonic 3, core/voice/pack) when he has got it onto the phone: more
+     * expressive, Japanese and English, laughs and sighs. Off by default; with it off, missing or failing, her own voice
+     * speaks as before (and with her own voice off, so does this).
+     */
+    val personaVoicePack: Boolean = false,
+    /**
      * Keeps the owner's details on the phone wherever a model's host could read the
      * prompt: date of birth, where he is, notification text, what the phone read out to
      * him, saved facts about where he lives and how to reach him, what was learned from

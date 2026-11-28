@@ -789,6 +789,16 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Her lines in the optional voice pack, when it is on the phone; her own voice otherwise. */
+    fun updatePersonaVoicePack(enabled: Boolean) {
+        _llmConfig.value = _llmConfig.value.copy(personaVoicePack = enabled)
+        viewModelScope.launch {
+            configSaver.save(
+                revert = { stored -> copy(personaVoicePack = stored.personaVoicePack) }
+            ) { current -> current.copy(personaVoicePack = enabled) }
+        }
+    }
+
     /** How fast her own voice speaks: saved once the slider rests, like the phone voice's. */
     fun updatePersonaOwnVoiceSpeed(speed: Float) {
         val safe = SpeechTuning.clamp(speed)

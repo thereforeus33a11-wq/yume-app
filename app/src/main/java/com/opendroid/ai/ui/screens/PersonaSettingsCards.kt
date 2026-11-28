@@ -466,6 +466,11 @@ internal const val OWN_VOICE_TEXT =
         "The phone's own voice never speaks for her: switched off, or if it cannot load, she is silent, and the reason is shown under this switch."
 
 /** Under the slider of her own voice's speed. */
+internal const val VOICE_PACK_TITLE = "Expressive voice pack"
+internal const val VOICE_PACK_TEXT =
+    "Supertonic 3, about 145 MB, downloaded only when you tap: Japanese and English, with laughs and sighs, in a style " +
+        "set toward her. Her own voice speaks whenever the pack is off, missing or fails."
+
 internal const val OWN_VOICE_SPEED_NOTE =
     "1.0 is how her voice learned to speak; lower is slower. The phone voice's pitch and speed, under ElevenLabs, " +
         "are for what the app itself says, and for a line of hers only where her own voice cannot say it."
@@ -827,6 +832,7 @@ fun PersonaSettingsCard(
                     onChange = viewModel::updatePersonaOwnVoiceSpeed
                 )
                 Text(text = OWN_VOICE_SPEED_NOTE, fontSize = 10.sp, color = TextSecondary)
+                VoicePackRows(config, viewModel)
             }
             if (config.personaActionsEnabled) {
                 SettingChoiceRow(
@@ -2150,3 +2156,37 @@ fun TelemetryRow(config: LLMConfig, viewModel: SettingsViewModel) {
 internal const val CARD_READ_ONLY_NOTE =
     "Her character card is read-only. You can read it in the Mind tab; nobody edits it. She changes only through what she lives: " +
         "what she remembers, what she is into, how she talks, and how her disposition drifts."
+
+/** Her optional voice pack: get it, follow it coming down, stop or delete it, and switch her lines to it. */
+@Composable
+private fun VoicePackRows(config: LLMConfig, viewModel: SettingsViewModel, pack: com.opendroid.ai.ui.viewmodel.VoicePackViewModel = hiltViewModel()) {
+    val st = pack.status
+    when {
+        st == null -> Unit
+        st.ready -> {
+            SettingSwitchRow(
+                title = VOICE_PACK_TITLE,
+                description = VOICE_PACK_TEXT,
+                checked = config.personaVoicePack,
+                onCheckedChange = viewModel::updatePersonaVoicePack
+            )
+            ActionRow(title = "Delete the voice pack", description = "Frees about 145 MB; her own voice speaks.", action = "DELETE", onOpen = pack::delete)
+        }
+        st.downloading || st.waiting -> {
+            val mb = st.doneBytes / (1024 * 1024)
+            val of = st.totalBytes / (1024 * 1024)
+            ActionRow(
+                title = VOICE_PACK_TITLE,
+                description = if (st.downloading) "Downloading: $mb of $of MB." else "Waiting for Wi-Fi (or tap for mobile data below).",
+                action = "STOP",
+                onOpen = pack::cancel
+            )
+            if (st.waiting) ActionRow(title = "Use mobile data", description = "About $of MB over mobile data.", action = "GET", onOpen = pack::downloadAnyNetwork)
+        }
+        else -> {
+            ActionRow(title = VOICE_PACK_TITLE, description = VOICE_PACK_TEXT, action = "GET", onOpen = pack::download)
+            st.failed?.let { Text(text = "Not installed: $it.", fontSize = 11.sp, color = AccentCyan) }
+        }
+    }
+    if (pack.notice.isNotEmpty()) Text(text = pack.notice, fontSize = 11.sp, color = TextSecondary)
+}

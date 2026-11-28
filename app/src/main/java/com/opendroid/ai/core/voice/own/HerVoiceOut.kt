@@ -135,7 +135,7 @@ class HerVoiceOut(
     private val wallClock: () -> Long = System::currentTimeMillis,
 ) : HerVoiceLane, HerVoiceAhead {
 
-    constructor(context: Context, voice: OwnVoice, tuning: suspend () -> Float?) : this(AndroidLiveOutput(context), voice, tuning)
+    constructor(context: Context, voice: VoiceSource, tuning: suspend () -> Float?) : this(AndroidLiveOutput(context), voice, tuning)
 
     /** Where she is told how each line of hers went: her mind. Each [SpokeAloud] is stamped on [wallClock] when the line is over. */
     @Volatile override var sink: PerceptSink = PerceptSink { }
