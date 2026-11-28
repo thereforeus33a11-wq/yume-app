@@ -28,7 +28,7 @@ object OutingEnded {
         HerLog.EndedBy.GUARD -> "three of my searches or links would have carried something about him"
         HerLog.EndedBy.ERROR -> "something failed"
         HerLog.EndedBy.HIS_TALK -> HIS_TALK_ENDED
-        HerLog.EndedBy.BROKE_OFF -> "the app was stopped"
+        HerLog.EndedBy.BROKE_OFF -> "i was stopped"
         HerLog.EndedBy.TAKEOVER -> "he took his phone back"
         HerLog.EndedBy.SCREEN_OFF -> "his screen went off or locked"
         HerLog.EndedBy.CALL -> "a call came in"
@@ -52,7 +52,7 @@ object OutingEnded {
         HerLog.EndedBy.CALL -> "a call came in"
         HerLog.EndedBy.ASLEEP -> "i lay down to sleep"
         HerLog.EndedBy.SWITCHED_OFF -> "my own life was switched off"
-        HerLog.EndedBy.BROKE_OFF -> "the app was stopped"
+        HerLog.EndedBy.BROKE_OFF -> "i was stopped"
         HerLog.EndedBy.ERROR -> "something failed"
         HerLog.EndedBy.HIS_TALK -> HIS_TALK_ENDED
         // The rest as an outing's ending is said to her: the log's own words are about her, not to her.

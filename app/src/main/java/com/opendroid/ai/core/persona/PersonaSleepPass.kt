@@ -162,7 +162,7 @@ object PersonaSleepPass {
             append(" My thoughts, and what i feel or let go that can be about him, are left out too, for the same reason; they are still on the phone.")
         }
         if (lookAlike.isNotEmpty()) {
-            append("\n\nLOOK ALIKE (notes on my page that share many words. the app only counted words: whether two say one thing is mine to see):\n")
+            append("\n\nLOOK ALIKE (notes on my page that share many words. i only counted words: whether two say one thing is mine to see):\n")
             append(lookAlike.joinToString("\n") { (a, b) -> "- ${a.kind.label} | ${a.key}  and  ${b.kind.label} | ${b.key}" })
         }
         if (marks.isNotEmpty()) {

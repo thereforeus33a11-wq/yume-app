@@ -83,22 +83,22 @@ interface PhoneTime {
     data class GaveBack(val how: How, val words: String) {
         enum class How(val herWords: String) {
             /** To what he had: home, or his app. */
-            GIVEN("the app put his screen back as it was"),
+            GIVEN("i put his screen back as it was"),
 
             /** He had her app open already, and it is still in front. */
-            AS_IT_WAS("his screen was already on the app he had open, and the app left it there"),
+            AS_IT_WAS("his screen was already on the app he had open, and i left it there"),
 
             /** He was already somewhere else on it: left as he had it. */
-            LEFT("he was already somewhere else on his phone, so the app left his screen as he had it"),
+            LEFT("he was already somewhere else on his phone, so i left his screen as he had it"),
 
             /** A call: once it is over. */
-            AFTER_CALL("the app gives his screen back once his call is over"),
+            AFTER_CALL("i give his screen back once his call is over"),
 
             /** Android refused it. */
-            FAILED("the app could not put his screen back"),
+            FAILED("i could not put his screen back"),
 
             /** Nothing was opened, so nothing was changed. */
-            NOT_OPENED("the app did not open, so nothing on his screen changed")
+            NOT_OPENED("i did not open, so nothing on his screen changed")
         }
     }
 

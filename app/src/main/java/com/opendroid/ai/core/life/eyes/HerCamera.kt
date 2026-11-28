@@ -72,7 +72,7 @@ sealed class Shot {
     data class Failed(val why: Fail) : Shot()
 
     enum class Fail(val words: String) {
-        NOT_ALLOWED("the app may not use the camera"),
+        NOT_ALLOWED("i may not use the camera"),
         NO_CAMERA("the phone has no camera that faces that way"),
         IN_USE("another app was using the camera"),
         DISABLED("android did not let the app use the camera from where it ran: it needs his tap on Eyes and ears"),

@@ -901,8 +901,8 @@ class HerMind(
         } else if (ended != null && last.why != null) {
             "it stopped ${dayClock(ended)} on his clock, ${com.opendroid.ai.core.persona.PersonaPrompts.age(t - ended)}: ${last.why.words}."
         } else {
-            "it broke off some time after ${dayClock(last.aliveAtMillis)} on his clock, and the app does not know why: " +
-                "the phone may have put the app away, or the app was updated or fell over."
+            "it broke off some time after ${dayClock(last.aliveAtMillis)} on his clock, and i do not know why: " +
+                "the phone may have put the app away, or i was updated or fell over."
         }
         val meanwhile = StopsTold.meanwhile(last.stops)?.let { " $it" } ?: ""
         return "$STREAM_AGAIN $whenAndWhy$meanwhile $FRONT_GONE"
@@ -2207,7 +2207,7 @@ class HerMind(
                 // A gap she named outside the bounds is moved to the nearest one inside them: she is told (I13).
                 gapMovedLine(Tempo.askedMillis(moment.wish, t, zone()))?.let { timeline.tell(t, it) }
             } else {
-                timeline.tell(t, "my next: line named no gap the app can read; my gap stays as it was")
+                timeline.tell(t, "my next: line named no gap i can read; my gap stays as it was")
             }
         }
         moment.command?.let { command ->
@@ -2860,7 +2860,7 @@ class HerMind(
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.STOPPED_WAITING -> "it was stopped while the plan was waiting for his yes"
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.NOT_LAST_LINE,
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.NOT_THE_LAST_COMMAND -> "only the last command of a beat is carried out"
-            com.opendroid.ai.core.persona.PersonaActionRows.NotRun.NOT_A_COMMAND -> "that line is too short, too long or without words, so the app does not take it for a command"
+            com.opendroid.ai.core.persona.PersonaActionRows.NotRun.NOT_A_COMMAND -> "that line is too short, too long or without words, so i do not take it for a command"
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.CUT_OFF,
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.MOMENT_CUT_OFF -> "my beat ended in the middle of it, so it may be incomplete"
             com.opendroid.ai.core.persona.PersonaActionRows.NotRun.NOT_FROM_HERE -> "nothing can be started from where that line was written"

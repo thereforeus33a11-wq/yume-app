@@ -194,9 +194,9 @@ object FrameRoute {
 
     /** [windowId] is her app's window, or null when it was not found; [systemOver] a system window covers the app. */
     fun of(sdk: Int, windowId: Int?, systemOver: Boolean): Route = when {
-        sdk < WINDOW_ALONE_SDK -> Route.None("this android cannot take a picture of the app's window alone, and the app takes none of the whole screen")
-        systemOver -> Route.None("a notification or the shade is over the app, so the app takes no picture")
-        windowId == null -> Route.None("the app's window could not be found alone, so the app takes no picture")
+        sdk < WINDOW_ALONE_SDK -> Route.None("this android cannot take a picture of my window alone, and i take none of the whole screen")
+        systemOver -> Route.None("a notification or the shade is over the app, so i take no picture")
+        windowId == null -> Route.None("my window could not be found alone, so i take no picture")
         else -> Route.Window(windowId)
     }
 }

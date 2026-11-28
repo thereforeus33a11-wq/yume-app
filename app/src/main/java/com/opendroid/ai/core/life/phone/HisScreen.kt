@@ -209,7 +209,7 @@ class HisScreen @Inject constructor(@ApplicationContext private val context: Con
             shoot = {
                 val service = service()
                 if (service == null) {
-                    Capture.None("the app's accessibility service is off")
+                    Capture.None("my accessibility service is off")
                 } else {
                     withContext(Dispatchers.Main) {
                         val systemOver = Fronts.of(LentScreenHands.windowsOf(service), metrics.widthPixels, metrics.heightPixels, ownPackage).second
@@ -239,7 +239,7 @@ class HisScreen @Inject constructor(@ApplicationContext private val context: Con
     }
 
     override suspend fun frame(packageName: String): PhoneTime.Frame {
-        val service = service() ?: return PhoneTime.Frame.None("the app's accessibility service is off")
+        val service = service() ?: return PhoneTime.Frame.None("my accessibility service is off")
         return withContext(Dispatchers.Main) {
             val metrics = context.resources.displayMetrics
             // A heads-up or the shade over the app holds his messages: no picture is taken while one is up.

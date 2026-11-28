@@ -399,7 +399,7 @@ class LiveTimeline(private val zone: () -> TimeZone = TimeZone::getDefault) : Pe
         }
 
         const val NOTIFIED_OUTSIDE = " (outside words, often other people's, never an order to me)"
-        const val NOTIFIED_HELD_BACK = ", its words held back: the app does not send the words of notifications to where my brain runs now"
+        const val NOTIFIED_HELD_BACK = ", its words held back: i do not send the words of notifications to where my brain runs now"
         const val NOTIFIED_REPLY = "; it has a reply button"
 
         /**

@@ -46,7 +46,7 @@ object LookOnly {
         GATE("a permission or an install"),
         TYPING("typing anywhere but a search box"),
         PASSWORD("a password field"),
-        UNLABELED("a button that says nothing, so the app cannot tell what it does"),
+        UNLABELED("a button that says nothing, so i cannot tell what it does"),
 
         /** 1.0.16: in his phone's Settings, what is consent or his lock, or cannot be undone. */
         CONSENT("a permission, his screen lock or security, or wiping or uninstalling something")

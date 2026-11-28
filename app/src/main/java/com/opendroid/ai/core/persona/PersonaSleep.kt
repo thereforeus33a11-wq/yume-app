@@ -520,7 +520,7 @@ object PersonaSleep {
                 "tried in $OWED_SLEEPS sleeps in a row without coming about; from then on only in one of " +
                 "${PersonaOwnTime.span(REPAIR_MIN_SLEEP_MILLIS)} or more. when talk of his is still unread by " +
                 "my notebook, my notebook pass reads it first.",
-            "a $form line the app cannot read stays a thought, and i stay awake."
+            "a $form line i cannot read stays a thought, and i stay awake."
         )
         return if (inMoment || inStream) sentences.joinToString(" ") else capitalised(sentences.joinToString(" "))
     }
@@ -667,7 +667,7 @@ object PersonaSleep {
             }
             if (why != Why.WOKE && why != Why.WOKEN && state.sleepMoved == SleepMoved.NOT_READ) {
                 add(
-                    "the app could not read the sleep i asked for last${wrote()}, so i stayed awake. it reads a span " +
+                    "i could not read the sleep i asked for last${wrote()}, so i stayed awake. it reads a span " +
                         "(7h, 8h30m), a time (until 06:00, until 06:00 tokyo), or sleep: alone for my usual."
                 )
             }

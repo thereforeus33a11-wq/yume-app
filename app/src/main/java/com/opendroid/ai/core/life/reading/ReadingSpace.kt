@@ -224,7 +224,7 @@ class ReadingSpace(
     suspend fun begin(parsed: OutingKind.Parsed): Did = when (parsed) {
         is OutingKind.Parsed.Read -> if (parsed.url != null) openUrl(parsed.url, typed = true) else lookUp(parsed.words)
         is OutingKind.Parsed.NewsOf -> news(parsed.which, parsed.topic)
-        is OutingKind.Parsed.NotRead -> Did("the app could not read that go: line, so it opened nothing")
+        is OutingKind.Parsed.NotRead -> Did("i could not read that go: line, so it opened nothing")
         // A look through the camera is never read here: her reading space has no camera.
         is OutingKind.Parsed.Look -> Did("a look through the camera is not read in my reading space, so it opened nothing")
         // Neither is his screen: phone time runs on its own loop, never through her reading space.
@@ -264,7 +264,7 @@ class ReadingSpace(
                 Did("searched wikipedia for \"$words\": nothing found", searched = words)
             }
             is Wikipedia.Result.Refused -> Did("the search did not go out: ${whyWords(result.why)}", fetchRefused = result.why)
-            Wikipedia.Result.Unreadable -> Did("the search came back in a form the app could not read", searched = words)
+            Wikipedia.Result.Unreadable -> Did("the search came back in a form i could not read", searched = words)
         }
     }
 
@@ -282,7 +282,7 @@ class ReadingSpace(
             is Wikipedia.Result.Found -> "${wiki.value.size} results"
             Wikipedia.Result.Empty -> "nothing found"
             is Wikipedia.Result.Refused -> "it did not go out (${whyWords(wiki.why)})"
-            Wikipedia.Result.Unreadable -> "it came back in a form the app could not read"
+            Wikipedia.Result.Unreadable -> "it came back in a form i could not read"
         }
         val webSaid = when (web) {
             is VeniceSearch.Result.Found -> "${web.hits.size} results"
@@ -370,9 +370,9 @@ class ReadingSpace(
                         )
                         Did("opened ${article.site} \"${article.title}\", part 1 of ${article.parts.size.coerceAtLeast(1)}", opened = article.title to article.site)
                     }
-                    Wikipedia.Result.Empty -> Did("that wikipedia page has no text the app could read")
+                    Wikipedia.Result.Empty -> Did("that wikipedia page has no text i could read")
                     is Wikipedia.Result.Refused -> Did("that page was not opened: ${whyWords(result.why)}", fetchRefused = result.why)
-                    Wikipedia.Result.Unreadable -> Did("that page came back in a form the app could not read")
+                    Wikipedia.Result.Unreadable -> Did("that page came back in a form i could not read")
                 }
             }
             is View.Headlines -> {
@@ -394,7 +394,7 @@ class ReadingSpace(
      * looks for, a link from a page or a feed only against what is his.
      */
     private suspend fun openUrl(url: String, typed: Boolean): Did {
-        if (!url.trim().startsWith("https://", ignoreCase = true)) return Did("the app opens only https links", fetchRefused = HerFetcher.Why.NOT_HTTPS)
+        if (!url.trim().startsWith("https://", ignoreCase = true)) return Did("i open only https links", fetchRefused = HerFetcher.Why.NOT_HTTPS)
         refused(OutgoingGuard.checkUrl(url, his, typed))?.let { return it }
         if (pagesLeft <= 0) return Did("no pages are left on this outing, so nothing was opened")
         pagesLeft--
@@ -493,21 +493,21 @@ class ReadingSpace(
                 when {
                     flag != null && picture.item != null -> {
                         view = withKid(withLook(now, n, Look.Words("", flag)), picture.item, flag)
-                        Did("looked at picture $n: the describer saw a kid, so the app marks [${picture.item}] kid and does not show it", looked = true, kidSeen = flag)
+                        Did("looked at picture $n: the describer saw a kid, so i mark [${picture.item}] kid and does not show it", looked = true, kidSeen = flag)
                     }
                     flag != null -> {
                         // The describer's words about a kid are withheld: only the mark and why are shown.
                         val marked = withLook(now, n, Look.Words("", flag))
                         view = (marked as? View.Page)?.let { it.copy(kid = it.kid ?: flag) } ?: marked
-                        Did("looked at picture $n: the app marks it kid, so it does not show me the describer's words", looked = true, kidSeen = flag)
+                        Did("looked at picture $n: i mark it kid, so it does not show me the describer's words", looked = true, kidSeen = flag)
                     }
                     seen.ages is KidGuard.Ages.Unchecked && seen.seer == KidGuard.AGE_CHECK -> {
                         view = withLook(now, n, Look.NotChecked(seen.seer))
-                        Did("looked at picture $n, but ${KidGuard.NO_AGES_CHECKED}, so the app does not show it to me", looked = true, unchecked = true)
+                        Did("looked at picture $n, but ${KidGuard.NO_AGES_CHECKED}, so it is kept from me", looked = true, unchecked = true)
                     }
                     seen.ages is KidGuard.Ages.Unchecked -> {
                         view = withLook(now, n, Look.Unchecked)
-                        Did("looked at picture $n, but ${KidGuard.NO_AGES}, so the app does not show its words", looked = true, unchecked = true)
+                        Did("looked at picture $n, but ${KidGuard.NO_AGES}, so i do not show its words", looked = true, unchecked = true)
                     }
                     else -> {
                         view = withLook(now, n, Look.Words(seen.words, null, seen.cutOff))
@@ -595,8 +595,8 @@ class ReadingSpace(
 
         /** Why a picture was not fetched, in her words. */
         fun pictureWhyWords(why: HerFetcher.Why): String = when (why) {
-            HerFetcher.Why.WRONG_TYPE -> "it is not a picture the app takes"
-            HerFetcher.Why.TOO_LARGE -> "it is larger than the app takes"
+            HerFetcher.Why.WRONG_TYPE -> "it is not a picture i take"
+            HerFetcher.Why.TOO_LARGE -> "it is larger than i take"
             else -> whyWords(why)
         }
 
@@ -616,17 +616,17 @@ class ReadingSpace(
 
         /** Why the fetch rules did not fetch something, in her words. */
         fun whyWords(why: HerFetcher.Why): String = when (why) {
-            HerFetcher.Why.BAD_URL -> "that is not a link the app can read"
-            HerFetcher.Why.NOT_HTTPS -> "the app opens only https links"
+            HerFetcher.Why.BAD_URL -> "that is not a link i can read"
+            HerFetcher.Why.NOT_HTTPS -> "i open only https links"
             HerFetcher.Why.IP_LITERAL, HerFetcher.Why.LOCAL_NAME, HerFetcher.Why.PRIVATE_ADDRESS ->
-                "the app does not open addresses inside a home or a phone network"
+                "i do not open addresses inside a home or a phone network"
             HerFetcher.Why.NO_ADDRESS, HerFetcher.Why.NETWORK -> "the site could not be reached"
             HerFetcher.Why.ROBOTS -> "the site asks readers like this one to stay off that page"
             HerFetcher.Why.TOO_MANY_REDIRECTS -> "the link sent the app on too many times"
             HerFetcher.Why.WRONG_TYPE -> "it is not a page of text"
             HerFetcher.Why.TIMEOUT -> "the site took too long"
             HerFetcher.Why.HTTP_ERROR -> "the site answered with an error"
-            HerFetcher.Why.TOO_LARGE -> "it is larger than the app takes"
+            HerFetcher.Why.TOO_LARGE -> "it is larger than i take"
         }
 
         /** Her feeds for [which] news, from [hers]. */

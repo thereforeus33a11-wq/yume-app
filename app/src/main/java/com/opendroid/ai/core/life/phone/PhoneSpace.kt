@@ -188,7 +188,7 @@ class PhoneSpace(
             watch.arrived()
             return Did("opened ${app.name} $how")
         }
-        if (!hands.open(packageName)) return Did("the app could not open ${app.name}", left = true)
+        if (!hands.open(packageName)) return Did("i could not open ${app.name}", left = true)
         launched = true
         wait(motion.settle(body) + OPEN_SETTLE_MILLIS)
         // A cold start takes a while: it is looked for once more before it counts as not opened.

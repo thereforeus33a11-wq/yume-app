@@ -79,7 +79,7 @@ class HerLog internal constructor(
          * no outing ends this way now, and the value is kept so that the record of one that did still reads.
          */
         HIS_TALK("his voice or a message of his came while a step was under way"),
-        BROKE_OFF("broke off: the app was stopped"),
+        BROKE_OFF("broke off: i was stopped"),
         /** On his screen, lent: a notification, the shade or a system dialog came over the app. */
         NOTIFICATION("a notification came up"),
         /** On his screen, lent: a sign-in, a payment, a permission or the store came up, which is his to answer. */
@@ -88,12 +88,12 @@ class HerLog internal constructor(
 
     /** Why a `go:` did not start (a [Kind.NOT_STARTED] entry). */
     enum class NotStarted(val words: String) {
-        NOT_READ("the app could not read the go: line"),
+        NOT_READ("i could not read the go: line"),
         BUSY("another outing was running"),
         NO_SPACE("that space of hers is not set up"),
         BUDGET("calls on her own ran low"),
         ASLEEP("she was asleep"),
-        SERVICE_DOWN("her space was not awake: the app was not running"),
+        SERVICE_DOWN("her space was not awake: i was not running"),
         POWER("the battery was low or the phone too hot"),
         SEVERAL("a later go: in the same moment counted"),
         WAITING("another go: of hers was still waiting for his yes"),
@@ -106,8 +106,8 @@ class HerLog internal constructor(
         CAMERA_BUSY("a camera look: another app was using the camera"),
         FRONT_OFF("a camera look: the front camera is not allowed"),
         FOLDED("a camera look: the phone was folded and no camera faced that way"),
-        FOLD_UNKNOWN("a camera look: the app could not tell how the phone was folded"),
-        NO_HANDS("his screen: the app's accessibility service was off"),
+        FOLD_UNKNOWN("a camera look: i could not tell how the phone was folded"),
+        NO_HANDS("his screen: my accessibility service was off"),
         SCREEN_LOCKED("his screen: it was off or locked"),
         ON_A_CALL("his screen: a phone call was going on"),
         HIS_SOUND("his screen: his music or a video of his was playing"),

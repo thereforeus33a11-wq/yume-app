@@ -50,7 +50,7 @@ object PersonaActionRows {
         NOT_LAST_LINE("only a command on the last line of a reply is carried out."),
 
         /** The last line was marked as a command and held nothing the app takes for one. */
-        NOT_A_COMMAND("that line is too short, too long or without words, so the app does not take it for a command."),
+        NOT_A_COMMAND("that line is too short, too long or without words, so i do not take it for a command."),
 
         /** Her reply ran into the model's length limit, so the command at its end may be half a command. */
         CUT_OFF("the reply was cut off at the length limit, so the command at its end may be incomplete."),

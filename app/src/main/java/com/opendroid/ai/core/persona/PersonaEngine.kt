@@ -2846,7 +2846,7 @@ class PersonaEngine @Inject constructor(
             ).joinToString(", ")
             if (pieces.location.trim().lowercase() !in NO_PLACE) lines += "where the phone is: ${plain(pieces.location)}"
             if (pieces.planInHand) {
-                lines += if (pieces.planGoal.isBlank()) "the app has a plan in hand" else "the app has a plan in hand: ${plain(pieces.planGoal)}"
+                lines += if (pieces.planGoal.isBlank()) "i have a plan in hand" else "i have a plan in hand: ${plain(pieces.planGoal)}"
             }
             if (pieces.ownerName.isNotBlank()) lines += "his name: ${plain(pieces.ownerName)}"
             if (pieces.dateOfBirth.isNotBlank()) lines += "his date of birth: ${plain(pieces.dateOfBirth)}"
@@ -2856,7 +2856,7 @@ class PersonaEngine @Inject constructor(
                 "${plain(label)}: ${plain(value)}"
             }.filterNot { it in lines }.distinct()
             if (facts.isNotEmpty()) {
-                lines += "what the app has stored about him:"
+                lines += "what i have stored about him:"
                 lines += facts.map { "- $it" }
             }
             val (savedOnPurpose, learned) = growthParts(pieces.learnedFromUse)
@@ -2865,12 +2865,12 @@ class PersonaEngine @Inject constructor(
                 lines += savedOnPurpose
             }
             if (learned.isNotEmpty()) {
-                lines += "what the app has worked out from how he uses the phone:"
+                lines += "what i have worked out from how he uses the phone:"
                 lines += learned
             }
             val patterns = bulletLines(pieces.notificationPatterns)
             if (patterns.isNotEmpty()) {
-                lines += "what the app has worked out from his notifications:"
+                lines += "what i have worked out from his notifications:"
                 lines += patterns
             }
             val notifications = notificationLines(pieces.notifications, callerContext)

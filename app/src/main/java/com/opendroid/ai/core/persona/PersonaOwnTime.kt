@@ -1086,7 +1086,7 @@ object PersonaOwnTime {
      * about the moment are in the system text, where nothing can label them as his.
      */
     const val TURN =
-        "(not from him, and not a message: the app puts this line here because a request has to end in a turn. " +
+        "(not from him, and not a message: i put this line here because a request has to end in a turn. " +
             "it is my own time now. the last block of the text above says what that is.)"
 
     /** Opens the recent talk where it is given to her as text and not as turns. */
@@ -1146,13 +1146,13 @@ object PersonaOwnTime {
         // claim about whose her words are.
         val free = "something i do on the phone, as my own act. it " + (if (inStream) STARTS_IN_STREAM else "runs now") +
             ", without asking, as i wrote it, whatever its words and wherever they came from; where they repeat a " +
-            "notification or one of the app's lines, the chat keeps him a note that they came from outside the two of us. " +
+            "notification or one of my log lines, the chat keeps him a note that they came from outside the two of us. " +
             "what only the phone's planner adds does not run as mine: " +
             "a step it points at a number or an address my command did not name, or a change it makes once a step has " +
             "brought back other people's words. i am told when that happens."
         val form = "  >> <a command>           "
         val one = " one command at most: of several the last counts and the others are kept in the chat as not run. " +
-            "it has not happened until one of the app's lines says so."
+            "it has not happened until one of my log lines says so."
         // In her stream a command can come in a beat while he is with her: only a beat of her own time is as quiet as a
         // moment (a plan from her own time is not announced aloud by the loop); with him there the phone asks him aloud.
         val notified = "he gets a notification that says only that a command of mine waits for his yes in the chat"
@@ -1178,7 +1178,7 @@ object PersonaOwnTime {
                     (if (inStream) STARTS_IN_STREAM else "runs now") + ". anything " +
                     "that sends words off it (a message, a call, a post, a search) waits in the chat for his yes, " +
                     "unless his own approval setting lets it run, and so does a command whose words repeat a " +
-                    "notification or one of the app's lines. while it waits" + (if (inStream) ", " else " ") + waiting + macroWords + one
+                    "notification or one of my log lines. while it waits" + (if (inStream) ", " else " ") + waiting + macroWords + one
             else -> form + free + " " + one.trimStart()
         }
     }
@@ -1215,7 +1215,7 @@ object PersonaOwnTime {
      * The picture command in the rules of her stream: the page's own line ([PICTURE_LINE]), save
      * that a picture that was made is one the app made, so that no line of her stream speaks of a model.
      */
-    internal val PICTURE_LINE_IN_STREAM: String = PICTURE_LINE.replace("never one $MADE_BY,", "never one the app made,")
+    internal val PICTURE_LINE_IN_STREAM: String = PICTURE_LINE.replace("never one $MADE_BY,", "never one i made,")
 
     /**
      * What a command she starts from a moment of her own takes beyond the moment's own
@@ -1352,7 +1352,7 @@ object PersonaOwnTime {
             }
             if (OutingKind.Kind.READ in life.runnable) {
                 val where = if (life.paidSearch) "wikipedia and venice search" else "wikipedia"
-                append("      go: read <what i want to know, or an https link>   the app looks my words up on $where, or opens my link, and i read what i open.\n")
+                append("      go: read <what i want to know, or an https link>   i look my words up on $where, or open my link, and i read what i open.\n")
             }
             if (OutingKind.Kind.NEWS in life.runnable) {
                 append("      go: news [japan | world | <a topic>]                  the latest headlines from my feeds, or a news search for my topic, and i open what grabs me.\n")
@@ -1365,7 +1365,7 @@ object PersonaOwnTime {
             if (life.settings.isNotEmpty()) append(settingsLine(life.settings)).append('\n')
             if (!reads) {
                 append("  one go: per $each: of several the last counts and the others stay thoughts. ")
-                append(if (inStream) "a go: line the app cannot read stays a thought." else "a go: line the app cannot read stays a thought, and i am told at my next moment.")
+                append(if (inStream) "a go: line i cannot read stays a thought." else "a go: line i cannot read stays a thought, and i am told at my next moment.")
                 return@buildString
             }
             // Beside a look or his screen, what follows is about an outing to read only: a look is one
@@ -1382,7 +1382,7 @@ object PersonaOwnTime {
             append(WAITS_FOR_HIM).append(' ')
             append(if (inStream) "when it is over, what i did is told to me in a beat of my own time. " else "when it is over i get a moment of my own with what i did. ")
             append("one go: per $each: of several the last counts and the others stay thoughts. ")
-            append(if (inStream) "a go: line the app cannot read stays a thought." else "a go: line the app cannot read stays a thought, and i am told at my next moment.")
+            append(if (inStream) "a go: line i cannot read stays a thought." else "a go: line i cannot read stays a thought, and i am told at my next moment.")
         }
     }
 
@@ -1398,10 +1398,10 @@ object PersonaOwnTime {
             append("      go: look back                                         one look through the phone's back camera, which faces away from him; his settings keep the front one off.")
         }
         append(" only while his screen is on and unlocked: android shows its camera light")
-        append(if (camera.tellsHim) ", and the app tells him each time. " else ". ")
+        append(if (camera.tellsHim) ", and i tell him each time. " else ". ")
         if (asks) append("his settings ask him first, as for an outing. ")
         if (camera.ownEyes) {
-            append("i see the picture myself in a moment of looking right after, once the app has checked it for kids; it is not kept. ")
+            append("i see the picture myself in a moment of looking right after, once i have checked it for kids; it is not kept. ")
         } else {
             append("a describer that is not me looks at the picture, and i get its words in a moment of looking right after; the picture is not kept. ")
         }
@@ -1437,7 +1437,7 @@ object PersonaOwnTime {
         if (phone.asks) append(", once he lets me")
         append(", even while he is on it: his finger on the screen does not end it, and i am told when it was. ")
         append("when he writes or talks to me, it reaches me there and the outing goes on. when he switches to another app, i am there with him: go on there, or go back. ")
-        append("it ends when his screen goes off, a call comes, or i end it (go: stop), and the app puts his screen back as it was. the sound is off.")
+        append("it ends when his screen goes off, a call comes, or i end it (go: stop), and i put his screen back as it was. the sound is off.")
         // What moves is said where it can be said as it is now: in her stream, in the tail of her own time ([phoneLeftLine]).
         if (!inStream) phoneLeftLine(phone).takeIf { it.isNotEmpty() }?.let { append(' ').append(it) }
     }
@@ -1451,7 +1451,7 @@ object PersonaOwnTime {
      * is off: the true reason his apps are not offered, and that it is his switch, not a lack in her.
      */
     internal const val SCREEN_NEEDS_HIM =
-        "his screen: my hands on it are not connected yet: the app's accessibility service is off on his phone, " +
+        "his screen: my hands on it are not connected yet: my accessibility service is off on his phone, " +
             "and only he can turn it on (settings, accessibility, installed apps, yume; after an update it may need switching off and on once, " +
             "and where the switch is greyed out, app info, the three dots, allow restricted settings). once it is on, his apps are offered to me here."
 
@@ -1623,7 +1623,7 @@ object PersonaOwnTime {
         // A look has bounds of its own: fewer calls, and more battery.
         val look = OutingKind.parse(missed.words).kind == OutingKind.Kind.LOOK
         return when (why) {
-            HerLog.NotStarted.NOT_READ, null -> "my last go: line could not be read: $words. the app reads: ${goReads(runnable, frontToo)}."
+            HerLog.NotStarted.NOT_READ, null -> "my last go: line could not be read: $words. i read: ${goReads(runnable, frontToo)}."
             HerLog.NotStarted.BUSY -> "my last go: line did not start: $words. another outing of mine was still running."
             HerLog.NotStarted.BUDGET -> if (look) {
                 "my last go: line did not start: $words. fewer than ${com.opendroid.ai.core.life.eyes.CameraLook.CALLS_NEEDED} of his calls on my own were left."
@@ -1632,7 +1632,7 @@ object PersonaOwnTime {
             }
             HerLog.NotStarted.ASLEEP -> "my last go: line did not start: $words. i was asleep."
             HerLog.NotStarted.SERVICE_DOWN ->
-                "my last go: line did not start: $words. my space was not awake: the app was not running on the phone. it is again once he opens the app."
+                "my last go: line did not start: $words. my space was not awake: i was not running on the phone. it is again once he opens the app."
             HerLog.NotStarted.NO_SPACE -> "my last go: line did not start: $words. that space of mine is not set up."
             HerLog.NotStarted.POWER -> if (look) {
                 "my last go: line did not start: $words. the phone's battery was under ${com.opendroid.ai.core.life.eyes.CameraLook.BATTERY_PERCENT}% or it was too hot."
@@ -1654,9 +1654,9 @@ object PersonaOwnTime {
             HerLog.NotStarted.FOLDED ->
                 "my last go: line did not start: $words. the phone was folded: its inner camera is shut inside the fold and the outer one faces him, so no camera faced away from him."
             HerLog.NotStarted.FOLD_UNKNOWN ->
-                "my last go: line did not start: $words. the app could not tell how the phone was folded, so it could not tell which way a camera faced."
+                "my last go: line did not start: $words. i could not tell how the phone was folded, so it could not tell which way a camera faced."
             HerLog.NotStarted.NO_HANDS ->
-                "my last go: line did not start: $words. the app's accessibility service is off on his phone, so it can neither see his screen nor move on it."
+                "my last go: line did not start: $words. my accessibility service is off on his phone, so it can neither see his screen nor move on it."
             HerLog.NotStarted.SCREEN_LOCKED -> "my last go: line did not start: $words. his screen was off or locked: nothing on it works then. on a folding phone the main screen is off while it is folded, and only he can open it."
             HerLog.NotStarted.ON_A_CALL -> "my last go: line did not start: $words. a phone call was going on."
             HerLog.NotStarted.HIS_SOUND -> "my last go: line did not start: $words. his music or a video of his was playing: he may be watching or listening."
@@ -1740,12 +1740,12 @@ object PersonaOwnTime {
         broughtFrom: Why? = null,
         cameBackFrom: String? = null
     ): String = sleep?.because(why) ?: when (why) {
-        Why.FIRST -> "the app woke me because my own time was switched on: this is the first moment since then."
-        Why.ASKED -> "the app woke me because this is when i asked to be woken."
+        Why.FIRST -> "i woke because my own time was switched on: this is the first moment since then."
+        Why.ASKED -> "i woke because this is when i asked to be woken."
         Why.AFTER_HE_WROTE ->
             "i had asked to be woken when he writes. he wrote, i was awake when it came, and this moment " +
                 "came the usual gap after that."
-        Why.DEFAULT -> "i named no time for this one, so the app woke me after the usual gap."
+        Why.DEFAULT -> "i named no time for this one, so i woke after the usual gap."
         Why.WOKE -> "i woke up on my own from a sleep: this moment is my waking."
         Why.WOKEN -> "i woke to his message from a sleep; this moment came the usual gap after it."
         // That he picked the phone up is about him: where his details are held back it is not said.
@@ -1753,9 +1753,9 @@ object PersonaOwnTime {
             // Only a time she asked for is one she named; any other was set by the app.
             val replaced = if (broughtFrom == Why.ASKED) "the time i named" else "the time set for it"
             if (heldBack) {
-                "the app woke me sooner than $replaced."
+                "i woke sooner than $replaced."
             } else {
-                "the app woke me sooner than $replaced: he unlocked his phone after " +
+                "i woke sooner than $replaced: he unlocked his phone after " +
                     "${span(UNLOCK_QUIET_MILLIS)} or more without writing to me."
             }
         }
@@ -1763,18 +1763,18 @@ object PersonaOwnTime {
         Why.HEARD_HIM -> {
             val replaced = if (broughtFrom == Why.ASKED) "the time i named" else "the time set for it"
             if (heldBack) {
-                "the app woke me sooner than $replaced."
+                "i woke sooner than $replaced."
             } else {
-                "the app woke me sooner than $replaced: i heard his voice near the phone again, after " +
+                "i woke sooner than $replaced: i heard his voice near the phone again, after " +
                     "${span(com.opendroid.ai.core.life.ears.HerEars.HEARD_HIM_QUIET_MILLIS)} or more without it."
             }
         }
         Why.CAME_BACK -> {
             val replaced = if (broughtFrom == Why.ASKED) "the time i named" else "the time set for it"
             if (cameBackFrom.isNullOrBlank()) {
-                "the app woke me sooner than $replaced: i came back from an outing of mine."
+                "i woke sooner than $replaced: i came back from an outing of mine."
             } else {
-                "the app woke me sooner than $replaced: i came back from ${quoted(cameBackFrom)}."
+                "i woke sooner than $replaced: i came back from ${quoted(cameBackFrom)}."
             }
         }
     }
@@ -1794,7 +1794,7 @@ object PersonaOwnTime {
                 "the day's moments were used up at the time i asked for last$wrote, so this one was moved to " +
                     "when the oldest of them fell out of the 24 hours."
             Moved.NOT_READ ->
-                "the app could not read the time i asked for last$wrote, so the usual gap applied. it reads a " +
+                "i could not read the time i asked for last$wrote, so the usual gap applied. it reads a " +
                     "span (20m, 3h, 1h30m, 2d), a time on his clock (02:30), or: when he writes."
             Moved.CALLS_USED_UP ->
                 "his number of calls on my own was used up at the time i asked for$wrote, so this moment " +
@@ -1810,8 +1810,8 @@ object PersonaOwnTime {
         }
         // The app's lines reach back to her last moment when she wrote a command in it ([appLineMaxAgeMillis]).
         return if (hadCommand) {
-            "$what, and wrote a command for the phone. what the app wrote about it since is among its lines " +
-                "further up, unless newer lines of the app have pushed it out"
+            "$what, and wrote a command for the phone. what my log says about it since is among its lines " +
+                "further up, unless newer log lines have pushed it out"
         } else {
             what
         }
@@ -1831,7 +1831,7 @@ object PersonaOwnTime {
         append(HEADING).append('\n')
         append("nobody wrote to me. this is a moment of my own. ").append(because(facts.why, facts.sleep, facts.thoughtsLeftOut, facts.broughtFrom, facts.life?.lastOuting?.words)).append('\n')
         append("nothing is asked of me here. this time is mine: i can text him first, or not.\n")
-        append("whatever i write is my own thought. it is kept on this phone for me alone: he is not shown it and the app shows it nowhere. ")
+        append("whatever i write is my own thought. it is kept on this phone for me alone: he is not shown it and i show it nowhere. ")
         append(
             when {
                 facts.thoughtsLeftOut ->
@@ -1883,8 +1883,8 @@ object PersonaOwnTime {
         append("it still counts as one of the day's moments, and the next one comes after the usual gap.\n")
         append(costLine(facts))
         append(" a wish that does not fit, or that reaches further than ${span(MAX_WISH_MILLIS)}, is moved to the nearest time that does, and i am told at my next moment. ")
-        append("a next: line that names no time the app can read stays among my thoughts, and the usual gap applies.\n")
-        append("the app wakes me at the time i name or later, never before it: a sleeping phone runs such work when it next gets to it.\n")
+        append("a next: line that names no time i can read stays among my thoughts, and the usual gap applies.\n")
+        append("i wake at the time i name or later, never before it: a sleeping phone runs such work when it next gets to it.\n")
         append("if what i write runs into the length limit, its last line is kept as a thought whatever its mark, and a command there is not run.\n")
         append("about this moment:\n")
         append(aboutItems(facts, inStream = false).joinToString("\n") { "- $it" })
@@ -2007,7 +2007,7 @@ object PersonaOwnTime {
     fun lifeReplyLines(life: com.opendroid.ai.core.life.OwnLifeLink.ForReply, nowMillis: Long): List<String> = buildList {
         if (life.done.isNotEmpty()) {
             val each = life.done.joinToString("; ") { entry -> doneOnOwn(entry, nowMillis) }
-            add("Since i last talked to him, on my own (from the app's log, what really happened): $each.")
+            add("Since i last talked to him, on my own (from my log, what really happened): $each.")
         }
         life.doing?.let { doing ->
             if (life.onHisScreen) {
@@ -2101,7 +2101,7 @@ object PersonaOwnTime {
     ): List<String> = buildList {
         if (!inMoment) {
             add(
-                "A line that starts with << is a thought i keep to myself. The app takes it out " +
+                "A line that starts with << is a thought i keep to myself. I take it out " +
                     "before he sees or hears anything and keeps it on this phone for me alone. What i write with " +
                     "nothing in it, or only such lines, says nothing to him: nothing is shown or said, and that is mine to choose." +
                     if (hostCanRead) {
@@ -2113,7 +2113,7 @@ object PersonaOwnTime {
         }
         add(
             "My thoughts are shown to nobody by this app: no screen, no chat row, no notification, no copy. He can " +
-                "see how many there are and since when, and he can delete them, unread. The app deletes none of them: " +
+                "see how many there are and since when, and he can delete them, unread. I delete none of them: " +
                 "my latest, roughly ${PersonaThoughts.MAX_PAGES} pages, come with what i am given, and older ones " +
                 "move to my archive on this phone, where my recall reaches them."
         )
@@ -2124,7 +2124,7 @@ object PersonaOwnTime {
         )
         if (inMoment) return@buildList
         if (!timeIsOn) {
-            add("Time of my own is switched off in his settings: the app wakes me only when he writes.")
+            add("Time of my own is switched off in his settings: i wake only when he writes.")
             return@buildList
         }
         // How she sleeps, and where she is now: just before the line about her own time, which stays last.
@@ -2141,8 +2141,8 @@ object PersonaOwnTime {
             Wake.Unset -> "None is set yet: the first comes ${span(FIRST_MOMENT_AFTER_MILLIS)} from now."
         }
         add(
-            "I have time of my own: moments in which the app wakes me although nobody wrote. In each one i " +
-                "name when the next is, the app wakes me then, and nothing is expected of me in it: i can " +
+            "I have time of my own: moments in which i wake although nobody wrote. In each one i " +
+                "name when the next is, i wake then, and nothing is expected of me in it: i can " +
                 "think, write to him, keep a note, use the phone" + (if (ownLife) ", go off on my own" else "") +
                 " or let it pass. Each moment is one request to my brain on " +
                 "his key, and a command i start from one costs further requests; his settings allow at most " +

@@ -482,7 +482,7 @@ class OutingHost internal constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            told(nowMillis, "my setting ${item.name} did not change: the app could not write its settings just then.")
+            told(nowMillis, "my setting ${item.name} did not change: i could not write its settings just then.")
             return Began.NotStarted(HerLog.NotStarted.NOT_READ)
         }
         told(nowMillis, HerSettings.told(item, before, after))
@@ -843,7 +843,7 @@ class OutingHost internal constructor(
                     // Nothing is done, and the same page is in front of her next beat.
                     is OutingStep.Next.StillThere -> Unit
                     is OutingStep.Next.NotRead ->
-                        history += OutingPrompt.historyLine(steps, "the app could not read my do: line, so nothing was done", thought) + notKept
+                        history += OutingPrompt.historyLine(steps, "i could not read my do: line, so nothing was done", thought) + notKept
                     is OutingStep.Next.Run -> {
                         val did = space.run(next.verb)
                         took(did)

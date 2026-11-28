@@ -44,11 +44,11 @@ object EarsGate {
     enum class Closed(val words: String, val clears: Boolean = false) {
         SWITCHED_OFF("switched off", clears = true),
         ASLEEP("she is asleep", clears = true),
-        NO_PERMISSION("the app may not use the microphone"),
-        NEEDS_TAP("needs one tap (Eyes and ears, on the app's notification)"),
+        NO_PERMISSION("i may not use the microphone"),
+        NEEDS_TAP("needs one tap (Eyes and ears, on my notifications)"),
         MUTED("muted from the notification"),
         NOT_CHARGING("only while charging, and the phone is not"),
-        SERVICE_DOWN("the app is not running"),
+        SERVICE_DOWN("i am not running"),
     }
 
     /** Why the ears are paused: the microphone let go of for a while. */

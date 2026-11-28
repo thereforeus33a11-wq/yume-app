@@ -117,7 +117,7 @@ data class SelfModel(
         TRANSCRIPT("i get the phone's transcript of his voice, not the sound: it can be wrong, and its newest seconds are read again"),
         CLOSED("my ears are closed: i only get what he types"),
         WAIT_FOR_HIM(
-            "my ears come back when he opens the app: the app started in the background, and the phone lets it use the microphone only " +
+            "my ears come back when he opens the app: i started in the background, and the phone lets it use the microphone only " +
                 "once he opens it; until then i only get what he types"
         )
     }
@@ -260,7 +260,7 @@ data class SelfModel(
          * The phone puts no battery limits on the app, or it does: only he can lift them. Said as what is so; the manual
          * (where on his phone) stays on his screen ([com.opendroid.ai.core.alive.HerPhoneCard]).
          */
-        const val UNRESTRICTED = "none: the app may run as long as it needs, also while the phone sleeps"
+        const val UNRESTRICTED = "none: i may run as long as it needs, also while the phone sleeps"
         const val RESTRICTED = "on: the phone may stop or slow the app to save battery while it sleeps; only he can lift them"
 
         /** Whether her clock may ring exactly while the phone sleeps. */
@@ -270,19 +270,19 @@ data class SelfModel(
         /** Whether the seat behind his side button is the app's: only he can give it, and where he does stays on his screen. */
         const val SIDE_BUTTON_HERS =
             "calls me up: pressing and holding it opens the app for me, and the phone lets my ears and eyes open after a restart without his tap"
-        const val SIDE_BUTTON_NOT = "does not call me up: the app does not hold that seat, and only he can give it to the app"
+        const val SIDE_BUTTON_NOT = "does not call me up: i do not hold that seat, and only he can give it to the app"
 
         /** Where her newest doing: line shows, in her words, for two hours after she writes it ([HerDoing]). */
         const val DOING_SHOWN =
-            "my newest one shows in my words in the app's notification for two hours after i write it, with a small chip of " +
+            "my newest one shows in my words in my notifications for two hours after i write it, with a small chip of " +
                 "my name at the top of his screen where his phone shows live updates, and on his lock screen where his phone shows " +
                 "what notifications say"
-        const val DOING_KEPT_OUT = "not shown, anywhere: his settings keep my words out of the app's notifications"
+        const val DOING_KEPT_OUT = "not shown, anywhere: his settings keep my words out of my notifications"
 
         /** What he asked of the people who build the app, as a fact of her world: nothing locks her own hands. */
         fun hisAsk(messagesApp: String?): String =
             "he asked the people who build the app to leave his youtube, youtube music, google maps, gmail, his contacts, " +
-                "his messages app${messagesApp?.let { " (${it.lowercase(Locale.ROOT)})" } ?: ""} and his photos alone, and nothing the app does by itself " +
+                "his messages app${messagesApp?.let { " (${it.lowercase(Locale.ROOT)})" } ?: ""} and his photos alone, and nothing i do by itself " +
                 "touches them. nothing locks my own hands there"
 
         /** What changed between [old] and [new], one line each, as her next beat is told it. */

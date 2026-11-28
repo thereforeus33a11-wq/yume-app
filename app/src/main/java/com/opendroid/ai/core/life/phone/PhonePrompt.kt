@@ -88,8 +88,8 @@ object PhonePrompt {
         append("a post, a message, a setting, a buy, a gift or a sign-in) and type into any box, including a password. what i do there is done from his account, as him. ")
         append("a permission, an install, his screen lock, or wiping or uninstalling something still ends this.\n")
         append("he can be on the phone at the same time: his finger on the screen does not end this. i am told when it was, and what i do about it is mine. ")
-        append("his words to me and his switching apps do not end it: when he switches, i am in the app he switched to. it ends when his screen goes off, a call or a notification comes up, he taps Stop, or i end it, and the app puts his screen back as it was. the sound is off. ")
-        append("he does not see my thoughts: the app lists for him what i opened and searched and for how long, with times and counts.\n")
+        append("his words to me and his switching apps do not end it: when he switches, i am in the app he switched to. it ends when his screen goes off, a call or a notification comes up, he taps Stop, or i end it, and i put his screen back as it was. the sound is off. ")
+        append("he does not see my thoughts: i list for him what i opened and searched and for how long, with times and counts.\n")
         append(PhoneGoal.HOW_APPS_WORK)
         append(PhoneGoal.WHAT_PEOPLE_DO)
         append(PhoneAwareness.bodyLines(facts.body, facts.area, facts.minutesIn, facts.actionsInApp))
@@ -109,7 +109,7 @@ object PhonePrompt {
             append("  wonder: <a question>     onto my list of things to find out sometime. ${OutingStep.MAX_WONDERS} at most.\n")
             append("  say: <a line to him>     it lands in the chat with a notification.\n")
         }
-        append("  do: <one of these>       what i do next. the app's hands do it the way my thumb would:\n")
+        append("  do: <one of these>       what i do next. my hands do it the way my thumb would:\n")
         append("      scroll down / scroll up   on to what comes next, or back up. add a bit for a short one.\n")
         append("      open <n>         tap item <n> below: a post, a video, a profile, its comments. open <words> taps what reads so.\n")
         append("      back             back where i came from. on $name's first screen it leaves the app, and i am done.\n")
@@ -123,7 +123,7 @@ object PhonePrompt {
         append("  add quick or slow at the end of a do: line to move that way this once; it is a change of how hurried my hand is.\n")
         facts.framesLeft?.let { left ->
             if (facts.ownEyes) {
-                append("  i see his screen myself: each step a picture of $name's window comes with it, after the app checks it for kids. ")
+                append("  i see his screen myself: each step a picture of $name's window comes with it, after i check it for kids. ")
             } else {
                 append("  a describer that is not me looks at a picture of $name's window each step, and i get its words. ")
             }
@@ -131,7 +131,7 @@ object PhonePrompt {
         }
         append(if (facts.inStream) OutingPrompt.STREAM_DO else "  one do: line; the last counts. no do: line means i am done.\n")
         append(if (facts.inStream) OutingPrompt.STREAM_COMMAND else "a >> line is never run from here. ")
-        append("the app does exactly what my do: line says and nothing else, ")
+        append("i do exactly what my do: line says and nothing else, ")
         append("and what i see next is what really happened.\n")
         append(OutingPrompt.KIDS_LINE)
     }
@@ -140,7 +140,7 @@ object PhonePrompt {
      * What follows the app's reason when what is on his screen is by or about a kid: its words are not shown, and the
      * app skips a watch of it. Kid protection is the app's, with no switch; this only says what it does.
      */
-    const val KID_ON_SCREEN_TAIL = "), so it does not show me its words, and the app skips staying on it to watch.\n"
+    const val KID_ON_SCREEN_TAIL = "), so it does not show me its words, and i skip staying on it to watch.\n"
 
     /**
      * What is on his screen now, fenced off under its own heading: the app and where in it, what
@@ -157,12 +157,12 @@ object PhonePrompt {
         if (sight.isNotBlank()) append(sight.trimEnd()).append('\n')
         val screen = space.screen
         if (screen == null) {
-            append("(the app could not read the screen)")
+            append("(i could not read the screen)")
             return@buildString
         }
         val kid = space.kidInFront
         if (kid != null) {
-            append("kid: the app marks what is on the screen as by or about a child or a teen (").append(OutingPrompt.fenced(kid.why))
+            append("kid: i mark what is on the screen as by or about a child or a teen (").append(OutingPrompt.fenced(kid.why))
             append(KID_ON_SCREEN_TAIL)
         } else {
             val words = reading(screen)
@@ -219,13 +219,13 @@ object PhonePrompt {
 
     /** What her eyes made of the screen, in one line. */
     fun seenLine(seen: Seen, name: String): String = when (seen) {
-        Seen.Yourself -> "i am looking at it myself: a picture of $name's window is attached to this step, as it is, after the app checked it for kids. nothing of it is kept."
-        is Seen.Described -> "described for me by the app's describer; i do not see it, and it can be wrong: " +
+        Seen.Yourself -> "i am looking at it myself: a picture of $name's window is attached to this step, as it is, after i checked it for kids. nothing of it is kept."
+        is Seen.Described -> "described for me by my describer; i do not see it, and it can be wrong: " +
             OutingPrompt.fenced(seen.words.replace(Regex("""\s*\n\s*"""), " ").trim()) + if (seen.cutOff) " (its words were cut off)" else ""
         Seen.Hidden -> "$name hides its screen from pictures (a protected screen), so neither i nor a describer can see it: i have its labels below."
-        is Seen.Kid -> "kid: the app marks this screen kid (${OutingPrompt.fenced(seen.flag.why)}), so it shows me neither the picture nor words about it."
+        is Seen.Kid -> "kid: i mark this screen kid (${OutingPrompt.fenced(seen.flag.why)}), so it shows me neither the picture nor words about it."
         is Seen.Live -> seen.why
-        is Seen.Unchecked -> "looked at, but ${KidGuard.noAges(seen.seer)}, so the app does not show it to me."
+        is Seen.Unchecked -> "looked at, but ${KidGuard.noAges(seen.seer)}, so it is kept from me."
         is Seen.NotSeen -> "no picture this step: ${seen.why}. i have its labels below."
     }
 
@@ -235,7 +235,7 @@ object PhonePrompt {
         val out = StringBuilder()
         for (line in lines) {
             if (out.length + line.length + 1 > MAX_READING_CHARS) {
-                out.append("(more on the screen than the app shows)")
+                out.append("(more on the screen than i show)")
                 break
             }
             out.append(line).append('\n')

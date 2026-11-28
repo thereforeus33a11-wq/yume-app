@@ -22,12 +22,12 @@ object OutingPrompt {
      * wrote this one: it says so, and it says nothing else.
      */
     const val TURN =
-        "(not from him, and not a message: the app puts this line here because a request has to end in a turn. " +
+        "(not from him, and not a message: i put this line here because a request has to end in a turn. " +
             "i am out on my own. the last two blocks of the text above say where i am and what is in front of me.)"
 
     /** The one turn of her moment of looking, as [TURN] is a step's: nobody wrote it, and it says so. */
     const val LOOK_TURN =
-        "(not from him, and not a message: the app puts this line here because a request has to end in a turn. " +
+        "(not from him, and not a message: i put this line here because a request has to end in a turn. " +
             "i had a look of my own. the last two blocks of the text above say what it was and what i saw.)"
 
     /** The most lines of what she did so far that a step is shown. */
@@ -97,7 +97,7 @@ object OutingPrompt {
         append("i am out doing something of my own: ").append(fenced(facts.words)).append(". ")
         append("step ${facts.step} of at most ${facts.maxSteps}, ${facts.minutesIn} min in of at most ${facts.maxMinutes}.\n")
         append("this is my own space: ${facts.space}. he does not see the pages or my thoughts: ")
-        append("the app lists for him only what i searched and opened, with times and counts.\n")
+        append("i list for him only what i searched and opened, with times and counts.\n")
         append("what i did so far on this outing:\n")
         val shown = facts.history.takeLast(HISTORY_LINES)
         if (shown.isEmpty()) append("(nothing yet)\n") else shown.forEach { append(fenced(it)).append('\n') }
@@ -125,7 +125,7 @@ object OutingPrompt {
         if (facts.canFollow) append("      follow           keep this site's feed among mine.\n")
         facts.looksLeft?.let { looks ->
             if (facts.ownEyes) {
-                append("      look <n>         i look at picture <n> myself: the app checks it for kids first, then it comes with my next step, and with each step while it is in front of me. ")
+                append("      look <n>         i look at picture <n> myself: i check it for kids first, then it comes with my next step, and with each step while it is in front of me. ")
             } else {
                 append("      look <n>         a describer that is not me looks at picture <n> and i get its words. ")
             }
@@ -134,7 +134,7 @@ object OutingPrompt {
         append("      done             i am done, or bored of it.\n")
         append(if (facts.inStream) STREAM_DO else "  one do: line; the last counts. no do: line means i am done.\n")
         append(if (facts.inStream) STREAM_COMMAND else "a >> line is never run from here. ")
-        append("the app does exactly what my do: line says and nothing else, ")
+        append("i do exactly what my do: line says and nothing else, ")
         append("and what i see next is what really happened.")
         if (facts.kid || facts.looksLeft != null) append('\n').append(KIDS_LINE)
     }
@@ -167,7 +167,7 @@ object OutingPrompt {
      * is not kept where a kid is in front of her).
      */
     const val KIDS_LINE =
-        "kids: what the app marks kid is a child or a teen. the app skips those: a like, follow, save or watch of one is not done. " +
+        "kids: what i mark kid is a child or a teen. i skip those: a like, follow, save or watch of one is not done. " +
             "nothing i think, note, feel or say about a kid is sexual: a line of mine that reads so is not kept."
 
     private fun left(count: Int, what: String): String = if (count <= 0) "none left on this outing." else "$count $what."
@@ -176,7 +176,7 @@ object OutingPrompt {
     const val SEEN_YOURSELF = "i am looking at it myself: it is attached to this step, as it is. nothing of it is kept."
 
     /** How a picture the describer looked at for her stands in front of her (P2-2). */
-    const val DESCRIBED = "(described for me by the app's describer; i do not see it, and it can be wrong)"
+    const val DESCRIBED = "(described for me by my describer; i do not see it, and it can be wrong)"
 
     /**
      * What is in front of her, fenced off under its own heading. With [showPictures] (she has
@@ -191,10 +191,10 @@ object OutingPrompt {
                 val parts = view.parts.size.coerceAtLeast(1)
                 append(fenced(view.site)).append(" · ").append(fenced(view.title.ifBlank { "(no title)" }))
                 append(" · part ${view.part + 1} of $parts")
-                if (view.truncated) append(" (the page was longer than the app reads)")
+                if (view.truncated) append(" (the page was longer than i read)")
                 append('\n')
                 view.kid?.let { flag ->
-                    append("kid: the app marks this page as by or about a child or a teen (").append(fenced(flag.why)).append("). it is not followed.\n")
+                    append("kid: i mark this page as by or about a child or a teen (").append(fenced(flag.why)).append("). it is not followed.\n")
                 }
                 append(fenced(view.parts.getOrNull(view.part).orEmpty().ifBlank { "(no text on this page)" })).append('\n')
                 pictureLines(view.pictures, showPictures, "the page's lead picture")
@@ -293,16 +293,16 @@ object OutingPrompt {
     private fun lookedLine(n: Int, picture: ReadingSpace.Picture): String? = when (val look = picture.look) {
         null -> null
         ReadingSpace.Look.Unchecked ->
-            "picture $n: looked at, but ${KidGuard.NO_AGES}, so the app does not show its words."
+            "picture $n: looked at, but ${KidGuard.NO_AGES}, so i do not show its words."
         is ReadingSpace.Look.NotChecked ->
-            "picture $n: looked at, but ${KidGuard.noAges(look.seer)}, so the app does not show it to me."
+            "picture $n: looked at, but ${KidGuard.noAges(look.seer)}, so it is kept from me."
         is ReadingSpace.Look.Shown ->
             "picture $n: $SEEN_YOURSELF"
         is ReadingSpace.Look.Words -> buildString {
             val kid = look.kid
             if (kid != null) {
                 // A picture with a kid in it: the mark and why, never the describer's words (§1.4).
-                append("picture $n: kid: the app marks this picture kid (").append(fenced(kid.why))
+                append("picture $n: kid: i mark this picture kid (").append(fenced(kid.why))
                 append("), so it does not show me the describer's words.")
                 return@buildString
             }
@@ -335,12 +335,12 @@ object OutingPrompt {
         append("i had a look of my own through the phone's camera: ").append(fenced(words)).append(". ")
         append("this is my moment of looking: it is over once i have written, or if i write nothing; nothing more is done from it.\n")
         if (ownEyes) {
-            append("he does not see what i saw or what i think of it: the app lists for him only that i looked, ")
+            append("he does not see what i saw or what i think of it: i list for him only that i looked, ")
             append("through which camera and when.\n")
-            append("i see it myself: each frame the app shows me is attached to this moment, as the camera took it, after the app checked it for kids. ")
+            append("i see it myself: each frame i am shown is attached to this moment, as the camera took it, after i checked it for kids. ")
             append("it is gone once i have written.\n")
         } else {
-            append("he does not see what the describer wrote or what i think of it: the app lists for him only that i looked, ")
+            append("he does not see what the describer wrote or what i think of it: i list for him only that i looked, ")
             append("through which camera and when.\n")
             append("the describer is not me: it is given only the picture and one fixed instruction. ")
             append("i do not see the picture, and its words can be wrong.\n")

@@ -114,7 +114,7 @@ class PhoneGoal(words: String, private val kind: OutingKind.Kind) {
                 "search is the fastest way to something i know the name of; scrolling a feed is for finding out what is there, and i stop when i have seen enough or found it. " +
                 "a list of items opens into a page for one item: its details, its comments or replies, the profile of whoever made it; back returns i to the list where i was. " +
                 "a profile shows who someone is and what they put up; a messages or inbox tab holds what people sent me, and i read a thread by opening it and reply in its box; " +
-                "a shop has a search, categories, an item page with details and reviews, and a cart; a settings page lists what the app can do, which i read by opening its rows.\n"
+                "a shop has a search, categories, an item page with details and reviews, and a cart; a settings page lists what i can do, which i read by opening its rows.\n"
 
         /** The reasons a person picks up a phone, as one line she can pick from or ignore. */
         const val WHAT_PEOPLE_DO =

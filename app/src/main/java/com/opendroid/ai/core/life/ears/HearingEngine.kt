@@ -71,7 +71,7 @@ interface HearingEngine {
     /** Why the ears are closed, or could not open. */
     enum class Closed(val words: String) {
         NO_MODELS("the models for her ears are not on the phone yet"),
-        NO_PERMISSION("the app may not use the microphone"),
+        NO_PERMISSION("i may not use the microphone"),
         MIC_UNAVAILABLE("the microphone could not be opened"),
         LOAD_FAILED("the speech models could not be loaded"),
         NOT_ON_DEVICE("the phone has no recogniser that stays on the phone"),

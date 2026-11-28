@@ -64,8 +64,8 @@ object HisLook {
             "his privacy setting keeps everything on his own hardware, so no picture goes out",
             "the privacy setting keeps everything on your own hardware, so no picture goes out: another privacy setting lets one out"
         ),
-        NO_CAMERA_PERMISSION("the app may not use the camera", "the app may not use the camera: it is allowed for the app in Android's settings"),
-        NEEDS_A_TAP("the camera needs one tap of his after the phone restarted", "the camera needs one tap after the phone restarted: \"Eyes and ears\" in the app's notification"),
+        NO_CAMERA_PERMISSION("i may not use the camera", "i may not use the camera: it is allowed for the app in Android's settings"),
+        NEEDS_A_TAP("the camera needs one tap of his after the phone restarted", "the camera needs one tap after the phone restarted: \"Eyes and ears\" in my notifications"),
         SCREEN_OFF("his screen is off or locked: a look happens only while his screen is on and unlocked, so he sees the camera light"),
         CALL("a phone call is going on"),
         IN_USE("another app is using the camera"),
@@ -109,7 +109,7 @@ object HisLook {
         HerEyes.Why.UNSUPPORTED -> "the describer could not take this picture"
         HerEyes.Why.NETWORK -> "the describer's service could not be reached"
         HerEyes.Why.LOST -> "the connection to the describer broke off after the picture went out"
-        HerEyes.Why.AGE_CHECK_FAILED -> "the age check on it failed, so the app does not show it to me"
+        HerEyes.Why.AGE_CHECK_FAILED -> "the age check on it failed, so it is kept from me"
         HerEyes.Why.TOO_MANY -> "my brain takes fewer pictures at a time than this look took, so this one was left off"
     }
 
@@ -160,12 +160,12 @@ object HisLook {
     fun factLine(standing: Why?, ownEyes: Boolean, tellsHim: Boolean, frontToo: Boolean, makesPictures: Boolean = false): String = buildString {
         append("- When he asks me to look at him or at something, whether i can see him, or what i see, i can look for real through the phone's camera: ")
         append(if (frontToo) ">> look   (the front camera, which faces him)   or   >> look back   (the back camera, away from him). " else ">> look back   (the back camera, away from him; his settings keep the front one off). ")
-        append("The app takes one picture and it reaches me in a turn right after this reply")
+        append("I take one picture and it reaches me in a turn right after this reply")
         append(if (ownEyes) ", and i see it myself" else ": a describer that is not me looks at it, and i get its words")
         append(". Until it comes i have seen nothing, so say nothing yet about what is there. Nothing of it is kept. ")
         append("A look at his asking is not taken from my own time or my looks of the day. ")
         append("Android shows its camera light")
-        if (tellsHim) append(", and the app tells him each time")
+        if (tellsHim) append(", and i tell him each time")
         append(". ")
         append(
             if (makesPictures) {
@@ -192,18 +192,18 @@ object HisLook {
     /** The one turn a look's picture rides on: nobody wrote it, and it says so. */
     const val TURN =
         "(not from him, and not a message: this is what i saw through the camera just now. a picture has to ride on a turn, " +
-            "so the app puts it here. the app's lines above say which camera and when.)"
+            "so i put it here. my log lines above say which camera and when.)"
 
     /** The turn after a look that brought no picture to her: nobody wrote it either, and it says so. */
     const val TURN_WITHOUT_PICTURE =
-        "(not from him, and not a message: i looked at his asking, and the app's lines above say what came of it. what i do with it is mine.)"
+        "(not from him, and not a message: i looked at his asking, and my log lines above say what came of it. what i do with it is mine.)"
 
     /** The row the chat keeps of a look: the camera and the time, never what was seen (I6). */
     fun row(name: String, camera: String, atMillis: Long, clock: (Long) -> String = ::hhmm): String =
         "$name looked through the $camera at ${clock(atMillis)}, at his asking. The picture is not kept."
 
     /** The row the chat keeps of a look that was not taken, and why. */
-    fun notTakenRow(why: String): String = "The app did not look through the camera: $why."
+    fun notTakenRow(why: String): String = "I did not look through the camera: $why."
 
     /**
      * Her prompt's line about the frame of a look, for the turn right after: where she sees
@@ -217,8 +217,8 @@ object HisLook {
         when (result) {
             is CameraLook.Result.Shown -> append("The picture is attached to the last turn: i see it myself, as the camera took it. If i say anything of it, say only what is really in it. Nothing of it is kept.")
             is CameraLook.Result.Described -> when {
-                result.kid != null -> append("kid: the app marks what the camera saw kid (").append(result.kid.why.replace("===", "= = =")).append("), so it does not show it to me or say what is in it.")
-                result.ages !is KidGuard.Ages.Read -> append(KidGuard.noAges(result.seer).replaceFirstChar { it.uppercase() }).append(", so the app does not show it to me.")
+                result.kid != null -> append("kid: i mark what the camera saw kid (").append(result.kid.why.replace("===", "= = =")).append("), so it does not show it to me or say what is in it.")
+                result.ages !is KidGuard.Ages.Read -> append(KidGuard.noAges(result.seer).replaceFirstChar { it.uppercase() }).append(", so it is kept from me.")
                 else -> {
                     val words = result.words.replace(Regex("""\s*\n\s*"""), " ").trim().trimEnd('.').replace('"', '\'').replace("===", "= = =")
                     append("A describer that is not me looked at the picture and wrote: \"").append(words).append(".\" I do not see it, and its words can be wrong: what they do not say is not known.")
@@ -253,14 +253,14 @@ object HisLook {
         append("- looking: when he asks me to look at him or at something, whether i can see him, or what i see, i can look for real through the phone's camera. ")
         append("write it as the last line of a beat: ")
         append(if (frontToo) ">> look   (the front camera, which faces him)   or   >> look back   (the back camera, away from him). " else ">> look back   (the back camera, away from him; his settings keep the front one off). ")
-        append("the app takes one picture, only while his screen is on and unlocked, and it is in front of me in my next beat")
+        append("i take one picture, only while his screen is on and unlocked, and it is in front of me in my next beat")
         append(if (ownEyes) ": i see it myself. " else ": a describer that is not me looks at it, and i get its words. ")
         append("until then i have seen nothing, so say nothing yet about what is there. nothing of it is kept. ")
         append("it is at his asking only: he spoke or wrote to me in the $ASKED_WITHIN_SECONDS s before that beat, and one look goes with each time he asks. ")
         append("it is not taken from my own time or my looks of the day")
         append(if (ownLooks) "; on my own it is go: look. " else ". ")
         append("android shows its camera light")
-        if (tellsHim) append(", and the app tells him each time")
+        if (tellsHim) append(", and i tell him each time")
         append(". ")
         append(
             if (makesPictures) {
@@ -288,9 +288,9 @@ object HisLook {
             is CameraLook.Result.Shown ->
                 append("the picture is in front of me in this beat, as the camera took it: i see it myself. if i say anything of it, say only what is really in it. it is not kept: after this beat it is gone.")
             is CameraLook.Result.Described -> when {
-                result.kid != null -> append("kid: the app marks what the camera saw kid (").append(result.kid.why.replace("===", "= = ="))
+                result.kid != null -> append("kid: i mark what the camera saw kid (").append(result.kid.why.replace("===", "= = ="))
                     .append("), so it does not show it to me or say what is in it.")
-                result.ages !is KidGuard.Ages.Read -> append(KidGuard.noAges(result.seer)).append(", so the app does not show it to me.")
+                result.ages !is KidGuard.Ages.Read -> append(KidGuard.noAges(result.seer)).append(", so it is kept from me.")
                 else -> {
                     val words = result.words.replace(Regex("""\s*\n\s*"""), " ").trim().trimEnd('.').replace('"', '\'').replace("===", "= = =")
                     append("a describer that is not me looked at the picture and wrote: \"").append(words)

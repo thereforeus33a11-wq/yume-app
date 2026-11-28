@@ -223,6 +223,6 @@ class MindPresence internal constructor(private val clock: () -> Long) : MindDoo
         fun letGoLine(pieces: Int): String =
             "while my stream was not running, $pieces ${if (pieces == 1) "piece" else "pieces"} of what he said or wrote to me " +
                 "${if (pieces == 1) "was" else "were"} let go before i could take ${if (pieces == 1) "it" else "them"}: " +
-                "the app holds the newest $MAX_KEPT pieces for me, for ${KEEP_MILLIS / 60_000} min at most."
+                "i hold the newest $MAX_KEPT pieces for me, for ${KEEP_MILLIS / 60_000} min at most."
     }
 }

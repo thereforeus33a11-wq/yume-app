@@ -283,15 +283,15 @@ object CameraLook {
                 sent = true
                 when {
                     result.kid != null && result.seer == KidGuard.AGE_CHECK ->
-                        append("kid: the app marks what i saw kid (").append(fenced(result.kid.why))
+                        append("kid: i mark what i saw kid (").append(fenced(result.kid.why))
                             .append("), so it does not show it to me.")
                     result.kid != null ->
-                        append("kid: the app marks what i saw kid (").append(fenced(result.kid.why))
+                        append("kid: i mark what i saw kid (").append(fenced(result.kid.why))
                             .append("), so it does not show me the describer's words.")
                     result.ages !is KidGuard.Ages.Read && result.seer == KidGuard.AGE_CHECK ->
-                        append("${KidGuard.NO_AGES_CHECKED}, so the app does not show it to me.")
+                        append("${KidGuard.NO_AGES_CHECKED}, so it is kept from me.")
                     result.ages !is KidGuard.Ages.Read ->
-                        append("${KidGuard.NO_AGES}, so the app does not show me its words.")
+                        append("${KidGuard.NO_AGES}, so i do not show me its words.")
                     else -> {
                         // The describer's words in quotes, so that where they end and the app's begin is plain.
                         val words = fenced(result.words.replace(Regex("""\s*\n\s*"""), " ").trim().trimEnd('.').replace('"', '\''))

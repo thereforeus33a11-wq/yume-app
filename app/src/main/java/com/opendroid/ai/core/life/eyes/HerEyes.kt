@@ -183,7 +183,7 @@ class HerEyes internal constructor(
         NETWORK("venice could not be reached"),
         LOST("the connection to venice broke off after the picture went out", sent = true),
         FAILED("the describer answered with an error", sent = true),
-        AGE_CHECK_FAILED("the age check on my own model failed, so the app does not show me the picture", sent = true),
+        AGE_CHECK_FAILED("the age check on my own model failed, so i do not show me the picture", sent = true),
         TOO_MANY("my model takes fewer pictures at a time than this look took, so this one was left off")
     }
 

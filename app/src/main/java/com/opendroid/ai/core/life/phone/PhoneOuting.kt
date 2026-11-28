@@ -426,7 +426,7 @@ class PhoneOuting(
                     // Nothing is done, and the same screen is in front of her next beat.
                     PhoneVerb.Reading.StillThere -> Unit
                     is PhoneVerb.Reading.Unread ->
-                        history += OutingPrompt.historyLine(steps, "the app could not read my do: line, so nothing was done", thought) + notKept
+                        history += OutingPrompt.historyLine(steps, "i could not read my do: line, so nothing was done", thought) + notKept
                     is PhoneVerb.Reading.Verb -> {
                         // She reads what was on the screen before she moves: the time it takes, less the time she took to answer.
                         val (chars, japanese) = PhonePrompt.readingSize(here.screen)
@@ -725,7 +725,7 @@ class PhoneOuting(
         /** How long a pause of her sound is let take before his volume is put back. */
         const val PAUSE_MILLIS = 400L
 
-        private val NOT_OPENED = PhoneTime.GaveBack(PhoneTime.GaveBack.How.NOT_OPENED, "not touched: the app did not open")
+        private val NOT_OPENED = PhoneTime.GaveBack(PhoneTime.GaveBack.How.NOT_OPENED, "not touched: i did not open")
 
         /** After a call, how long the screen waits to be given back, and how often it looks. */
         const val CALL_WAIT_MILLIS = 60 * 60_000L
@@ -739,7 +739,7 @@ class PhoneOuting(
         const val BACKS = "backs"
         const val WATCHED_SECONDS = "seconds watched"
         const val SCREENS_SEEN = "screens looked at"
-        const val HIDDEN_SCREENS = "screens the app hid"
+        const val HIDDEN_SCREENS = "screens i hid"
         const val LOOK_ONLY_PREFIX = HerLog.LOOK_ONLY_PREFIX
         const val QUIRK_PREFIX = "moves "
         const val EYES_PREFIX = "eyes:"

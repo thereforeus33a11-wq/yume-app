@@ -113,10 +113,10 @@ enum class StreamEnd(val words: String) {
     SWITCHED_OFF("he put me to sleep from his settings"),
 
     /** The app's service was shut down, by the phone or by him. */
-    APP_CLOSED("the app was closed"),
+    APP_CLOSED("i was closed"),
 
     /** Her mind's loop ended without being stopped. */
-    BY_ITSELF("something in the app failed and it ended by itself")
+    BY_ITSELF("something in i failed and it ended by itself")
 }
 
 /**

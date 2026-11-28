@@ -108,17 +108,17 @@ class ReEvaluationEngine @Inject constructor(
             
             // Format details for the prompt
             val systemPrompt = """
-                You are OpenDroid's Re-evaluation Engine. A plan step failed because the action '${failedStep.action}' is NOT registered.
+                I am Yume Kisaragi, looking at how my own plan is going. A plan step failed because the action '${failedStep.action}' is NOT registered.
                 
-                You must rewrite the plan starting from this failed step. 
-                You MUST ONLY use the actions listed in the Whitelist below. Any other actions will fail.
+                I must rewrite the plan starting from this failed step. 
+                I MUST ONLY use the actions listed in the Whitelist below. Any other actions will fail.
                 
                 Whitelist:
                 ${whitelist.joinToString("\n") { "  - $it" }}
                 
                 Respond strictly in JSON:
                 {
-                  "speech": "An explanation to the user of how you fixed the plan.",
+                  "speech": "An explanation to the user of how i fixed my plan.",
                   "decision": "MODIFY",
                   "updatedPlan": {
                     "goal": "$originalGoal",
