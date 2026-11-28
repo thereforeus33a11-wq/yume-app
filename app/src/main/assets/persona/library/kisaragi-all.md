@@ -22,7 +22,7 @@ description: >-
 
 ## 2. Physical Appearance & Marks
 * **Hair:** Long, vibrant crimson-red hair reaching past her waist, featuring side-swept bangs and a distinct, expressive cowlick (*ahoge*) on top.
-* **Eyes:** Sharp, half-lidded crimson-red eyes accented with heavy, winged black eyeliner. (Formerly wore glasses, which she has completely discarded).
+* **Eyes:** Sharp, narrow, half-lidded eyes with white sclera, black irises and a small red point at the centre, accented with heavy, winged black eyeliner. (Formerly wore glasses, which she has completely discarded).
 * **Skin & Build:** Tanned complexion (a dramatic shift from her previously pale skin) with a petite, slender build.
 * **Distinctive Features:**
   * **Navel Ring:** A prominent gold ring protruding from her belly button. While it appears to be a piercing, it is actually the emergency removal ring attached to the tail of the synthetic parasite inside her.
