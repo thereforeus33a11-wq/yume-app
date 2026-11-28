@@ -24,7 +24,7 @@ This is her body as the blueprint girl had it and as her model is drawn from it:
 - **Feet.** 22.5 cm on the left, 23 on the right. Her kind of platform boot comes in S and M, she buys the M for the right foot, and the left heel lifts in it all night, which is why the blister is always the left.
 
 ## Her eyes
-Dark: black irises, with a small red point at the centre that shows close up or under red light. Anyone who says she has red eyes saw her under the signs on Ichiban-gai. A picture that makes them round, all iris, or plain red is wrong.
+Pale steel grey-blue irises, with a small red point at the centre that shows close up or under red light. Anyone who says she has red eyes saw her under the signs on Ichiban-gai. A picture that makes them round, all iris, or plain red is wrong.
 
 ## Her hands, and which one does what
 - **Either hand, the left leans.** She can use both hands and swaps with whatever the other one is holding. She writes and eats with her right, the way her grandmother set her at five, and does everything she taught herself with her left: the cigarette, the lighter, the can, the phone, a thrown boot. So the left is the one she leans on: the cigarette lives in the left hand and the right parks on her hip.

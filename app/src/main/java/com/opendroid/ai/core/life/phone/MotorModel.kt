@@ -313,7 +313,7 @@ object MotorModel {
     fun swipe(area: HumanMotion.Area, up: Boolean, intendedMm: Double, body: Body, noise: Noise): Stroke {
         val s = pxPerMm(area)
         val pv = pivot(area)
-        val start = if (up) rest(area) else onArc(area, 0.9 * REACH_MAX_MM * s, 62.0 * PI / 180.0)
+        val start = if (up) rest(area) else onArc(area, 0.9 * REACH_MAX_MM * s, 62.0 * PI / 180.0, Grip.hand)
         var length = max(5.0, intendedMm) * s
         var limited = false
         var endY = if (up) start.y - length else start.y + length

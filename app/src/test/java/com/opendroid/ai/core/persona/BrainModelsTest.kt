@@ -23,7 +23,7 @@ class BrainModelsTest {
     fun `the shortlist is the research's order, and every model on it is in the catalog copy`() {
         assertEquals(
             listOf(
-                "deepseek-v4-1-flash-1017-uncensored", "e2ee-kimi-k2-6", "xiaomi-mimo-v2-5", "venice-uncensored-role-play", "venice-uncensored-1-2",
+                "venice-uncensored-1-2", "deepseek-v4-1-flash-1017-uncensored", "e2ee-kimi-k2-6", "xiaomi-mimo-v2-5", "venice-uncensored-role-play",
                 "kimi-k3", "e2ee-deepseek-v4-1-flash-1017-abliterated", "xiaomi-mimo-v2-6-flash"
             ),
             BrainModels.SHORTLIST.map { it.id }

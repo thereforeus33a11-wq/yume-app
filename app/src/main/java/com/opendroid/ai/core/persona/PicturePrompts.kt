@@ -47,7 +47,7 @@ object PicturePrompts {
     private const val HAIR_TAGS = "red hair"
     private const val SKIN_TAGS = "tan, tanned skin, shiny skin"
     private const val FACE_TAGS =
-        "long hair, loose hair, ahoge, gyaru, tsurime, sharp eyes, narrow eyes, half-closed eyes, black eyes, red pupils, eyeliner, " +
+        "long hair, loose hair, ahoge, gyaru, tsurime, sharp eyes, narrow eyes, half-closed eyes, grey-blue eyes, red pupils, eyeliner, " +
             "gold hoop earrings, lip piercing, tongue piercing, black choker, smug"
 
     /** The small things that stay with any outfit: the cuffs never come off. Cut before her words, never before the guard. */
@@ -65,7 +65,7 @@ object PicturePrompts {
     private const val HAIR_PROSE = "long vivid red hair worn loose with a small ahoge"
     private const val SKIN_PROSE = "a deep golden-brown salon tan, skin glossy with oil"
     private const val FACE_PROSE =
-        "sharp narrow half-lidded eyes with white sclera, black irises and tiny red pupils, heavy winged black liner, gold hoop earrings, " +
+        "sharp narrow half-lidded eyes with white sclera, pale steel grey-blue irises and tiny red pupils, heavy winged black liner, gold hoop earrings, " +
             "a clearly visible silver stud on the right side of her lower lip, a tongue barbell, a black choker, and a smug, cocky look"
     private const val DETAIL_PROSE =
         "Black leather wrist cuffs with gold buckles turned out sit on both wrists, and her long pointed nails alternate red and steel blue."

@@ -109,7 +109,7 @@ class BrainTrialViewModelTest {
         model.toggle("kimi-k3")
         assertFalse("kimi-k3" in model.chosen)
         assertTrue(model.status.contains("At most 4"))
-        listOf("e2ee-kimi-k2-6", "xiaomi-mimo-v2-5", "venice-uncensored-role-play").forEach(model::toggle)
+        listOf("e2ee-kimi-k2-6", "xiaomi-mimo-v2-5", "venice-uncensored-1-2").forEach(model::toggle)
         assertEquals(setOf(seeing), model.chosen)
         model.updateMessage("come over later?")
         model.start()

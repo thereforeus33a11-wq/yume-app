@@ -128,6 +128,7 @@ class PersonaEngine @Inject constructor(
         // 1.0.21: her inner life reads how she feels from here and tells her small feelings and her urges back.
         com.opendroid.ai.core.life.inner.InnerLife.current?.let { inner ->
             inner.affect = { AffectModel.read(affectState.get(), clock()) }
+            com.opendroid.ai.core.voice.own.VoiceDelivery.source = { AffectModel.read(affectState.get(), clock()).let { it.arousal to it.valence } }
             inner.feel = { a -> happened(a, clock()) }
             inner.onUrge = { _ -> scope.launch { ownTimeOnUrge() } }
         }

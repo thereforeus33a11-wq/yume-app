@@ -280,7 +280,7 @@ class SelfPictureRequestsTest {
         val prose = PicturePrompts.generate(PictureModels.LUSTIFY_V8, "x")
         assertTrue(prose.contains("silver stud on the right side of her lower lip"))
         assertTrue(prose.contains("a white belt with a gold heart buckle"))
-        for (part in listOf("heavy winged black liner", "black irises", "wrist cuffs with gold buckles turned out", "alternate red and steel blue",
+        for (part in listOf("heavy winged black liner", "grey-blue irises", "wrist cuffs with gold buckles turned out", "alternate red and steel blue",
             "deep golden-brown salon tan, skin glossy with oil", "collar flipped up", "thin pale straps showing high on both hips above the skirt",
             "glossy navy thigh-highs", "black patent platform boots", "crooked grin", "barbell showing", "gyaru nightlife street fashion")) {
             assertTrue(part, prose.contains(part))

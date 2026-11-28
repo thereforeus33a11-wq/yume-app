@@ -186,7 +186,7 @@ class TextToSpeechEngine(
     /** Her own voice's speed as he set it, or null while he has her own voice switched off. */
     private suspend fun herSpeed(): Float? {
         val config = runCatching { settingsRepository.llmConfig.first() }.getOrNull() ?: return null
-        return if (config.personaOwnVoice) com.opendroid.ai.data.models.SpeechTuning.herVoiceSpeed(config) else null
+        return if (config.personaOwnVoice) com.opendroid.ai.core.voice.own.VoiceDelivery.applied(com.opendroid.ai.data.models.SpeechTuning.herVoiceSpeed(config)) else null
     }
 
     /**
