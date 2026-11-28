@@ -405,6 +405,10 @@ class OpenDroidService : Service() {
         @Volatile var running: Boolean = false
             private set
 
+        /** Whether her mind ran at the service's last look (1.0.28): shown to him in her self-check. */
+        @Volatile var mindRunning: Boolean = false
+            private set
+
         fun stop(context: Context) {
             val intent = Intent(context, OpenDroidService::class.java)
             context.stopService(intent)
@@ -759,6 +763,7 @@ class OpenDroidService : Service() {
             com.opendroid.ai.core.mind.MindSwitch.Change.STOPPED -> android.util.Log.i("OpenDroidService", "Her mind stopped")
             else -> Unit
         }
+        mindRunning = mindWiring?.running == true
     }
 
     private fun makeMindWiring(): com.opendroid.ai.core.mind.MindWiring = com.opendroid.ai.core.mind.MindWiring(
@@ -1468,6 +1473,7 @@ class OpenDroidService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         running = false
+        mindRunning = false
         // Her mind stops first, while its loop is still the one joined: her ears and her voice are let go of it, the
         // phone's events are no longer watched, what he said to her is written to the chat, and its timeline is zeroed (I6).
         // Only then is the service's scope cancelled, which would otherwise end her loop behind the wiring's back.

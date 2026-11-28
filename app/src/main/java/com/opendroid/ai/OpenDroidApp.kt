@@ -61,6 +61,8 @@ class OpenDroidApp : Application() {
         super.onCreate()
         // What last went right or wrong in each part of her is kept on the phone and shown to him (1.0.28).
         com.opendroid.ai.core.alive.HerHealth.attach(this)
+        // What she would do in public on his phone waits for him as a draft, kept across restarts (1.0.28).
+        com.opendroid.ai.core.life.HerDrafts.attach(this)
         com.opendroid.ai.core.life.inner.InnerBody.start(this)
         // Whether my hands are on his screen is told to me on every turn: it is read from the accessibility service as it is then.
         com.opendroid.ai.core.life.phone.HerHands.connected = { com.opendroid.ai.accessibility.OpenDroidAccessibilityService.getInstance() != null }

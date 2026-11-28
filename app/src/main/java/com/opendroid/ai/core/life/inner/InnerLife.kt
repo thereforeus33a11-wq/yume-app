@@ -437,7 +437,7 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
             who = HerSelf.WHO,
             feelings = r?.let { AffectModel.lines(it) }.orEmpty(),
             body = Interoception.line(b),
-            drives = Drives.lines(levels),
+            drives = listOf(Drives.lines(levels), phoneIdea(now, levels, r?.valence ?: 0.0)).filter { it.isNotBlank() }.joinToString("\n"),
             noticed = if (noticed.isNotEmpty() && now - noticedAt < NOTICED_HOLD_MILLIS) "i noticed, just now, in the sound around me: $noticed." else "",
             interests = Traits.lines(traits),
             remembered = recalledLocked(now, cues).joinToString("\n"),
@@ -448,6 +448,18 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
         )
         touched(now)
         HerSelf.preamble(parts)
+    }
+
+    /** When an idea for her hands was last offered ([PhoneCuriosity]), in this process. */
+    private var phoneIdeaAt = 0L
+
+    private fun phoneIdea(now: Long, levels: Map<Drives.Drive, Double>, valence: Double): String {
+        if (!PhoneCuriosity.due(now, phoneIdeaAt)) return ""
+        val handsOn = try { com.opendroid.ai.core.life.phone.HerHands.connected() } catch (e: Exception) { null }
+        val interests = traits.interests.entries.sortedByDescending { it.value }.map { it.key }.take(3)
+        val idea = PhoneCuriosity.idea(levels, valence, interests, handsOn)
+        if (idea.isNotEmpty() && (phoneIdeaAt <= 0L || now - phoneIdeaAt >= PhoneCuriosity.EVERY_MILLIS)) phoneIdeaAt = now
+        return idea
     }
 
     /** How much she is into what [text] is about, 0..1, from what she has come back to and liked ([Traits.interests]). */

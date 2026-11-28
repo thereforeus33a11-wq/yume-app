@@ -225,7 +225,27 @@ class PhoneSpace(
         is PhoneVerb.Type -> type(verb.words, body)
         is PhoneVerb.Watch -> watching(verb.seconds, body)
         is PhoneVerb.Refused -> Did(LookOnly.told(verb.act), refused = verb.act)
+        is PhoneVerb.Draft -> refusedDid(verb.act, about = trail.lastOrNull().orEmpty(), words = verb.words)
         PhoneVerb.Done -> Did("i was done")
+    }
+
+    /**
+     * A refusal of the guard, as she is told it (1.0.28): what would act in public as him ([LookOnly.HELD]) is held as a
+     * draft for him to approve, with what she had in front of her and her own words, and nothing of it is done.
+     */
+    /** What a tap that was not pressed came to: a refusal at the door is held as a draft where it would act as him. */
+    private fun didOf(tapped: Tapped): Did =
+        if (tapped is Tapped.Refused) refusedDid(tapped.act, about = trail.lastOrNull().orEmpty()) else tapped.did()
+
+    private fun refusedDid(act: LookOnly.Act, about: String, words: String = ""): Did {
+        if (act in LookOnly.HELD) {
+            OutgoingGuard.check(words, his)?.let {
+                guardRefusals++
+                return Did(OutgoingGuard.TOLD, guard = it)
+            }
+            com.opendroid.ai.core.life.HerDrafts.hold(app.name, act.words, about, words)
+        }
+        return Did(LookOnly.told(act), refused = act)
     }
 
     /** Her own word for pace is a change of hurry: quick is more, slow is less. */
@@ -316,13 +336,13 @@ class PhoneSpace(
             else -> return Did("nothing was named, so nothing was tapped")
         }
         // The guard first, every time: a node her words found need not be one she was shown.
-        (LookOnly.tap(target, now, app) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
+        (LookOnly.tap(target, now, app) as? LookOnly.Verdict.Refused)?.let { return refusedDid(it.act, about = target.shownLabel) }
         // An item that says it is a kid's, or anything on a screen her eyes found a kid on, is not opened.
         (kidOf(target) ?: frameKid)?.let { return Did(KidGuard.skipped(it), kidSkipped = it) }
         val label = target.shownLabel.ifBlank { "a picture or a video" }
         val before = now.signature
         val tapped = tapOn(target, body)
-        if (tapped !is Tapped.Pressed) return tapped.did()
+        if (tapped !is Tapped.Pressed) return didOf(tapped)
         opensLeft--
         wait(motion.settle(body) + OPEN_SETTLE_MILLIS)
         val read = look()
@@ -370,10 +390,10 @@ class PhoneSpace(
         val target = bar.firstOrNull { LookOnly.normal(it.shownLabel) == wanted }
             ?: bar.firstOrNull { wanted.length >= 2 && LookOnly.normal(it.shownLabel).contains(wanted) }
             ?: return Did("${app.name} shows no tab \"$name\" here, so nothing was tapped")
-        (LookOnly.tap(target, now, app, asTab = true) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
+        (LookOnly.tap(target, now, app, asTab = true) as? LookOnly.Verdict.Refused)?.let { return refusedDid(it.act, about = target.shownLabel) }
         val before = now.signature
         val tapped = tapOn(target, body, asTab = true)
-        if (tapped !is Tapped.Pressed) return tapped.did()
+        if (tapped !is Tapped.Pressed) return didOf(tapped)
         // A tab is a first screen of its own.
         depth = 0
         wait(motion.settle(body) + OPEN_SETTLE_MILLIS / 2)
@@ -399,18 +419,18 @@ class PhoneSpace(
         if (field == null) {
             val button = now.tappable.firstOrNull { LookOnly.isSearchButton(it) }
                 ?: return Did("${app.name} shows no search here: go to its first screen or its search tab first")
-            (LookOnly.tap(button, now, app) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
+            (LookOnly.tap(button, now, app) as? LookOnly.Verdict.Refused)?.let { return refusedDid(it.act, about = button.shownLabel) }
             val tapped = tapOn(button, body)
-            if (tapped !is Tapped.Pressed) return tapped.did()
+            if (tapped !is Tapped.Pressed) return didOf(tapped)
             depth++
             trail += "search"
             wait(motion.settle(body) + OPEN_SETTLE_MILLIS / 2)
             now = look() ?: return Did("the screen could not be read, so nothing was searched")
             field = now.nodes.firstOrNull { LookOnly.isSearchField(it) } ?: return Did("${app.name}'s search opened no box to type in")
         }
-        (LookOnly.typing(field) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
+        (LookOnly.typing(field) as? LookOnly.Verdict.Refused)?.let { return refusedDid(it.act, about = field.shownLabel) }
         val tapped = tapOn(field, body, field = true)
-        if (tapped !is Tapped.Pressed) return tapped.did()
+        if (tapped !is Tapped.Pressed) return didOf(tapped)
         field = tapped.node
         // The keyboard comes up: she looks for it, then types on its keys.
         wait(motion.settle(body))
@@ -446,10 +466,10 @@ class PhoneSpace(
         val boxes = now.nodes.filter { it.editable && !LookOnly.settingsHis(it, now) }
         var field = boxes.firstOrNull { it.bounds == lastField } ?: boxes.singleOrNull() ?: boxes.maxByOrNull { it.bounds.bottom }
             ?: return Did("${app.name} shows no box to type in here: tap where i want to write first")
-        (LookOnly.typing(field) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
-        (LookOnly.tap(field, now, app) as? LookOnly.Verdict.Refused)?.let { return Did(LookOnly.told(it.act), refused = it.act) }
+        (LookOnly.typing(field) as? LookOnly.Verdict.Refused)?.let { return refusedDid(it.act, about = field.shownLabel) }
+        (LookOnly.tap(field, now, app) as? LookOnly.Verdict.Refused)?.let { return refusedDid(it.act, about = field.shownLabel) }
         val tapped = tapOn(field, body, field = true)
-        if (tapped !is Tapped.Pressed) return tapped.did()
+        if (tapped !is Tapped.Pressed) return didOf(tapped)
         field = tapped.node
         lastField = field.bounds
         wait(motion.settle(body))

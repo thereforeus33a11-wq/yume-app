@@ -65,12 +65,16 @@ fun MindScreen(onOpenHerDay: () -> Unit = {}) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("My mind is not running yet.", color = TextSecondary, modifier = Modifier.padding(vertical = 24.dp))
+                HerHealthSection()
+                HerDraftsPanel()
                 HerCardPanels(onOpenHerDay)
             }
             return@Box
         }
         LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Spacer(8) }
+            item { HerHealthSection() }
+            item { HerDraftsPanel() }
             item {
                 Panel("RIGHT NOW") {
                     Line(if (v.activity.isBlank()) "I am not doing anything on the phone." else v.activity)

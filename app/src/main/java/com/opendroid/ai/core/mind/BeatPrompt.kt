@@ -113,6 +113,7 @@ object BeatPrompt {
         append("    when talked over: yield / finish the clause / hold   (what my voice does when he talks over me for more than a second, from this beat on, until i write another; until i write one, nothing is done to my voice)\n")
         // What a command of hers does on her rein, and a picture of herself where one can be made: the page's own lines.
         PersonaOwnTime.streamCommandLines(actions, rein, makesPictures = own?.makesPictures == true, indent = "  ").forEach { append(it).append('\n') }
+        append(com.opendroid.ai.core.life.inner.OwnWriting.STREAM_LINE).append('\n')
         append(ROOM_LINE).append('\n')
         append("- everything i did to my voice or my pace is told to me in my next beat: a line that was not said, my voice trailing off when he talked over me, my thinking slowed.")
         // Looking at his asking ([com.opendroid.ai.core.life.eyes.HisLook.streamRule]), where she can use the phone herself.

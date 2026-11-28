@@ -119,12 +119,12 @@ class HabitRoutineEngine @Inject constructor(
                 val count = habitDao.getEventCount()
                 if (count % 10 == 0) {
                     val found = detectRoutines()
-                    h.ok(h.Part.HABITS, "i have noticed $count app opens of yours; my last look found ${found.size} routine(s) (it takes the same apps at the same time on 3 days or more)")
-                } else if (h.get(h.Part.HABITS)?.ok != true || count % 50 == 0) {
-                    h.ok(h.Part.HABITS, "i have noticed $count app opens of yours so far")
+                    h.ok(com.opendroid.ai.core.alive.HerHealth.Part.HABITS, "i have noticed $count app opens of yours; my last look found ${found.size} routine(s) (it takes the same apps at the same time on 3 days or more)")
+                } else if (h.get(com.opendroid.ai.core.alive.HerHealth.Part.HABITS)?.ok != true || count % 50 == 0) {
+                    h.ok(com.opendroid.ai.core.alive.HerHealth.Part.HABITS, "i have noticed $count app opens of yours so far")
                 }
             } catch (e: Exception) {
-                h.fail(h.Part.HABITS, "i could not keep or read your app opens (${e.javaClass.simpleName})")
+                h.fail(com.opendroid.ai.core.alive.HerHealth.Part.HABITS, "i could not keep or read your app opens (${e.javaClass.simpleName})")
             }
         }
     }

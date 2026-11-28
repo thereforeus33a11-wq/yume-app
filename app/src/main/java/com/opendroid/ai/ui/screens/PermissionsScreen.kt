@@ -808,7 +808,7 @@ private fun cardTitle(card: PermissionCardId): String = when (card) {
     PermissionCardId.WRITE_SETTINGS -> "System Settings Control"
     PermissionCardId.ACCESSIBILITY -> "Accessibility Service"
     PermissionCardId.NOTIFICATION_ACCESS -> "Notification Access"
-    PermissionCardId.BATTERY -> "Battery (optional)"
+    PermissionCardId.BATTERY -> "Battery: let her run with the screen off"
 }
 
 private fun cardDescription(card: PermissionCardId): String = when (card) {
@@ -842,5 +842,5 @@ internal const val NOTIFICATION_ACCESS_CARD_TEXT =
 
 /** What the battery card says: what the exemption is for, and that nothing else needs it. */
 internal const val BATTERY_CARD_TEXT =
-    "Leaves the app out of battery optimisation, so that an outing of hers finishes with the screen off and the " +
-        "phone lying still. Android asks you once. Nothing else needs it, and it can use more battery."
+    "Leaves the app out of battery optimisation, so that she keeps running, thinking and writing with the screen off " +
+        "or the phone folded, and her alarms are not held. Android asks you once. It can use more battery."

@@ -432,7 +432,7 @@ class PhoneOuting(
                         val (chars, japanese) = PhonePrompt.readingSize(here.screen)
                         val readFor = motion.reading(chars, japanese, body)
                         val spent = clock() - lookedAt
-                        if (readFor > spent && reading.verb !is PhoneVerb.Refused) wait(readFor - spent)
+                        if (readFor > spent && reading.verb !is PhoneVerb.Refused && reading.verb !is PhoneVerb.Draft) wait(readFor - spent)
                         // A scroll after scrolls that brought nothing is not made: she has to choose something else (PhoneGoal).
                         val did = if (goal.blocks(reading.verb)) PhoneSpace.Did(goal.told()) else here.run(reading.verb, body)
                         val gainsBefore = goal.gains

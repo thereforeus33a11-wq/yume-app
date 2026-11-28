@@ -42,6 +42,9 @@ sealed class PhoneVerb {
     /** A named act the guard still refuses before anything is tapped (a permission or an install). */
     data class Refused(val act: LookOnly.Act) : PhoneVerb()
 
+    /** 1.0.28: an act in public as him, with her [words]: held as a draft for him to approve, nothing tapped or typed. */
+    data class Draft(val act: LookOnly.Act, val words: String = "") : PhoneVerb()
+
     data object Done : PhoneVerb()
 
     /** Her word for how she moves this once. */
@@ -59,6 +62,22 @@ sealed class PhoneVerb {
             RegexOption.IGNORE_CASE
         )
         private val BIT = Regex("""\s+(?:a\s+)?(?:bit|little|little bit|tad)$""", RegexOption.IGNORE_CASE)
+
+        /** The act a public verb of hers names (1.0.28). */
+        fun heldAct(head: String): LookOnly.Act = when (head) {
+            "like", "unlike", "dislike" -> LookOnly.Act.LIKE
+            "follow", "unfollow" -> LookOnly.Act.FOLLOW
+            "subscribe", "join" -> LookOnly.Act.SUBSCRIBE
+            "comment" -> LookOnly.Act.COMMENT
+            "reply" -> LookOnly.Act.REPLY
+            "post", "repost", "retweet", "quote" -> LookOnly.Act.POST
+            "message", "dm", "send" -> LookOnly.Act.MESSAGE
+            "share" -> LookOnly.Act.SHARE
+            "save", "bookmark" -> LookOnly.Act.SAVE
+            "buy", "purchase", "order" -> LookOnly.Act.BUY
+            "gift", "tip", "donate" -> LookOnly.Act.GIFT
+            else -> LookOnly.Act.SIGN_UP
+        }
 
         /** Reads what follows `do:` as a phone verb, or null when it names nothing the app does on his screen. */
         fun parse(written: String): PhoneVerb? {
@@ -85,12 +104,13 @@ sealed class PhoneVerb {
                 "search" -> rest.trim('"', '“', '”', '「', '」').trim().takeIf { it.isNotEmpty() }?.let { Search(it.take(MAX_WORDS)) }
                 "watch", "stay", "keep" -> watch(if (head == "keep") rest.removePrefix("watching").trim() else rest)
                 "done", "stop", "leave", "quit" -> if (rest.isEmpty()) Done else null
-                // 1.0.16: what she does on his accounts is hers: each of these is a tap on the control that says it.
+                // 1.0.28: what acts in public as him is held as a draft for him to approve, never tapped (changed on purpose:
+                // 1.0.16 to 1.0.27 tapped the control that says it).
                 "like", "unlike", "dislike", "follow", "unfollow", "subscribe", "join", "comment", "reply", "post", "repost",
                 "retweet", "quote", "message", "dm", "send", "share", "save", "bookmark",
-                "buy", "purchase", "order", "gift", "tip", "donate" ->
-                    Open(words = (if (rest.isEmpty()) head else "$head $rest").take(MAX_WORDS), pace = pace)
-                "type", "write", "enter" -> rest.trim('"', '“', '”', '「', '」').trim().takeIf { it.isNotEmpty() }?.let { Type(it.take(MAX_TYPED)) }
+                "buy", "purchase", "order", "gift", "tip", "donate", "signup", "register" ->
+                    Draft(heldAct(head), rest.trim('"', '“', '”', '「', '」').trim().take(MAX_TYPED))
+                "type", "write", "enter" -> rest.trim('"', '“', '”', '「', '」').trim().takeIf { it.isNotEmpty() }?.let { Draft(LookOnly.Act.TYPING, it.take(MAX_TYPED)) }
                 else -> null
             }
         }
@@ -111,7 +131,7 @@ sealed class PhoneVerb {
                 is OutingStep.Verb.Look -> Reading.Verb(Open(n = verb.n))
                 OutingStep.Verb.More -> Reading.Verb(Scroll(down = true))
                 OutingStep.Verb.Back -> Reading.Verb(Back())
-                is OutingStep.Verb.Follow -> Reading.Verb(Open(words = "follow"))
+                is OutingStep.Verb.Follow -> Reading.Verb(Draft(LookOnly.Act.FOLLOW))
                 OutingStep.Verb.Done -> Reading.Finished
             }
         }

@@ -31,8 +31,9 @@ class PhoneTimeWordsTest {
         assertTrue(line.contains("tiktok, youtube, instagram"))
         // 1.0.16 (changed on purpose): any app of his, and what she does there is done as him; his finger ends nothing.
         assertTrue(line.contains("or any other app on his phone, by its name: i find it on his home screen or in his app drawer"))
-        assertTrue(line.contains("(open, scroll, read, watch, search, like, follow, reply, post, message, a setting) is done as him"))
-        assertTrue(line.contains("including a buy, a gift and a sign-in"))
+        // 1.0.28 (changed on purpose): she looks with her own hands; what acts in public as him is held as a draft for him.
+        assertTrue(line.contains("(open, scroll, read, watch, listen, search) is done as him with my own hands"))
+        assertTrue(line.contains("a like, a follow, a comment, a reply, a post, a message, a share, a save, a buy, a gift, a sign-in or a new account is never done: it is held as a draft for him to approve"))
         assertTrue(line.contains("his finger on the screen does not end it"))
         assertTrue(line.contains("it ends when his screen goes off, a call comes, or i end it (go: stop), and i put his screen back as it was"))
         // 1.0.15: no minutes left are counted out to her.

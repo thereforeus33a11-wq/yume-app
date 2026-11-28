@@ -102,6 +102,7 @@ object PhonePrompt {
             append(OutingPrompt.STREAM_WRITE).append('\n')
         } else {
             append("write:\n")
+            append("  ").append(com.opendroid.ai.core.life.inner.OwnWriting.OUTING_LINE).append('\n')
             append("  << <a line>              a thought of mine, kept to myself (${OutingStep.MAX_THOUGHT_CHARS} characters of it a step); a line without a mark is one too.\n")
             append("  note: kind | key | note  into my notebook, as in my moments (kind is user, rel, me, thread, opinion or fix). ")
             append("${OutingStep.MAX_NOTES} at most; marked read unless i mark it.\n")
@@ -116,8 +117,7 @@ object PhonePrompt {
         append("      tab <name>       one of the tabs below.\n")
         append("      search <words>   my words typed into $name's search box: they go to $name from his account and stay in its search history there. ")
         append(if (facts.searchesLeft <= 0) "none left on this outing.\n" else "${facts.searchesLeft} left.\n")
-        append("      type <words>     my words typed into the box i tapped, or the one box on the screen. typing does not send: tap send after.\n")
-        append("      like / follow / reply / post / send / save ...   taps the control that reads so.\n")
+        append("      like / follow / comment <my words> / reply <my words> / post <my words> / send / save / buy ...   these act in public as him, so nothing is tapped or typed: each is held as a draft for him to approve, with my words, and he sees it in my mind tab. a sign-in or a new account is held the same way.\n")
         append("      watch <seconds>  stay on what is in front of me, ${PhoneVerb.WATCH_MIN_SECONDS} to ${PhoneVerb.WATCH_MAX_SECONDS} seconds (${PhoneVerb.WATCH_DEFAULT_SECONDS} if i name none).\n")
         append("      done             i am done, or bored of it.\n")
         append("  add quick or slow at the end of a do: line to move that way this once; it is a change of how hurried my hand is.\n")

@@ -9,7 +9,8 @@ import kotlin.math.abs
  * words and watch. She may not like, follow, subscribe, comment, reply, post, message, share,
  * save to his account, download, report, block, change his settings, or open his own
  * inbox, notifications or profile. Every tap of hers is put to [tap] before it is made, and
- * every text to [typing]: what is refused is never tapped, never typed, and she is told so.
+ * every text to [typing]: what is refused is never tapped, never typed, and she is told so. 1.0.28: what
+ * would act in public as him ([HELD]) is held as a draft for him to approve, never done.
  *
  * A control is known by what it says of itself (its text or its description), by what is inside
  * it where it is a small button, and by its view id ("row_feed_button_like"), in the major apps
@@ -49,7 +50,10 @@ object LookOnly {
         UNLABELED("a button that says nothing, so i cannot tell what it does"),
 
         /** 1.0.16: in his phone's Settings, what is consent or his lock, or cannot be undone. */
-        CONSENT("a permission, his screen lock or security, or wiping or uninstalling something")
+        CONSENT("a permission, his screen lock or security, or wiping or uninstalling something"),
+
+        /** 1.0.28: a new account, or signing in or up anywhere. */
+        SIGN_UP("making an account, or signing in or up")
     }
 
     sealed class Verdict {
@@ -59,7 +63,8 @@ object LookOnly {
 
     /** What she is told of a refused tap: what it would have been, and why it is not made. */
     fun told(act: Act): String =
-        if (act == Act.CONSENT || act == Act.GATE) "not tapped: that would be ${act.words}. permissions, his lock and what cannot be undone are his to answer himself"
+        if (act in HELD) com.opendroid.ai.core.life.HerDrafts.told(act.words)
+        else if (act == Act.CONSENT || act == Act.GATE) "not tapped: that would be ${act.words}. permissions, his lock and what cannot be undone are his to answer himself"
         else "not tapped: that would be ${act.words}"
 
     /**
@@ -68,6 +73,25 @@ object LookOnly {
      * and a follow already were.
      */
     val HIS: Set<Act> = setOf(Act.GATE, Act.CONSENT)
+
+    /**
+     * 1.0.28: what would act in public as him, spend, or touch his accounts: never tapped or typed, each held as a
+     * draft for him to approve ([com.opendroid.ai.core.life.HerDrafts]) and never done from it (changed on purpose:
+     * 1.0.16 to 1.0.27 let her tap these as him).
+     */
+    val HELD: Set<Act> = setOf(
+        Act.LIKE, Act.FOLLOW, Act.SUBSCRIBE, Act.COMMENT, Act.REPLY, Act.POST, Act.MESSAGE, Act.SHARE, Act.SAVE,
+        Act.BUY, Act.GIFT, Act.DOWNLOAD, Act.VOTE, Act.CREATE, Act.SETTINGS, Act.ACCOUNT, Act.TYPING, Act.PASSWORD, Act.SIGN_UP
+    )
+
+    /** A button that makes an account or signs in or up, in English and Japanese. */
+    private val SIGN_UP_LABEL = Regex(
+        """(?i)^\s*(sign\s*up|sign\s*in|log\s*in|login|create (an |new |your )?account|register|join now|get started|continue with (google|apple|facebook|email|phone)|""" +
+            """新規登録|アカウント(を)?作成|登録する|ログイン|サインイン|サインアップ)\b"""
+    )
+
+    /** Whether [node] makes an account or signs in or up. */
+    fun signsUp(node: ScreenNode): Boolean = wordsOf(node).any { SIGN_UP_LABEL.containsMatchIn(it.trim()) }
 
     /** His phone's own Settings apps: hers to change through, all but [SETTINGS_HIS] (1.0.16). */
     val SETTINGS_PACKAGES: Set<String> = setOf("com.android.settings", "com.samsung.android.settings")
@@ -91,9 +115,11 @@ object LookOnly {
     /** Whether a tap on [node] may be made: refused only where it would be one of [HIS]. */
     fun tap(node: ScreenNode, screen: Screen, app: HisApps.App? = null, asTab: Boolean = false): Verdict {
         if (settingsHis(node, screen)) return Verdict.Refused(Act.CONSENT)
-        if (node.editable) return Verdict.Allowed
+        if (node.editable) return if (node.password) Verdict.Refused(Act.PASSWORD) else Verdict.Allowed
+        if (signsUp(node)) return Verdict.Refused(Act.SIGN_UP)
         val strict = strict(node, screen, app, asTab)
-        return if (strict is Verdict.Refused && strict.act in HIS) strict else Verdict.Allowed
+        // 1.0.28: what acts in public as him is held as a draft as well as what is his (changed on purpose).
+        return if (strict is Verdict.Refused && (strict.act in HIS || strict.act in HELD)) strict else Verdict.Allowed
     }
 
     /** What a tap on [node] would be, read the strict way (every act on his account named): [tap] lets through all but [HIS]. */
@@ -186,7 +212,7 @@ object LookOnly {
                 // whatever it is. Pressing that control itself, on purpose, is [tap]'s to allow (1.0.16).
                 val verdict = if (other.editable && target.editable) Verdict.Allowed else strict(other, screen, app)
                 // 1.0.18: a buy, a gift or a password box may take the press; a permission or an install still may not.
-                (verdict as? Verdict.Refused)?.takeIf { it.act !in setOf(Act.BUY, Act.GIFT, Act.PASSWORD) && (it.act != Act.UNLABELED || other.bounds == target.bounds) }?.let { return KeepOff.Refused(it.act) }
+                (verdict as? Verdict.Refused)?.takeIf { it.act != Act.UNLABELED || other.bounds == target.bounds }?.let { return KeepOff.Refused(it.act) }
                 continue
             }
             boxes += other.bounds
@@ -204,10 +230,14 @@ object LookOnly {
     fun under(x: Double, y: Double, screen: Screen): ScreenNode? =
         screen.tappable.filter { it.bounds.contains(x, y) }.minByOrNull { it.bounds.area }
 
-    /** Whether text may be typed into [node]: into any box, including a password, except his lock or security in Settings. */
+    /**
+     * Whether text may be typed into [node]: 1.0.28, only into a search box (changed on purpose: any box from 1.0.16).
+     * A comment, a reply, a message, a post or a password is held as a draft for him; his lock in Settings stays his.
+     */
     fun typing(node: ScreenNode, screen: Screen? = null): Verdict = when {
         screen != null && settingsHis(node, screen) -> Verdict.Refused(Act.CONSENT)
-        node.editable -> Verdict.Allowed
+        node.password -> Verdict.Refused(Act.PASSWORD)
+        node.editable && isSearchField(node) -> Verdict.Allowed
         else -> Verdict.Refused(Act.TYPING)
     }
 

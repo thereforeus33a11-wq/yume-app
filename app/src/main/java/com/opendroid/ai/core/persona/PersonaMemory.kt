@@ -288,9 +288,9 @@ class PersonaMemory @Inject constructor(
         if (written.isNotEmpty()) {
             val kinds = changes.filter { it.storageKey in written }.map { it.kind }
             val h = com.opendroid.ai.core.alive.HerHealth
-            h.ok(h.Part.NOTEBOOK, "i wrote ${written.size} note(s) in my notebook")
-            kinds.count { it == PersonaNotes.Kind.OPINION }.takeIf { it > 0 }?.let { h.ok(h.Part.OPINIONS, "i wrote down $it opinion(s) of mine") }
-            kinds.count { it == PersonaNotes.Kind.USER || it == PersonaNotes.Kind.REL }.takeIf { it > 0 }?.let { h.ok(h.Part.FACTS, "i noted $it thing(s) about him or us") }
+            h.ok(com.opendroid.ai.core.alive.HerHealth.Part.NOTEBOOK, "i wrote ${written.size} note(s) in my notebook")
+            kinds.count { it == PersonaNotes.Kind.OPINION }.takeIf { it > 0 }?.let { h.ok(com.opendroid.ai.core.alive.HerHealth.Part.OPINIONS, "i wrote down $it opinion(s) of mine") }
+            kinds.count { it == PersonaNotes.Kind.USER || it == PersonaNotes.Kind.REL }.takeIf { it > 0 }?.let { h.ok(com.opendroid.ai.core.alive.HerHealth.Part.FACTS, "i noted $it thing(s) about him or us") }
         }
         Applied(rewritten, added)
     }

@@ -172,6 +172,11 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(bottom = 32.dp)
         ) {
+            // Her self-check first (1.0.28): what stops her, in her words, with the one tap that fixes it.
+            item {
+                val healthConfig by viewModel.llmConfig.collectAsState()
+                HerHealthPanel(healthConfig, onAcceptHosted = { viewModel.acceptHostedDisclosure() })
+            }
             if (providerCredentialRecoveryState == ProviderCredentialRecoveryState.CredentialsMustBeReentered) {
                 item {
                     Card(
