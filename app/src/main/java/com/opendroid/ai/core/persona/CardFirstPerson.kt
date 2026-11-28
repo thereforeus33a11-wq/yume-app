@@ -18,7 +18,7 @@ object CardFirstPerson {
     /** Words after which "you" is the object ("tell you", "with you") and so becomes "me". */
     private val OBJECT_AFTER = setOf(
         "to", "for", "from", "with", "of", "about", "at", "by", "on", "in", "into", "like", "than", "without", "toward", "towards", "around", "after", "before", "behind", "over", "under",
-        "thank", "thanks", "love", "miss", "hate", "blame", "trust", "tell", "tells", "told", "give", "gives", "gave", "show", "shows", "ask", "asks", "asked", "let", "lets", "make", "makes", "made", "help", "helps", "hear", "hears", "see", "sees",
+        "love", "miss", "hate", "blame", "trust", "tell", "tells", "told", "give", "gives", "gave", "show", "shows", "ask", "asks", "asked", "let", "lets", "make", "makes", "made", "help", "helps", "hear", "hears", "see", "sees",
         "call", "calls", "bring", "brings", "take", "takes", "leave", "leaves", "keep", "keeps", "want", "wants", "need", "needs", "remind", "reminds", "hold", "holds", "stop", "stops",
         "wake", "wakes", "reach", "reaches", "send", "sends", "touch", "touches", "move", "moves", "pull", "pulls", "push", "pushes", "carry", "carries", "read", "reads", "get", "gets"
     )
@@ -62,6 +62,7 @@ object CardFirstPerson {
                     val prev = if (i > 0 && text.substring(words[i - 1].range.last + 1, m.range.first).isBlank()) words[i - 1].value.lowercase() else null
                     val next = if (i + 1 < words.size && text.substring(end, words[i + 1].range.first).isBlank()) words[i + 1].value.lowercase() else null
                     when {
+                        prev == "thank" || prev == "thanks" -> w
                         prev != null && prev in OBJECT_AFTER && next !in setOf("are", "were", "have", "do", "can", "will") -> cased(w, "me")
                         next == "are" -> { end = words[i + 1].range.last + 1; i++; cased(w, "i am") }
                         next == "were" -> { end = words[i + 1].range.last + 1; i++; cased(w, "i was") }

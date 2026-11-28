@@ -168,7 +168,11 @@ object BrainModels {
         ),
         Pick(
             "venice-uncensored-role-play",
-            "The most in voice, but a smaller model: it may drift from her card over a long prompt. Never thinks. Private tier."
+            "The same 24B family tuned further on roleplay and scene writing (4K out, FP8, $0.50/$2.00): the most in voice, but it leans to scene and narrator style, and it may drift from her card over a long prompt. Never thinks. Private tier."
+        ),
+        Pick(
+            "venice-uncensored-1-2",
+            "Venice's general 24B (Dolphin-Mistral base, Apache-2.0, 128K, 8K out, $0.20/$0.90): steered by the system prompt, with function calling and structured output, so it suits her tool and sense lines. Smaller than the rest, so watch a long prompt. Never thinks. Private tier."
         ),
         Pick(
             "kimi-k3",
