@@ -884,7 +884,15 @@ class OpenDroidService : Service() {
                 androidx.core.app.ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
             }
         }
-        if (type == ForegroundStart.NOT_STARTED) return false
+        if (type == ForegroundStart.NOT_STARTED) {
+            com.opendroid.ai.core.alive.HerHealth.fail(
+                com.opendroid.ai.core.alive.HerHealth.Part.SERVICE,
+                "Android refused to let my service run in the foreground" + (if (fromForeground) "" else " from the background") +
+                    ", so it stopped. Letting me out of battery optimisation helps."
+            )
+            return false
+        }
+        com.opendroid.ai.core.alive.HerHealth.ok(com.opendroid.ai.core.alive.HerHealth.Part.SERVICE, "my service runs in the foreground")
         cameraArm.held(ForegroundStart.holdsCamera(sdk, type, fromForeground))
         micHeld = ForegroundStart.holdsMicrophone(sdk, type, fromForeground)
         return true

@@ -111,12 +111,20 @@ class HabitRoutineEngine @Inject constructor(
                 minuteOfHour = minuteOfHour,
                 metadataJson = json.encodeToString(metadata)
             )
-            habitDao.insertEvent(entity)
+            val h = com.opendroid.ai.core.alive.HerHealth
+            try {
+                habitDao.insertEvent(entity)
 
-            // Trigger pattern detection every 10 events
-            val count = habitDao.getEventCount()
-            if (count % 10 == 0) {
-                detectRoutines()
+                // Trigger pattern detection every 10 events
+                val count = habitDao.getEventCount()
+                if (count % 10 == 0) {
+                    val found = detectRoutines()
+                    h.ok(h.Part.HABITS, "i have noticed $count app opens of yours; my last look found ${found.size} routine(s) (it takes the same apps at the same time on 3 days or more)")
+                } else if (h.get(h.Part.HABITS)?.ok != true || count % 50 == 0) {
+                    h.ok(h.Part.HABITS, "i have noticed $count app opens of yours so far")
+                }
+            } catch (e: Exception) {
+                h.fail(h.Part.HABITS, "i could not keep or read your app opens (${e.javaClass.simpleName})")
             }
         }
     }

@@ -44,11 +44,16 @@ class MindSwitch(
             // Her mind could not be made: the app's own routing stands in until a later look makes one. A kind only (I8).
             Log.w(TAG, "Her mind could not be started: ${e.javaClass.simpleName}")
             presence.expect(false)
+            com.opendroid.ai.core.alive.HerHealth.fail(
+                com.opendroid.ai.core.alive.HerHealth.Part.MIND,
+                "my mind could not be started (${e.javaClass.simpleName}); my service tries again at its next look"
+            )
             return Change.FAILED
         }
         // From here what he says or writes is hers as percepts, also across a mind that ends and is started again.
         presence.expect(true)
         watchPhone(true)
+        if (started) com.opendroid.ai.core.alive.HerHealth.ok(com.opendroid.ai.core.alive.HerHealth.Part.MIND, "my mind started")
         return if (started) Change.STARTED else Change.NONE
     }
 

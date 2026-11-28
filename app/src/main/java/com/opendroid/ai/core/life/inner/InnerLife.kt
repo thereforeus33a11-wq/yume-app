@@ -377,6 +377,7 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
         facts = if (all.size > MAX_FACTS) all.sortedByDescending { Episodes.strength(it, now) }.take(MAX_FACTS) else all
         drives = Drives.somethingNew(drives, now, learned = 0.6)
         traits = Traits.interested(traits, topic, 0.5, now)
+        com.opendroid.ai.core.alive.HerHealth.ok(com.opendroid.ai.core.alive.HerHealth.Part.FACTS, "i learned something from a look-up or a read")
         touched(now)
         }
     }

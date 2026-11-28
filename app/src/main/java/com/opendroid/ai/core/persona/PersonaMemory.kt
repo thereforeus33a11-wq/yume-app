@@ -284,6 +284,14 @@ class PersonaMemory @Inject constructor(
         // A mark said how she knew what a note said before: it does not say how she knows what it says now.
         if (written.keys.any { it in marks }) updateHow { it - written.keys }
         prune(justWritten = changes.mapTo(HashSet()) { it.storageKey })
+        // What she wrote is shown to him as written, by kind (1.0.28): a writer that never fires is seen.
+        if (written.isNotEmpty()) {
+            val kinds = changes.filter { it.storageKey in written }.map { it.kind }
+            val h = com.opendroid.ai.core.alive.HerHealth
+            h.ok(h.Part.NOTEBOOK, "i wrote ${written.size} note(s) in my notebook")
+            kinds.count { it == PersonaNotes.Kind.OPINION }.takeIf { it > 0 }?.let { h.ok(h.Part.OPINIONS, "i wrote down $it opinion(s) of mine") }
+            kinds.count { it == PersonaNotes.Kind.USER || it == PersonaNotes.Kind.REL }.takeIf { it > 0 }?.let { h.ok(h.Part.FACTS, "i noted $it thing(s) about him or us") }
+        }
         Applied(rewritten, added)
     }
 

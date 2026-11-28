@@ -2051,12 +2051,15 @@ class HerMind(
             if (running.tookCall) calledSinceBeat = true
             if (running.stirred) stirredSinceBeat = true
             // He is with her and her brain did not answer: he is shown why, once until her beats come back.
-            if (running.state == Tempo.State.WITH_HIM && !shownFailed) {
+            // 1.0.28: also when he wrote or spoke to her from anywhere else, so that a turn of his never goes unanswered without a word.
+            val hisTurn = running.state == Tempo.State.WITH_HIM || running.why == Tempo.Why.TYPED || running.tookToHer || running.tookCall
+            if (hisTurn && !shownFailed) {
                 shownFailed = true
                 guarded("show him her beat failed") { self.beatFailed(failure) }
             }
         } else if (!cut) {
             failuresInRow = 0
+            com.opendroid.ai.core.alive.HerHealth.ok(com.opendroid.ai.core.alive.HerHealth.Part.BRAIN, "my last beat came back")
             if (shownFailed) {
                 shownFailed = false
                 guarded("show him her beats are back") { self.beatsBack() }
@@ -2172,6 +2175,8 @@ class HerMind(
             MindLinkException.Kind.UNREACHED -> if (partway) "the connection to my brain dropped" else "nothing reached my brain: the network, or a stream that broke off"
             MindLinkException.Kind.OTHER -> "something failed on the way"
         }
+        // Shown to him too, in the Mind tab and Settings, with the host's status where it gave one (1.0.28): never only in her stream.
+        com.opendroid.ai.core.alive.HerHealth.fail(com.opendroid.ai.core.alive.HerHealth.Part.BRAIN, "my last beat did not go through: $why" + (failure.status?.let { " (status $it)" } ?: ""))
         timeline.tell(
             t,
             when {

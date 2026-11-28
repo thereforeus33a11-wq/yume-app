@@ -118,7 +118,14 @@ class HerClockReceiver : BroadcastReceiver() {
         if (ring == Ring.NONE) return
         // His Stop first (I17): while she sleeps by it, or before his first unlock, nothing of hers
         // starts and nothing wakes the phone for her again; her clock and her heartbeat are taken off.
-        if (HerStart.mayStart(context, ring.path) != StartGate.Decision.GO) {
+        val decision = HerStart.mayStart(context, ring.path)
+        if (decision != StartGate.Decision.GO) {
+            if (decision == StartGate.Decision.ASLEEP) {
+                com.opendroid.ai.core.alive.HerHealth.fail(
+                    com.opendroid.ai.core.alive.HerHealth.Part.SERVICE,
+                    "my alarm rang, but I am asleep by a stop that looks like yours, so I took my alarms off until you open me"
+                )
+            }
             Heartbeat.off(context)
             HerClock.ringIntent(context).let { (context.getSystemService(AlarmManager::class.java))?.cancel(it) }
             return
@@ -153,6 +160,10 @@ class HerClockReceiver : BroadcastReceiver() {
             OpenDroidService.start(context)
         } catch (e: Exception) {
             Log.w(TAG, "Her clock could not start her service: ${e.javaClass.simpleName}")
+            com.opendroid.ai.core.alive.HerHealth.fail(
+                com.opendroid.ai.core.alive.HerHealth.Part.SERVICE,
+                "my alarm rang but Android would not let me start my service again (${e.javaClass.simpleName}). Letting me out of battery optimisation helps."
+            )
         }
     }
 
