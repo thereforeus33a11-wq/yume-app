@@ -31,7 +31,13 @@ import kotlin.math.pow
  */
 class SupertonicVoice(private val context: Context) : VoiceSource {
 
-    private class Engine(val tts: OfflineTts, val style: HerSupertonicStyle.Params, val breathing: Breathing?, val kana: KanaText?)
+    private class Engine(
+        val tts: OfflineTts,
+        val style: HerSupertonicStyle.Params,
+        val breathing: Breathing?,
+        val kana: KanaText?,
+        val sounds: Nonverbal.Sounds?,
+    )
 
     private val lock = Any()
     private val inUse = Any()
@@ -74,7 +80,10 @@ class SupertonicVoice(private val context: Context) : VoiceSource {
                     val dict = runCatching { context.assets.open("${OwnVoice.ASSETS}/${OwnVoice.CMUDICT}").use(CmuDict::load) }.getOrDefault(emptyMap())
                     KanaText { dict[it] }
                 } else null
-                engine = Engine(tts, style, bank?.let { Breathing(it, tts.sampleRate()) }, kana)
+                // Her laugh and sigh, cut from the clips he gave (assets/supertonic/nonverbal): played where the line
+                // has one, in place of the model's own expression tags (which it takes only now and then).
+                val sounds = Nonverbal.load({ name -> context.assets.open("${HerSupertonicStyle.ASSETS}/${Nonverbal.DIR}/$name").use { it.readBytes() } }, tts.sampleRate())
+                engine = Engine(tts, style, bank?.let { Breathing(it, tts.sampleRate()) }, kana, sounds)
                 true
             } catch (e: Throwable) {
                 Log.w(TAG, "The voice pack could not be loaded; her own voice speaks: ${e.javaClass.simpleName}")
@@ -117,6 +126,14 @@ class SupertonicVoice(private val context: Context) : VoiceSource {
     }
 
     private fun say(e: Engine, text: String, speed: Float): FloatArray {
+        val sounds = e.sounds
+        if (sounds == null || !Nonverbal.has(text)) return speak(e, text, speed)
+        val words = Nonverbal.strip(text)
+        val body = if (words.any(Char::isLetterOrDigit)) speak(e, words, speed) else FloatArray(0)
+        return Nonverbal.splice(body, sounds, sigh = Nonverbal.SIGH in text, laugh = Nonverbal.LAUGH in text, rate = e.tts.sampleRate(), gain = e.style.gain)
+    }
+
+    private fun speak(e: Engine, text: String, speed: Float): FloatArray {
         val s = e.style
         // Pitch moves by drawing the sound a little faster than it was made, so it is made that much slower first.
         val k = 2.0.pow(s.pitchSemitones / 12.0).toFloat()

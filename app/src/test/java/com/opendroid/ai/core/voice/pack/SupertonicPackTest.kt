@@ -94,3 +94,27 @@ class SupertonicPackTest {
         assertEquals("ユーペイ。", SupertonicPack.accented("you pay.") { "ユー ペイ。" })
     }
 }
+
+class NonverbalTest {
+    @Test fun tagsComeOffTheWords() {
+        assertEquals("so slow", Nonverbal.strip("so slow <laugh> <laugh> <laugh>"))
+        assertTrue(Nonverbal.has("<sigh> <sigh> fine"))
+        assertFalse(Nonverbal.has("fine"))
+    }
+
+    @Test fun theSighGoesBeforeAndTheLaughAfter() {
+        val s = Nonverbal.Sounds(laugh = FloatArray(10) { 0.5f }, sigh = FloatArray(6) { -0.5f })
+        val body = FloatArray(20) { 0.2f }
+        val out = Nonverbal.splice(body, s, sigh = true, laugh = true, rate = 100, gain = 1f)
+        assertEquals(6 + 8 + 20 + 8 + 10, out.size)
+        assertTrue(out[0] < 0f)
+        assertTrue(out.last() > 0f)
+        // Each sound sits under the level of her words.
+        assertTrue(Nonverbal.rms(out.copyOfRange(out.size - 10, out.size)) < Nonverbal.rms(body))
+    }
+
+    @Test fun aLaughAloneIsJustTheLaugh() {
+        val s = Nonverbal.Sounds(laugh = FloatArray(10) { 0.5f }, sigh = FloatArray(6))
+        assertEquals(10, Nonverbal.splice(FloatArray(0), s, sigh = false, laugh = true, rate = 100, gain = 1f).size)
+    }
+}

@@ -39,4 +39,5 @@ docs/superpowers/
 /app/src/main/assets/her_refs/
 # The voice pack's breaths, cut from the owner's clips (1.0.26, voice-analysis/cut_nonverbal.py): in the APK, not in the patch.
 /app/src/main/assets/supertonic/breaths/
+/app/src/main/assets/supertonic/nonverbal/
 /.kotlin/
