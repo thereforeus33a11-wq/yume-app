@@ -918,4 +918,26 @@ class PersonaMemoryTest {
         override fun getAllDecrypted(): Map<String, String> = emptyMap()
         override fun clearAll(): Boolean = true
     }
+    @Test
+    fun `old notes that say i have no thumb or hands are superseded once and nothing else is touched`() = runBlocking {
+        personaMemory.apply(
+            listOf(
+                Note(Kind.ME, "thumb", "i dont have a thumb like he does, i cant scroll or tap anything"),
+                Note(Kind.OPINION, "text", "im just text, i can only talk"),
+                Note(Kind.ME, "model", "i have no hands on my model, he builds it"),
+                Note(Kind.ME, "boots", "boots that sink are a crime"),
+                Note(Kind.USER, "hands", "he says he has no hands for the piano")
+            )
+        )
+        assertEquals(2, personaMemory.supersedeSelfLimits())
+        val keys = personaMemory.notes().map { it.key }.toSet()
+        assertEquals(setOf("model", "boots", "hands"), keys)
+        // They are kept (as older versions), never deleted, and never offered back as ones i let go.
+        assertEquals(2, personaMemory.archiveCount())
+        assertTrue(personaMemory.restorableKeys().isEmpty())
+        // Once: a note written later is not looked at again.
+        personaMemory.apply(listOf(Note(Kind.ME, "late", "i have no thumb")))
+        assertEquals(0, personaMemory.supersedeSelfLimits())
+        assertTrue(personaMemory.notes().any { it.key == "late" })
+    }
 }
