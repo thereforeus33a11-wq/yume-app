@@ -2417,7 +2417,9 @@ class HerMind(
      * What a fold beat of hers comes to. [written] is what she finished in it; [failed]: her brain was not reached for
      * it, or the call broke off.
      */
-    private suspend fun foldWindow(running: Running, written: String, failed: Boolean, t: Long) {
+    private suspend fun foldWindow(running: Running, writtenRaw: String, failed: Boolean, t: Long) {
+        // What i once said of myself that is not so is not folded into what i keep ([SelfLimits]).
+        val written = com.opendroid.ai.core.persona.SelfLimits.withoutDenials(writtenRaw)
         if (running.cut) {
             // It gave way to him: nothing was folded or thinned, all of it is in front of her as it was, and she was told.
             lastLargeAt = t

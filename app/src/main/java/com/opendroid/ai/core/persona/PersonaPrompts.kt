@@ -754,7 +754,9 @@ object PersonaPrompts {
          * Her own voice sections of her card, word for word ([PersonaVoice.reminder]), put at the very end, nearest to what she
          * writes: a voice placed only near the top of a long prompt slips. Empty leaves it out.
          */
-        voiceReminder: String = ""
+        voiceReminder: String = "",
+        /** Whether my hands (the accessibility service) are connected now ([com.opendroid.ai.core.life.phone.HerHands]); null where unknown. */
+        hands: Boolean? = null
     ): String {
         // What she is told about his screen is what the app really does with it. It is said
         // about her: no line of her prompt speaks of a model that writes her replies, as
@@ -771,7 +773,7 @@ object PersonaPrompts {
                     "When he says \"read my screen\" with another app in front, a screenshot comes to me " +
                     "with that message and i look myself. This chat's own window is never captured. " +
                     "When no screenshot can be taken, the app's own reader reads the screen to him itself. " +
-                    "On his phone i scroll, tap, type and go back myself, through a >> command or a << go: line; the lines below say whether my hands there are connected."
+                    "On his phone i scroll, tap, type and go back myself, through a >> command or a << go: line."
             else ->
                 "- No picture of his screen comes with this reply. When he says \"read my screen\", " +
                     "the app reads the screen and shows him what it found; it is among the app's lines below " +
@@ -844,6 +846,8 @@ object PersonaPrompts {
             }
             // Whatever she can do on the phone, and in a moment of her own as well: her body is not built here.
             append(BUILD_LINE)
+            // My hands, on every turn and every route: my thumb on his screen, or the plain reason it is off.
+            com.opendroid.ai.core.life.phone.HerHands.line(hands)?.let { append("- ").append(it).append('\n') }
             ownFacts.forEach { append("- ").append(it).append('\n') }
             // Nothing runs from a step of an outing: what plans and messages go by is not said there.
             if (!onOuting) {
@@ -1222,8 +1226,10 @@ object PersonaPrompts {
             val text = when {
                 isOwner -> ownerText(message, rows.subList(index + 1, rows.size))
                 forNotebook && readOffScreen(message) -> SCREEN_REPLY_LABEL + message.text.trim()
-                else -> message.text.trim()
+                // What i once said of myself that is not so (no thumb, no hands) is not read back to me; it stays stored.
+                else -> SelfLimits.withoutDenials(message.text.trim())
             }
+            if (text.isBlank()) continue
             // His row leaves here with its label in the text and no badge, so that
             // shaping the result once more does not label it a second time.
             talk += message.copy(text = text, modelBadge = if (isOwner) null else message.modelBadge)

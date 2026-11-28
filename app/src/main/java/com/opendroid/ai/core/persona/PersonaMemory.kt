@@ -418,6 +418,28 @@ class PersonaMemory @Inject constructor(
     }
 
     /**
+     * Once (1.0.24): a note of mine that says i have no thumb or hands, cannot touch or type on his phone, or am only
+     * text ([SelfLimits]) is superseded: it goes to my archive as an older version ([REPLACED], so it is never one i
+     * let go and never one that comes back), and my page no longer says it. Nothing of his is touched, and a note
+     * about him is never looked at. True once done; the marker is written last, so a break part-way runs it again.
+     */
+    suspend fun supersedeSelfLimits(): Int = writeLock.withLock {
+        if (memoryRepository.getMemory(SELF_LIMITS_KEY) != null) return@withLock 0
+        val marks = how()
+        val gone = HashSet<String>()
+        for (row in noteRows()) {
+            val note = PersonaNotes.fromStorage(row.key, row.value) ?: continue
+            if (note.kind == PersonaNotes.Kind.USER || note.kind == PersonaNotes.Kind.REL) continue
+            if (!SelfLimits.any(note.text)) continue
+            letGo(row, REPLACED, marks[row.key])
+            gone += row.key
+        }
+        if (gone.any { it in marks }) updateHow { it - gone }
+        memoryRepository.saveMemory(Memory(SELF_LIMITS_KEY, "1", MemoryType.SEMANTIC))
+        gone.size
+    }
+
+    /**
      * Brings the note under [storageKey] back from her archive: the newest version of it
      * that has not been brought back yet, with the mark she had given it. Only into a key
      * that is free: a note she has under it now is never written over from here. True
@@ -812,6 +834,7 @@ class PersonaMemory @Inject constructor(
         /** How she feels ([PersonaMood]), and her marks of how she knows a thing. */
         private const val MOOD_KEY = "${META_PREFIX}mood"
         private const val HOW_KEY = "${META_PREFIX}how"
+        private const val SELF_LIMITS_KEY = "${META_PREFIX}selflimits1"
         private const val AFFECT_KEY = "${META_PREFIX}affect"
 
         /** Her archive: one row for each version of a note that left her page, under its key and the time it was written. */

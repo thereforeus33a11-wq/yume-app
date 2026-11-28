@@ -433,6 +433,7 @@ class PersonaEngine @Inject constructor(
         return PersonaPrompts.chatSystemPrompt(
             card = store.card(),
             voiceReminder = PersonaVoice.reminder(store.card(), owner),
+            hands = com.opendroid.ai.core.life.phone.HerHands.connected(),
             ownerName = owner,
             // The pages of her files that are about him follow the same rule as her notes about him.
             // A step of an outing of hers carries none: what is in front of her there is the page she is on.
@@ -2633,6 +2634,8 @@ class PersonaEngine @Inject constructor(
                 val seed = store.seedNotes()
                 memory.seedIfNeeded(seed)
                 memory.refreshStartingNotes(seed, store.previousSeedNotes())
+                // 1.0.24: what i once wrote of myself that is not so (no thumb, no hands) is superseded, once.
+                memory.supersedeSelfLimits()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
