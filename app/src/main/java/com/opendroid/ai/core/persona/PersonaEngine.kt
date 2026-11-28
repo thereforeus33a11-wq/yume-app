@@ -560,6 +560,9 @@ class PersonaEngine @Inject constructor(
             // Every app line is given its age: it says what was true then, not now.
             nowMillis = clock()
         )
+        com.opendroid.ai.core.life.inner.InnerLife.current?.seedLines(
+            shaped.dialogue.filter { it.sender != ChatMessage.Sender.USER }.map { it.text }
+        )
         val systemPrompt = chatSystemPrompt(
             config = config,
             relevantContext = readForHim,
@@ -1642,6 +1645,9 @@ class PersonaEngine @Inject constructor(
             holdBackPrivateResults = heldBack,
             nowMillis = nowMillis,
             activityMaxAgeMillis = PersonaOwnTime.MAX_APP_LINE_AGE_MILLIS
+        )
+        com.opendroid.ai.core.life.inner.InnerLife.current?.seedLines(
+            shaped.dialogue.filter { it.sender != ChatMessage.Sender.USER }.map { it.text }
         )
         val dialogue = shaped.dialogue.map { it.copy(imageBase64 = null, moreImagesBase64 = emptyList(), audioBase64 = null) }
         val lastThoughts = if (heldBack) "" else thoughts.latest().takeLast(2).joinToString("\n") { it.text }

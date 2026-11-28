@@ -51,6 +51,7 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
     private var drives = Drives.State()
     private var traits = Traits.State()
     private var phrases: Map<String, Idiolect.Phrase> = emptyMap()
+    private val SEED_BELOW = 10
     private var ownLines: List<OwnLines.Line> = emptyList()
     private var apps: Map<String, Experience.App> = emptyMap()
     private var identity = Attention.Identity()
@@ -334,6 +335,22 @@ class InnerLife(private val dir: File?, private val clock: () -> Long = System::
         phrases = Idiolect.said(phrases, text, now)
         val r = affect()
         ownLines = OwnLines.kept(ownLines, text, r?.arousal ?: 0.3, r?.valence ?: 0.0, now)
+        touched(now)
+    }
+
+    /**
+     * Her earlier lines to him ([texts], oldest first), taken in once while few of her own are kept, so that her own
+     * voice has something to come back from before she has said much since this version. How she felt then was not
+     * kept: only how loud the line is, by [InnerSpeech.intensity], so that the quiet ones come back for quiet.
+     */
+    fun seedLines(texts: List<String>, now: Long = clock()) = synchronized(lock) {
+        ensure()
+        if (ownLines.size >= SEED_BELOW) return@synchronized
+        var out = ownLines
+        texts.takeLast(OwnLines.KEEP).forEachIndexed { i, t ->
+            out = OwnLines.kept(out, t, InnerSpeech.intensity(t), 0.0, now - (texts.size - i) * 60_000L)
+        }
+        ownLines = out
         touched(now)
     }
 

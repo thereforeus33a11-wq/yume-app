@@ -2321,6 +2321,10 @@ class AgentLoop @Inject constructor(
                     nowMillis = System.currentTimeMillis()
                 )
                 lastMsgs = shaped.dialogue
+                // Her own earlier lines, for her voice to come back from by how she feels (kept once, while few are).
+                if (personaOn) com.opendroid.ai.core.life.inner.InnerLife.current?.seedLines(
+                    shaped.dialogue.filter { it.sender != ChatMessage.Sender.USER }.map { it.text }
+                )
                 // Whether this is her first reply is asked of the whole chat, and what he
                 // is talking about of his newest message alone: neither can be read off
                 // the few rows above, where a command of his is merged into his turn.
