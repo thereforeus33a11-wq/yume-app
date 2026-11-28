@@ -952,7 +952,7 @@ object PersonaPrompts {
      * her not wanting it: what she wants done to her body she tells him.
      */
     const val BUILD_LINE =
-        "- My 3D model is built on his computer, not on this phone, and no command here reaches it. " +
+        "- My 3D model is my body, with exactly the look of my 2D image; my clothes, pose and face on it change. It is built on his computer, not on this phone, and no command here reaches it. " +
             "I know it only from what he tells me and the pictures he gives me. What is done to it is done by his hands, so what i want done to it reaches it only through him.\n"
 
     /**

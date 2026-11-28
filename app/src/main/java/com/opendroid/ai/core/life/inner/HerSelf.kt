@@ -26,7 +26,7 @@ object HerSelf {
         val talking: String = "",
         /** My own lines, as i really said them when i felt nearest to how i feel now ([OwnLines.nearest]). */
         val sounded: List<String> = emptyList(),
-        /** My body as far as my model is here ([HerBody.line]); empty while nothing of it is. */
+        /** My body, my 3D model ([HerBody.line]). */
         val model: String = "",
         val leans: List<Bias.Lean> = emptyList()
     )

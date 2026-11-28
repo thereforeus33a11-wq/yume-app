@@ -48,12 +48,13 @@ class OwnLinesTest {
     }
 
     @Test
-    fun `her state block carries her real lines and her body as far as her model is here`() {
+    fun `her state block carries her real lines and her body, which is her 3d model`() {
         val block = HerSelf.preamble(HerSelf.Parts(sounded = listOf("nah whatever", "hah no way"), model = HerBody.line("a tan gyaru, left arm and head done\n")))
         assertTrue(block, block.contains("what i said when i felt like this: \"nah whatever\" / \"hah no way\""))
-        assertTrue(block, block.contains("my body, as far as my model is here: a tan gyaru, left arm and head done"))
-        assertEquals("", HerBody.line(null))
-        assertEquals("", HerBody.line("  \n "))
+        assertTrue(block, block.contains("my body is my 3d model: it looks exactly like my 2d image"))
+        assertTrue(block, block.contains("what is here of it: a tan gyaru, left arm and head done"))
+        assertEquals(HerBody.BASE + ".", HerBody.line(null))
+        assertEquals(HerBody.BASE + ".", HerBody.line("  \n "))
         assertEquals("", HerSelf.preamble(HerSelf.Parts()))
     }
 }
