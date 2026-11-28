@@ -229,15 +229,15 @@ class LookOnlyTest {
             assertEquals(Verdict.Allowed, LookOnly.typing(field))
             assertEquals(Verdict.Allowed, LookOnly.strict(field, screen))
         }
-        // 1.0.16: a comment box, a message box: hers to write in (changed on purpose: search box only before).
+        // 1.0.28: a comment box, a message box: her words there are held as a draft for him (changed on purpose: hers to write in from 1.0.16).
         for (field in listOf(comment, message)) {
             assertFalse(LookOnly.isSearchField(field))
-            assertEquals(Verdict.Allowed, LookOnly.typing(field))
+            assertEquals(Verdict.Refused(Act.TYPING), LookOnly.typing(field))
             assertEquals(Verdict.Allowed, LookOnly.tap(field, screen))
         }
-        // 1.0.18: a password box is hers to type into, except his lock or security in Settings.
-        assertEquals(Verdict.Allowed, LookOnly.typing(password))
-        assertEquals(Verdict.Allowed, LookOnly.tap(password, screen))
+        // 1.0.28: a password box is a sign-in, held for him (changed on purpose); his lock or security in Settings stays his.
+        assertEquals(Verdict.Refused(Act.PASSWORD), LookOnly.typing(password))
+        assertEquals(Verdict.Refused(Act.PASSWORD), LookOnly.tap(password, screen))
         assertEquals(Verdict.Refused(Act.CONSENT), LookOnly.typing(password, Screen("com.android.settings", 1080, 2520, listOf(password))))
         assertEquals(Verdict.Refused(Act.CONSENT), LookOnly.tap(password, Screen("com.android.settings", 1080, 2520, listOf(password))))
         assertEquals(Verdict.Refused(Act.TYPING), LookOnly.typing(button(desc = "Search")))
@@ -278,14 +278,21 @@ class LookOnlyTest {
     }
 
     @Test
-    fun `1_0_18 - a like, a buy and a sign-in are hers to tap - a permission, his lock, a reset and an uninstall stay his`() {
+    fun `1_0_28 - a like, a buy and a sign-in are held as drafts - a permission, his lock, a reset and an uninstall stay his`() {
         val screen = Screen("com.zhiliaoapp.musically", 1080, 2520, emptyList())
+        // 1.0.28 (changed on purpose: hers to tap from 1.0.16 to 1.0.27): each acts in public as him, so it is refused and held.
         for (label in listOf("Like", "Follow", "Reply", "Post", "Send", "Share", "Save")) {
-            assertEquals(label, Verdict.Allowed, LookOnly.tap(ScreenNode(desc = label, bounds = Box(900, 1200, 1000, 1300), clickable = true), screen))
+            val verdict = LookOnly.tap(ScreenNode(desc = label, bounds = Box(900, 1200, 1000, 1300), clickable = true), screen)
+            assertTrue(label, verdict is Verdict.Refused && verdict.act in LookOnly.HELD)
+            assertTrue(label, LookOnly.told((verdict as Verdict.Refused).act).contains("i hold it as a draft for him to approve"))
         }
-        // 1.0.18: a buy and a sign-in are hers; a permission or his lock is not.
-        assertEquals(Verdict.Allowed, LookOnly.tap(ScreenNode(text = "Buy now", bounds = Box(100, 1200, 400, 1300), clickable = true), screen))
-        assertEquals(Verdict.Allowed, LookOnly.tap(ScreenNode(text = "Log in", bounds = Box(100, 1400, 400, 1500), clickable = true), screen))
+        val buy = LookOnly.tap(ScreenNode(text = "Buy now", bounds = Box(100, 1200, 400, 1300), clickable = true), screen)
+        assertTrue(buy is Verdict.Refused && buy.act in LookOnly.HELD)
+        assertEquals(Verdict.Refused(Act.SIGN_UP), LookOnly.tap(ScreenNode(text = "Log in", bounds = Box(100, 1400, 400, 1500), clickable = true), screen))
+        assertEquals(Verdict.Refused(Act.SIGN_UP), LookOnly.tap(ScreenNode(text = "Create account", bounds = Box(100, 1400, 400, 1500), clickable = true), screen))
+        assertEquals(Verdict.Refused(Act.SIGN_UP), LookOnly.tap(ScreenNode(text = "新規登録", bounds = Box(100, 1400, 400, 1500), clickable = true), screen))
+        // Looking stays hers.
+        assertEquals(Verdict.Allowed, LookOnly.tap(ScreenNode(text = "Comments", bounds = Box(100, 1400, 400, 1500), clickable = true), screen))
         val settings = Screen("com.android.settings", 1080, 2520, emptyList())
         assertEquals(Verdict.Allowed, LookOnly.tap(ScreenNode(text = "Display", bounds = Box(0, 400, 1080, 500), clickable = true), settings))
         assertEquals(Verdict.Allowed, LookOnly.tap(ScreenNode(text = "Sounds and vibration", bounds = Box(0, 500, 1080, 600), clickable = true), settings))
