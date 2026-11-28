@@ -91,5 +91,6 @@ class SupertonicPackTest {
         val conv = { t: String -> t.uppercase() }
         assertEquals("<sigh> <sigh> FINE. <laugh> <laugh> <laugh>", SupertonicPack.accented("<sigh> <sigh> fine. <laugh> <laugh> <laugh>", conv))
         assertEquals("OK", SupertonicPack.accented("ok", conv))
+        assertEquals("ユーペイ。", SupertonicPack.accented("you pay.") { "ユー ペイ。" })
     }
 }

@@ -100,7 +100,8 @@ object SupertonicPack {
         val rest = tagged.substring(lead.length)
         val trail = TRAILING_TAGS.find(rest)?.value.orEmpty()
         val words = rest.substring(0, rest.length - trail.length)
-        return (lead + convert(words) + trail).trim()
+        // Spaces between katakana words are read by the model as noise in Japanese: they go.
+        return (lead + convert(words).replace(" ", "") + trail).trim()
     }
 
     /** A piece of text as the codepoints her live track carries, and back ([com.opendroid.ai.core.voice.own.VoiceParts]). */
