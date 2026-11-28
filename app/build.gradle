@@ -22,8 +22,8 @@ android {
         buildConfigField "String", "SETTINGS_LABEL", '"Yume"'
         minSdk 26
         targetSdk 36
-        versionCode 27
-        versionName "1.0.26"
+        versionCode 28
+        versionName "1.0.27"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Her own voice: native code for the owner's phone (arm64) only. The sherpa-onnx
