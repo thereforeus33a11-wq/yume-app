@@ -20,7 +20,15 @@ object HerSupertonicStyle {
     const val STYLE = "her_style.bin"
     const val PARAMS = "her_voice.json"
 
-    data class Params(val styleFile: File, val pitchSemitones: Double, val speed: Float, val gain: Float, val steps: Int)
+    data class Params(
+        val styleFile: File,
+        val pitchSemitones: Double,
+        val speed: Float,
+        val gain: Float,
+        val steps: Int,
+        /** Her English in her accent (katakana, said as Japanese), as in her own voice; false: the model's own English. */
+        val accentedEnglish: Boolean = true,
+    )
 
     /** What the JSON says, with safe bounds. */
     fun parse(json: String, styleFile: File): Params {
@@ -31,6 +39,7 @@ object HerSupertonicStyle {
             speed = o.num("speed", 1.0).toFloat().coerceIn(0.7f, 1.4f),
             gain = o.num("gain", 1.0).toFloat().coerceIn(0.5f, 2.0f),
             steps = (o["steps"]?.jsonPrimitive?.intOrNull ?: 8).coerceIn(2, 16),
+            accentedEnglish = o["english"]?.jsonPrimitive?.content != "native",
         )
     }
 

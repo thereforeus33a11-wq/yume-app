@@ -10,6 +10,10 @@ import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
 import com.opendroid.ai.core.voice.own.BreathBank
 import com.opendroid.ai.core.voice.own.Breathing
+import com.opendroid.ai.core.voice.own.CmuDict
+import com.opendroid.ai.core.voice.own.GyaruProsody
+import com.opendroid.ai.core.voice.own.KanaText
+import com.opendroid.ai.core.voice.own.OwnVoice
 import com.opendroid.ai.core.voice.own.Resampler
 import com.opendroid.ai.core.voice.own.VoiceParts
 import com.opendroid.ai.core.voice.own.VoiceSource
@@ -27,7 +31,7 @@ import kotlin.math.pow
  */
 class SupertonicVoice(private val context: Context) : VoiceSource {
 
-    private class Engine(val tts: OfflineTts, val style: HerSupertonicStyle.Params, val breathing: Breathing?)
+    private class Engine(val tts: OfflineTts, val style: HerSupertonicStyle.Params, val breathing: Breathing?, val kana: KanaText?)
 
     private val lock = Any()
     private val inUse = Any()
@@ -65,7 +69,12 @@ class SupertonicVoice(private val context: Context) : VoiceSource {
                 )
                 // Her breaths for this voice, cut from the clips he gave (assets/supertonic/breaths); none if missing.
                 val bank = BreathBank.load({ name -> context.assets.open("${HerSupertonicStyle.ASSETS}/${BreathBank.DIR}/$name").use { it.readBytes() } }, tts.sampleRate())
-                engine = Engine(tts, style, bank?.let { Breathing(it, tts.sampleRate()) })
+                // Her accent: the same English-to-katakana reading as her own voice (its pronouncing dictionary).
+                val kana = if (style.accentedEnglish) {
+                    val dict = runCatching { context.assets.open("${OwnVoice.ASSETS}/${OwnVoice.CMUDICT}").use(CmuDict::load) }.getOrDefault(emptyMap())
+                    KanaText { dict[it] }
+                } else null
+                engine = Engine(tts, style, bank?.let { Breathing(it, tts.sampleRate()) }, kana)
                 true
             } catch (e: Throwable) {
                 Log.w(TAG, "The voice pack could not be loaded; her own voice speaks: ${e.javaClass.simpleName}")
@@ -94,8 +103,11 @@ class SupertonicVoice(private val context: Context) : VoiceSource {
         override val speakers: Int get() = 1
         override val breathing: Breathing? get() = e.breathing
 
-        override fun read(normalized: String): List<IntArray>? =
-            SupertonicPack.sentences(SupertonicPack.tagged(normalized)).takeIf { it.isNotEmpty() }
+        override fun read(normalized: String): List<IntArray>? {
+            val tagged = SupertonicPack.tagged(normalized)
+            val line = e.kana?.let { k -> SupertonicPack.accented(tagged) { GyaruProsody.apply(k.convert(it)) } } ?: tagged
+            return SupertonicPack.sentences(line).takeIf { it.isNotEmpty() }
+        }
 
         override fun make(codepoints: IntArray, speed: Float, sid: Int): FloatArray = say(e, SupertonicPack.text(codepoints), speed)
 

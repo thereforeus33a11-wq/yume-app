@@ -3,5 +3,6 @@
  "pitch_semitones": 1.0,
  "speed": 0.86,
  "gain": 0.8,
- "steps": 8
+ "steps": 8,
+ "english": "accented"
 }

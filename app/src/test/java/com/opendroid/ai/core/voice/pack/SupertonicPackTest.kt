@@ -86,4 +86,10 @@ class SupertonicPackTest {
     @Test fun aSighNeedsToStandAlone() {
         assertEquals("Haaappy now.", SupertonicPack.tagged("Haaappy now."))
     }
+
+    @Test fun herAccentLeavesTheTagsAlone() {
+        val conv = { t: String -> t.uppercase() }
+        assertEquals("<sigh> <sigh> FINE. <laugh> <laugh> <laugh>", SupertonicPack.accented("<sigh> <sigh> fine. <laugh> <laugh> <laugh>", conv))
+        assertEquals("OK", SupertonicPack.accented("ok", conv))
+    }
 }

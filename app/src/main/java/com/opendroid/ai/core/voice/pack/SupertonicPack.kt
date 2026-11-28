@@ -87,6 +87,22 @@ object SupertonicPack {
         return t.trim()
     }
 
+    private val LEADING_TAGS = Regex("""^(?:<sigh>\s*)+""")
+    private val TRAILING_TAGS = Regex("""(?:\s*<laugh>)+$""")
+
+    /**
+     * Her line with its words said the way she says English (her accent: each English word as katakana, through her
+     * own voice's [convert], with her sentence-end lift), the expression tags left as they are. Japanese passes
+     * through [convert] untouched, so the whole line is then said as Japanese.
+     */
+    fun accented(tagged: String, convert: (String) -> String): String {
+        val lead = LEADING_TAGS.find(tagged)?.value.orEmpty()
+        val rest = tagged.substring(lead.length)
+        val trail = TRAILING_TAGS.find(rest)?.value.orEmpty()
+        val words = rest.substring(0, rest.length - trail.length)
+        return (lead + convert(words) + trail).trim()
+    }
+
     /** A piece of text as the codepoints her live track carries, and back ([com.opendroid.ai.core.voice.own.VoiceParts]). */
     fun codepoints(text: String): IntArray = text.codePoints().toArray()
     fun text(codepoints: IntArray): String = String(codepoints, 0, codepoints.size)
