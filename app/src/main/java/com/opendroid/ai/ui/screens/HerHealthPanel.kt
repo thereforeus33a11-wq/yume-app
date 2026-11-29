@@ -1,6 +1,5 @@
 package com.opendroid.ai.ui.screens
 
-import android.annotation.SuppressLint
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
@@ -44,6 +43,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.opendroid.ai.core.alive.HerHealth
 import com.opendroid.ai.core.alive.HerSelfCheck
 import com.opendroid.ai.core.alive.PhoneHealth
+import com.opendroid.ai.core.service.HerPower
 import com.opendroid.ai.core.llm.HostedDisclosure
 import com.opendroid.ai.core.llm.ProviderCatalog
 import com.opendroid.ai.core.llm.RouteClassifier
@@ -91,6 +91,13 @@ fun HerHealthPanel(
         }
     }
     var keepAwake by remember { mutableStateOf(false) }
+    // The exemption row shows only while Android still optimises her battery (HerPower), and nothing once it is given.
+    val exempt by produceState(initialValue = HerPower.isExempt(context)) {
+        while (true) {
+            value = HerPower.isExempt(context)
+            delay(1_000)
+        }
+    }
     var notice by remember { mutableStateOf(false) }
     val problems = lines.count { it.problem }
     Column(
@@ -109,7 +116,11 @@ fun HerHealthPanel(
         lines.forEach { line ->
             Text((if (line.problem) "! " else "· ") + line.text, fontSize = 12.sp, color = if (line.problem) Amber else TextPrimary)
             when (line.fix) {
-                HerSelfCheck.Fix.BATTERY -> TextButton(onClick = { keepAwake = true }) { Text("Let me run with the screen off", fontSize = 12.sp) }
+                HerSelfCheck.Fix.BATTERY -> if (!exempt) {
+                    TextButton(onClick = { HerPower.exemptionRequest(context)?.let { runCatching { context.startActivity(it) } } }) {
+                        Text("画面を消しても動けるようにして · Let me run with the screen off", fontSize = 12.sp)
+                    }
+                }
                 HerSelfCheck.Fix.HOSTED_NOTICE -> TextButton(onClick = { notice = true }) { Text("Read the notice", fontSize = 12.sp) }
                 HerSelfCheck.Fix.HANDS -> TextButton(onClick = { open(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Accessibility settings", fontSize = 12.sp) }
                 HerSelfCheck.Fix.OPEN_APP_INFO -> TextButton(onClick = { open(context, appInfo(context)) }) { Text("Open my app info", fontSize = 12.sp) }
@@ -117,7 +128,7 @@ fun HerHealthPanel(
                 null -> Unit
             }
         }
-        if (lines.none { it.fix == HerSelfCheck.Fix.BATTERY }) {
+        if (exempt || lines.none { it.fix == HerSelfCheck.Fix.BATTERY }) {
             TextButton(onClick = { keepAwake = true }) { Text("Battery and sleeping apps", fontSize = 12.sp) }
         }
     }
@@ -160,11 +171,12 @@ fun KeepMeAwakeScreen(onClose: () -> Unit) {
                     else "Android is optimising my battery. With the screen off or the phone folded it can stop me and hold my alarms, so I cannot think, answer you or write. One tap asks Android to let me run.",
                     fontSize = 14.sp, color = if (exempt == true) TextPrimary else Amber
                 )
-                Button(
-                    onClick = { open(context, askToIgnoreBatteryOptimizations(context)) },
-                    enabled = exempt != true,
-                    modifier = Modifier.fillMaxWidth().height(56.dp)
-                ) { Text(if (exempt == true) "Done" else "Allow me to run in the background") }
+                if (exempt != true) {
+                    Button(
+                        onClick = { HerPower.exemptionRequest(context)?.let { runCatching { context.startActivity(it) } } },
+                        modifier = Modifier.fillMaxWidth().height(56.dp)
+                    ) { Text("Allow me to run in the background") }
+                }
                 Text(
                     "On a Samsung phone also: Settings > Battery > Background usage limits > Never sleeping apps, and add me. " +
                         "Samsung's Device care and cleaners can stop me in a way that looks like you stopped me.",
@@ -206,12 +218,6 @@ fun selfCheckFacts(context: Context, config: LLMConfig, entries: Map<HerHealth.P
         entries = entries
     )
 }
-
-@SuppressLint("BatteryLife")
-private fun askToIgnoreBatteryOptimizations(context: Context): Intent =
-    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-        data = Uri.fromParts("package", context.packageName, null)
-    }
 
 private fun appInfo(context: Context): Intent =
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply { data = Uri.fromParts("package", context.packageName, null) }

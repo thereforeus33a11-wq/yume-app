@@ -106,6 +106,9 @@ object PersonaLibraryText {
     const val OWNER_LOWERCASE_PLACEHOLDER = "{{owner_lc}}"
 
     private const val MAX_PAGE_CHARS = 2200
+
+    /** The least a page may be after the sweep and still be one. */
+    private const val MIN_PAGE_CHARS = 12
     private const val MAX_PAGES = 6
 
     /** A word found on more than this share of all pages says nothing about any one of them. */
@@ -371,8 +374,11 @@ object PersonaLibraryText {
         if (!namesTheBuried(text)) return text
         val bullet = BULLET.find(text)?.value.orEmpty()
         val sentences = text.removePrefix(bullet).trim().split(SENTENCE_END)
-        if (namesTheBuried(sentences.first())) return null
-        return bullet + sentences.filterNot { namesTheBuried(it) }.joinToString(" ")
+        // The opening sentence of a section is often the one that names it: the ones behind
+        // it stay, and only a line with nothing left goes.
+        val kept = sentences.filterNot { namesTheBuried(it) }
+        if (kept.isEmpty()) return null
+        return bullet + kept.joinToString(" ")
     }
 
     /**
@@ -507,7 +513,8 @@ object PersonaLibraryText {
             val parts = splitLong(buffer)
             parts.forEachIndexed { number, part ->
                 val text = part.joinToString("\n").trim()
-                if (text.length < 40) return@forEachIndexed
+                // A page the sweep has pared down to a line or two is still a page: only an empty one goes.
+                if (text.length < MIN_PAGE_CHARS) return@forEachIndexed
                 out += Page(
                     file = file,
                     heading = if (parts.size > 1 && number > 0) "$name (${number + 1})" else name,

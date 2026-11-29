@@ -121,6 +121,13 @@ class PersonaEngine @Inject constructor(
     )
     private val reflecting = AtomicBoolean(false)
 
+    /**
+     * How many notebook passes in a row were due and came to nothing, for the floor of
+     * [PersonaNotebookTalk.isDue]: a pass that keeps dying is forced through rather than
+     * waiting for the talk to earn another. In memory only.
+     */
+    @Volatile private var starvedPasses = 0
+
     // 1.0.19: how she is (AffectModel), kept in memory for her prompts, which read it without waiting, and stored after each change.
     private val affectState = java.util.concurrent.atomic.AtomicReference(AffectModel.State())
 
@@ -842,13 +849,16 @@ class PersonaEngine @Inject constructor(
                         turn.take(HerTurn.Holder.NOTEBOOK_PASS, givesWayInSleep = givesWayInSleep) {
                             try {
                 val unread = unreadRows(memory.lastReflectionAt())
-                if (PersonaNotebookTalk.isDue(unread) || (catchUp && unread.isNotEmpty())) {
+                if (PersonaNotebookTalk.isDue(unread, starvedPasses) || (catchUp && unread.isNotEmpty())) {
                     val page = PersonaNotebookTalk.page(unread)
                     if (reflect(page)) {
+                        starvedPasses = 0
                         // The newest row the pass was given: what the page had no room
                         // for, and a reply stored while it ran, still count next time.
                         memory.recordReflection(page.readUpTo)
                         memory.dropLeftBehind(page.readUpTo)
+                    } else {
+                        starvedPasses++
                     }
                 }
                             } catch (cut: HerTurn.Cut) {
@@ -859,7 +869,8 @@ class PersonaEngine @Inject constructor(
                             }
                         }
                     } catch (cut: HerTurn.Cut) {
-                        // Told above; what it would have read stays for her next pass.
+                        // Told above; what it would have read stays for her next pass, which is forced next time.
+                        starvedPasses++
                     }
                 }
             } catch (e: CancellationException) {

@@ -98,12 +98,27 @@ internal object PersonaNotebookTalk {
     fun replies(rows: List<SessionMessage>): Int =
         rows.groupBy({ it.sessionId }, { it.message }).values.sumOf { PersonaEngine.repliesSince(it, Long.MIN_VALUE) }
 
+    /** How many rows of her talk, at least, make a pass due on their own: her own lines count, not only replies. */
+    const val TALK_ROWS_PER_PASS = 12
+
+    /** How many passes in a row that were due and came to nothing make the next one forced. */
+    const val STARVED_PASSES = 3
+
     /**
-     * Whether a pass is due over [rows], everything that is unread: enough replies of
-     * hers are among them, or so many rows are waiting that one look could not hold more.
+     * Whether a pass is due over [rows], everything that is unread: enough of her talk is
+     * among them, or so many rows are waiting that one look could not hold more, or
+     * [starved] passes in a row were due and came to nothing.
+     *
+     * Her talk is counted, not only her replies. A reply is a row of hers that answers him
+     * ([PersonaEngine.repliesSince]); what she writes in her own time and in her stream has
+     * no row of his before it, and counted by replies alone a night of her own beats made no
+     * pass due and was never written down. Rows that are not talk still count for nothing.
      */
-    fun isDue(rows: List<SessionMessage>): Boolean =
-        replies(rows) >= PersonaEngine.REPLIES_PER_REFLECTION || rows.size >= ROWS_PER_LOOK
+    fun isDue(rows: List<SessionMessage>, starved: Int = 0): Boolean =
+        replies(rows) >= PersonaEngine.REPLIES_PER_REFLECTION ||
+            rows.count { isTalk(it.message) } >= TALK_ROWS_PER_PASS ||
+            rows.size >= ROWS_PER_LOOK ||
+            (starved >= STARVED_PASSES && rows.any { isTalk(it.message) })
 
     /**
      * One page of unread rows. [rows] are in the order they were written; [readUpTo] is

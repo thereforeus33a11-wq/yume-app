@@ -589,6 +589,7 @@ class OpenDroidService : Service() {
             while (true) {
                 // A mind whose loop ended by itself is started again here, on the main thread as the settings' look does.
                 mainHandler.post { applyMind(personaActive) }
+                holdForHerOwnWork()
                 pushHeartbeat()
                 applyEars()
                 kotlinx.coroutines.withTimeoutOrNull(EARS_LOOK_MILLIS) { earsNudge.receive() }
@@ -895,6 +896,12 @@ class OpenDroidService : Service() {
                 "Android refused to let my service run in the foreground" + (if (fromForeground) "" else " from the background") +
                     ", so it stopped. Letting me out of battery optimisation helps."
             )
+            if (!HerPower.isExempt(this)) {
+                com.opendroid.ai.core.alive.HerHealth.fail(
+                    com.opendroid.ai.core.alive.HerHealth.Part.SERVICE,
+                    "i am still under battery optimisation, and that is what stops me."
+                )
+            }
             return false
         }
         com.opendroid.ai.core.alive.HerHealth.ok(com.opendroid.ai.core.alive.HerHealth.Part.SERVICE, "my service runs in the foreground")
@@ -1437,6 +1444,18 @@ class OpenDroidService : Service() {
     }
 
     /**
+     * He swiped the app away. Her service goes with the task, so the heartbeat is pushed now
+     * rather than at the next throttled tick: minutes of her life instead of a quarter of an hour.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (personaActive) {
+            heartbeatPushedAt = 0L
+            pushHeartbeat()
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
+    /**
      * A foreground start that finds her asleep by his Stop: the special-use notification for a
      * moment, and nothing else (no microphone, camera, voice or beat), then it goes.
      */
@@ -1501,6 +1520,7 @@ class OpenDroidService : Service() {
         herEars.shutDown()
         cameraArm.held(false)
         releaseOutingWakeLock()
+        awake.giveBack()
         wakeWordDetector.destroy()
         speechRecognitionEngine.destroy()
         textToSpeechEngine.destroy()
@@ -1638,6 +1658,17 @@ class OpenDroidService : Service() {
 
     // Held while an outing of hers runs, always with a limit.
     private var outingWakeLock: android.os.PowerManager.WakeLock? = null
+
+    // Held while her mind runs: a beat, a moment and a pass of hers are her own work.
+    private val awake by lazy { HerPower.Awake(this) }
+
+    /**
+     * Keeps the phone from dozing while her mind runs. Taken again at every look of the
+     * service, so the limit starts over while she is busy, and let go when her mind stops.
+     */
+    private fun holdForHerOwnWork() {
+        if (mindRunning) awake.take(HerPower.Awake.CAP_MILLIS) else awake.giveBack()
+    }
 
     /**
      * Keeps the phone from sleeping while she is out on her own, so an outing finishes
