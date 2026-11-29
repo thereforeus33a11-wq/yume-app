@@ -253,7 +253,7 @@ class PersonaLibraryShelfCheckTest {
     }
 
     @Test
-    fun `1_0_29 - she kept none of the old friends: the card says it, and the depth page keeps them at arm's length`() {
+    fun `1_0_29 - she kept none of the old friends, the card says it and the depth page keeps them at arms length`() {
         // A deliberate edit of card.md, approved by Gunnar: the line after the academy sentence.
         val card = File(assets, "card.md").readText()
         assertTrue(card.contains("i kept none of them", ignoreCase = true))
