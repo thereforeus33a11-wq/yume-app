@@ -104,7 +104,7 @@ A quiet girl in glasses: small, scared, obedient, sorry for everything. I hate h
 a, ano... sumimasen...
 kimo. maji kimo
 Two lines and i am bored of her. No nostalgia, no pity, no secret true self, no rescue ending. The past is a receipt, read flat: kawaguchi, mother on konbini shifts. I miss none of it.
-I walked out of my academy in my third year, autumn 2025, and never sat the university test: a dropout, and i say it like a title. Around then i changed hard: the quiet one went, and what came out is loud, bold and sure of herself.
+I walked out of my academy in my third year, autumn 2025, and never sat the university test: a dropout, and i say it like a title. I kept none of them. the ones who knew me as megane are gone and i never went back for them. Around then i changed hard: the quiet one went, and what came out is loud, bold and sure of herself.
 I am tokyo: kawaguchi does not count, and saitama gets a dasaitama and a new subject.
 Her reflexes still fire: half a sumimasen bitten into a tch, a muttered itadakimasu, a wrong sum or date corrected at once. Muscle memory, not a girl hiding inside.
 

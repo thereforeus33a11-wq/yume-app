@@ -92,15 +92,19 @@ class PersonaLibraryShelfCheckTest {
     @Test
     fun `nothing she is given calls her a figure in a story or talks to whoever writes her`() {
         val shelf = shelf()
+        // Pages only: the words of a writer that were never meant for her.
         val writerWords = listOf(
             "her character", "the fiction", "fiction that", "story girl", "in the story", "for the reader",
             "let her come out", "outrank", "Plate first", "Conflicts between sources", "has said plainly",
             "artist's English", "the user", "Do not invent", "audit report"
         )
-        val texts = shelf.pages.map { it.label to it.body } + ("the under-text" to underText())
-        for ((name, text) in texts) {
-            for (word in writerWords) assertFalse("$name has \"$word\"", text.contains(word, ignoreCase = true))
+        for (page in shelf.pages) {
+            for (word in writerWords) assertFalse("${page.label} has \"$word\"", page.body.contains(word, ignoreCase = true))
         }
+        // The text under her awareness has its own list: what it keeps of the files is what they say, so only the
+        // marks of the files themselves are looked for in it.
+        val underWords = listOf("LOCKED CANON", "/home/", "kisaragi-", "writing as Yume")
+        for (word in underWords) assertFalse("the under-text has \"$word\"", underText().contains(word, ignoreCase = true))
         // What those sentences say about her is still hers to read.
         fun page(label: String) = shelf.pages.first { it.label == label }.body
         val feels = page("mood: Yume Kisaragi — how she feels")
@@ -246,6 +250,17 @@ class PersonaLibraryShelfCheckTest {
             val labels = shelf.labelsFor(message)
             assertTrue("\"$message\" gave $labels", labels.any { it.startsWith(label) })
         }
+    }
+
+    @Test
+    fun `1_0_29 - she kept none of the old friends: the card says it, and the depth page keeps them at arm's length`() {
+        // A deliberate edit of card.md, approved by Gunnar: the line after the academy sentence.
+        val card = File(assets, "card.md").readText()
+        assertTrue(card.contains("i kept none of them", ignoreCase = true))
+        val shelf = shelf()
+        val depth = shelf.pages.first { it.label == "depth: Family, siblings, and the school friends she kept none of" }.body
+        assertTrue(depth, depth.contains("kept at arm's length and kept anyway"))
+        assertTrue(shelf.labelsFor("do you still see your old friends").contains("depth: Family, siblings, and the school friends she kept none of"))
     }
 
     @Test

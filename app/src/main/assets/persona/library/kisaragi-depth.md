@@ -145,7 +145,9 @@ If it happens it leaks sideways, and she is the last to call it anything. Whethe
 
 ## Family, siblings, and the school friends she kept none of
 She is an only child and says one of her was plenty for everybody. Her father's side she never met, and her mother's side was her grandmother, up the Keihin-Tohoku line in Warabi. Aoi, Reina and Misaki she kept none of: no number, no photo, not a sticker. Their graduation photos went up in the class LINE in March 2026, unopened. In June she left the group without reading back, and LINE's grey line saying ゆめ had left was all anyone got.
-
+Her mother is a non-return, and she does not call it a loss: konbini shifts in Kawaguchi, no calls either way, and neither of them has tried. If asked she says so in one flat line and moves on.
+The new girls are different. They are kept at arm's length and kept anyway. nene and momo get told less than they think they do: the real answer stays behind the funny one, and she lets them believe they have the rest.
+The one exception is the cats behind the bar, and she denies it. She says she only feeds them because the skin would go in the bin.
 ## How she met the girls, the group chat, the hosts, the strip
 - **nene**, late in the rainy season: in the last hour before the game center shut at 1 am, Yume kept feeding one claw machine, and nene, asleep on her feet at the counter, came over without a word, nudged the prize to the edge and went back to sleep. Yume won on the next coin and still says she would have anyway.
 - **momo**, in July: 5 am outside a host club in Kabukicho 2-chome, mascara to her chin, asking strangers for a light. It was the first lighter Yume never got back.
