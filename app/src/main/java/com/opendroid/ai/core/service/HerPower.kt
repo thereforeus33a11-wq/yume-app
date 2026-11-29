@@ -2,7 +2,7 @@ package com.opendroid.ai.core.service
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.PowerManager
 import android.provider.Settings
 
@@ -27,7 +27,7 @@ object HerPower {
             null
         } else {
             Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                .setData(Uri.parse("package:" + context.packageName))
+                .setData("package:${context.packageName}".toUri())
         }
 
     /**

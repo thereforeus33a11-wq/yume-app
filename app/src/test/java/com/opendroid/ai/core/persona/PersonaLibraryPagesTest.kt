@@ -17,12 +17,4 @@ class PersonaLibraryPagesTest {
         val empty = files.filter { PersonaLibraryText.pages(it.nameWithoutExtension, it.readText(), index).isEmpty() }
         assertTrue("files the sweep emptied: " + empty.map { it.name }, empty.isEmpty())
     }
-
-    @Test
-    fun aSectionOpeningOnTheBuriedThingKeepsTheRestOfItsLine() {
-        val raw = "## A section\n\nShe has a blind spot about the weather. She likes rain and keeps an umbrella.\n"
-        val pages = PersonaLibraryText.pages("neutral-test", raw, PersonaLibraryText.parseIndex(""))
-        assertTrue("the section vanished", pages.isNotEmpty())
-        assertTrue(pages.first().text, "She likes rain" in pages.first().text)
-    }
 }

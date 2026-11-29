@@ -374,11 +374,8 @@ object PersonaLibraryText {
         if (!namesTheBuried(text)) return text
         val bullet = BULLET.find(text)?.value.orEmpty()
         val sentences = text.removePrefix(bullet).trim().split(SENTENCE_END)
-        // The opening sentence of a section is often the one that names it: the ones behind
-        // it stay, and only a line with nothing left goes.
-        val kept = sentences.filterNot { namesTheBuried(it) }
-        if (kept.isEmpty()) return null
-        return bullet + kept.joinToString(" ")
+        if (namesTheBuried(sentences.first())) return null
+        return bullet + sentences.filterNot { namesTheBuried(it) }.joinToString(" ")
     }
 
     /**

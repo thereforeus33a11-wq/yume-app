@@ -166,7 +166,7 @@ class PersonaWallTest {
         assertFalse(engine.contains("AtomicInteger"))
         assertTrue(onReply.contains("val unread = unreadRows(memory.lastReflectionAt())"))
         // Due by what is stored, or asked for by her sleep over whatever is unread.
-        assertTrue(onReply.contains("if (PersonaNotebookTalk.isDue(unread) || (catchUp && unread.isNotEmpty())) {"))
+        assertTrue(onReply.contains("if (PersonaNotebookTalk.isDue(unread, starvedPasses) || (catchUp && unread.isNotEmpty())) {"))
         assertTrue(onReply.contains("val page = PersonaNotebookTalk.page(unread)"))
         assertTrue(onReply.indexOf("if (reflect(page)) {") in 0 until onReply.indexOf("memory.recordReflection(page.readUpTo)"))
         assertEquals(1, Regex("""recordReflection\(""").findAll(engine).count())
